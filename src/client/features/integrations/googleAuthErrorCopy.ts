@@ -1,6 +1,7 @@
 import { getTranslation } from "@/client/lib/i18n";
 import { ACCOUNT_DELETION_SCHEDULED_ERROR } from "@/shared/account-deletion";
 import { CHATGPT_EMAIL_NOT_VERIFIED_CODE } from "@/shared/chatgpt-sign-in";
+import { SIGN_UP_EMAIL_REFUSED_CODE } from "@/shared/sign-up-email";
 
 /**
  * Plain-language copy for OAuth failures, shared by the connect-surface
@@ -46,6 +47,11 @@ export function googleAuthErrorCopy(
         description: getTranslation(
           "auth.details.verify_email_chatgpt_first_desc",
         ),
+      };
+    case SIGN_UP_EMAIL_REFUSED_CODE:
+      return {
+        title: "We can't accept that email address",
+        description: "Sign up with a different one.",
       };
     case "state_mismatch":
       return {

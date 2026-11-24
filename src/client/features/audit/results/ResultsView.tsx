@@ -17,6 +17,7 @@ import {
 } from "@/client/features/audit/results/IssuesView";
 import { PagesTable } from "@/client/features/audit/results/PagesTable";
 import { ShopifyCrawlWarning } from "@/client/features/audit/results/ShopifyCrawlWarning";
+import { ShopifyRateLimitAlert } from "@/client/features/audit/results/ShopifyRateLimitAlert";
 import { RenderingWarnings } from "@/client/features/audit/results/RenderingWarnings";
 import { PerformanceTable } from "@/client/features/audit/results/ResultsTables";
 import {
@@ -34,6 +35,7 @@ import {
 import { DataTableTabs } from "@/client/components/table/DataTableToolbar";
 import { TabsTrigger } from "@/client/components/ui/tabs";
 import { useLocale } from "@/client/lib/i18n";
+import { AuditStatus } from "@/shared/audit-status";
 
 type ResultsTab = "issues" | "pages" | "performance";
 
@@ -42,14 +44,11 @@ export function ResultsView({
   data,
   onTabChange,
   tab,
-  siteBlocked,
 }: {
   projectId: string;
   data: AuditResultsData;
   tab: string;
   onTabChange: (tab: ResultsTab) => void;
-  /** The page already says bot protection blocked the whole site. */
-  siteBlocked: boolean;
 }) {
   const { t } = useLocale();
   const { audit, lighthouse, issueGroups } = data;
@@ -64,10 +63,13 @@ export function ResultsView({
   const blockedCount = data.fetchClassCounts.blocked;
   const rateLimitedCount = data.fetchClassCounts.rate_limited;
 
-  // Shopify stores get their own notice instead of the generic advice.
-  const shopifyLimited =
-    audit.config.sitePlatform === "shopify" &&
-    (blockedCount > 0 || rateLimitedCount > 0 || crawlStopped);
+  // Shopify stores get their own notices instead of the generic advice: one
+  // for pages it rate limited, and the signature setup for a crawl it only
+  // blocked.
+  const isShopify = audit.config.sitePlatform === "shopify";
+  const shopifyRateLimited = isShopify && rateLimitedCount > 0;
+  const shopifyBlocked = isShopify && !shopifyRateLimited && blockedCount > 0;
+  const shopifyNotice = shopifyRateLimited || shopifyBlocked;
 
   const tabs = (
     <ResultsHeader
@@ -122,25 +124,31 @@ export function ResultsView({
         </p>
       )}
 
-      {shopifyLimited && (
-        <ShopifyCrawlWarning
+      {shopifyRateLimited && (
+        <ShopifyRateLimitAlert
           projectId={projectId}
           audit={audit}
-          throttled={rateLimitedCount > 0 || crawlStopped}
+          rateLimitedCount={rateLimitedCount}
         />
       )}
 
-      {!shopifyLimited && !siteBlocked && blockedCount > 0 && (
+      {shopifyBlocked && (
+        <ShopifyCrawlWarning projectId={projectId} audit={audit} />
+      )}
+
+      {!shopifyNotice && blockedCount > 0 && (
         <Alert variant="warning">
           <ShieldAlert />
           <AlertTitle>
-            {t("audit.bot_blocked_pages_title", {
-              count: String(blockedCount),
-              pages:
-                blockedCount === 1
-                  ? t("audit.page_singular")
-                  : t("audit.page_plural"),
-            })}
+            {audit.status === AuditStatus.Refused && rateLimitedCount === 0
+              ? t("audit.bot_blocked_site_title")
+              : t("audit.bot_blocked_pages_title", {
+                  count: String(blockedCount),
+                  pages:
+                    blockedCount === 1
+                      ? t("audit.page_singular")
+                      : t("audit.page_plural"),
+                })}
           </AlertTitle>
           <AlertDescription>
             <BotProtectionAdvice
@@ -151,7 +159,7 @@ export function ResultsView({
         </Alert>
       )}
 
-      {!shopifyLimited && (rateLimitedCount > 0 || crawlStopped) && (
+      {!shopifyNotice && (rateLimitedCount > 0 || crawlStopped) && (
         <Alert variant="warning">
           <ShieldAlert />
           <AlertTitle>

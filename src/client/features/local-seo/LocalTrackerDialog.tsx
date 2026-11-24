@@ -26,7 +26,8 @@ import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { getIsoCountryCode } from "@/shared/keyword-locations";
 import { useLocale } from "@/client/lib/i18n";
 import { LocalListingChoices, type Listing } from "./LocalListingChoices";
-import { localAreaItems, LOCAL_AREAS, type LocalArea } from "./localAreas";
+import { LOCAL_AREAS, localAreaItems, type LocalArea } from "./localAreas";
+import { useDistanceUnit } from "./useDistanceUnit";
 import { LocalCenterField } from "./LocalCenterField";
 
 const ListingMap = lazy(() => import("./LocalListingMap"));
@@ -216,6 +217,7 @@ function TrackerSettings({
   const { t } = useLocale();
   const { business, suggestedKeywords } = listing;
   const queryClient = useQueryClient();
+  const unit = useDistanceUnit();
   const create = useMutation({
     mutationFn: (input: Parameters<typeof createLocalTracker>[0]["data"]) =>
       createLocalTracker({ data: input }),
@@ -288,7 +290,7 @@ function TrackerSettings({
               <field.SelectField
                 label={t("local_seo.area_to_check")}
                 description={t("local_seo.area_to_check_desc")}
-                items={localAreaItems(t)}
+                items={localAreaItems(unit, t)}
               />
             )}
           </form.AppField>

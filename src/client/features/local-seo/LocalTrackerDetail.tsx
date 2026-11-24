@@ -10,11 +10,13 @@ import { Card } from "@/client/components/ui/card";
 import { Progress } from "@/client/components/ui/progress";
 import { Spinner } from "@/client/components/ui/spinner";
 import { useLocale } from "@/client/lib/i18n";
+import { formatDistance } from "@/shared/distance-unit";
 import { isLocalScanActive, LocalScanStatus } from "@/shared/local-seo";
 import { LocalAreaDialog } from "./LocalAreaDialog";
 import { LocalKeywordMap } from "./LocalKeywordMap";
 import { LocalKeywordsDialog } from "./LocalKeywordsDialog";
 import { LocalKeywordsTable, latestKeywordScan } from "./LocalKeywordsTable";
+import { useDistanceUnit } from "./useDistanceUnit";
 import type { LocalSeoSearch } from "@/types/schemas/local-seo-search";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
@@ -85,6 +87,7 @@ function TrackerContent({
   const { locale, t } = useLocale();
   const { tracker, keywords, checks, scans, estimate } = data;
   const queryClient = useQueryClient();
+  const unit = useDistanceUnit();
   const [confirm, setConfirm] = useState<string | null>(null);
   const [managingKeywords, setManagingKeywords] = useState(false);
   const [changingArea, setChangingArea] = useState(false);
@@ -136,7 +139,10 @@ function TrackerContent({
             <p className="text-xs text-muted-foreground">
               {t("local_seo.area_label", {
                 points: tracker.gridSize * tracker.gridSize,
-                distance: (tracker.gridSize - 1) * tracker.spacingKm,
+                distance: formatDistance(
+                  (tracker.gridSize - 1) * tracker.spacingKm,
+                  unit,
+                ),
               })}{" "}
               · {t("local_seo.mobile")}
             </p>

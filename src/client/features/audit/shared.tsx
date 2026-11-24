@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   AlertCircle,
+  Ban,
   CheckCircle,
   FileWarning,
   Info,
@@ -14,6 +15,7 @@ import { Spinner } from "@/client/components/ui/spinner";
 import { useLocale } from "@/client/lib/i18n";
 import { getAuditCapabilities } from "@/serverFunctions/audit";
 import type { IssueSeverity } from "@/shared/audit-issues";
+import { AuditStatus } from "@/shared/audit-status";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
 
 export function extractPathname(url: string): string {
@@ -55,9 +57,9 @@ export function formatStartedAt(dateStr: string, locale = "en"): string {
   );
 }
 
-export function StatusBadge({ status }: { status: string }) {
+export function StatusBadge({ status }: { status: AuditStatus }) {
   const { t } = useLocale();
-  if (status === "running") {
+  if (status === AuditStatus.Running) {
     return (
       <Badge variant="info">
         <Spinner /> {t("audit.running")}
@@ -65,10 +67,18 @@ export function StatusBadge({ status }: { status: string }) {
     );
   }
 
-  if (status === "completed") {
+  if (status === AuditStatus.Completed) {
     return (
       <Badge variant="success">
         <CheckCircle /> {t("audit.done")}
+      </Badge>
+    );
+  }
+
+  if (status === AuditStatus.Refused) {
+    return (
+      <Badge variant="destructive">
+        <Ban /> Blocked
       </Badge>
     );
   }

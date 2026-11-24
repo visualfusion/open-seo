@@ -50,6 +50,7 @@ import {
   TableRow,
 } from "@/client/components/ui/table";
 import type { DashboardAuditSummary } from "@/server/features/dashboard/services/DashboardService";
+import { AuditStatus } from "@/shared/audit-status";
 
 // Plain string-keyed view of the registry: issue types from the DB are not
 // statically guaranteed to be registry keys.
@@ -238,7 +239,7 @@ export function AuditHealthCard({
       </CardShell>
     );
 
-  if (audit.status === "running") {
+  if (audit.status === AuditStatus.Running) {
     const isLighthouse = audit.currentPhase === "lighthouse";
     const isFinalizing = audit.currentPhase === "finalizing";
     const checked = isLighthouse
@@ -317,7 +318,7 @@ export function AuditHealthCard({
       title={t("dashboard.cards.site_health")}
       icon={siteHealthIcon}
       titleInfo={
-        audit.status === "completed" ? (
+        audit.status === AuditStatus.Completed ? (
           <span className={cardMetaClass}>
             {audit.pagesCrawled} {t("dashboard.cards.pages_checked")} ·{" "}
             {formatDay(audit.startedAt)}
@@ -335,13 +336,19 @@ export function AuditHealthCard({
         </Link>
       }
     >
-      {audit.status === "failed" && (
+      {audit.status === AuditStatus.Failed && (
         <p className="mb-4 text-sm text-destructive">
           {t("dashboard.cards.scan_not_finished")}
         </p>
       )}
+      {audit.status === AuditStatus.Refused && (
+        <p className="mb-4 text-sm text-destructive">
+          Your site refused our crawler, so the latest scan couldn’t reach any
+          pages.
+        </p>
+      )}
       {audit.topIssues.length === 0 ? (
-        audit.status === "completed" ? (
+        audit.status === AuditStatus.Completed ? (
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
             <Check className="size-4 text-success" />
             {t("dashboard.cards.no_issues_found")}

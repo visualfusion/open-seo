@@ -138,6 +138,11 @@ export const auditEn = {
     rate_limit_title: "We ran into an error with your Shopify domain.",
     rate_limit_desc:
       "Shopify is globally rate limiting, so this report is incomplete. To complete the audit, start a new one with Render JavaScript turned on.",
+    rate_limit_refused_title:
+      "Shopify refused our crawler, so this audit couldn't reach any pages.",
+    rate_limit_pages_title: "Shopify refused our crawler on {count} {pages}.",
+    rerun_render_js: "Re-run with Render JavaScript",
+    rerun_audit: "Re-run audit",
   },
   stats: {
     pages_crawled: "Pages crawled",
@@ -151,6 +156,7 @@ export const auditEn = {
   },
   running: "Running",
   done: "Done",
+  bot_blocked_site_title: "This site's bot protection blocked our crawler.",
   bot_advice_render:
     "Turn on Render JavaScript and run the audit again. To avoid the extra cost, use a free desktop crawler like {crawlers}.",
   bot_advice_rendered:

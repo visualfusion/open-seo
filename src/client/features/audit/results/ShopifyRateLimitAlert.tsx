@@ -1,46 +1,76 @@
-import { Link } from "@tanstack/react-router";
 import { ShieldAlert } from "lucide-react";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
+import { Alert, AlertTitle } from "@/client/components/ui/alert";
 import { Button } from "@/client/components/ui/button";
 import { useLocale } from "@/client/lib/i18n";
+import type { AuditResultsData } from "@/client/features/audit/results/types";
+import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
+import { useAuditCapabilities } from "@/client/features/audit/shared";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import { renderingCostText } from "@/shared/audit-rendering";
+import { AuditStatus } from "@/shared/audit-status";
 
 /**
- * Shown when Shopify rate limited an unrendered crawl that carried a crawler
- * signature. Shopify's edge can still throttle Cloudflare Workers then, and a
- * rendered audit reads throttled pages from outside Cloudflare.
+ * Shown when Shopify answered an audit's pages with 429. Waiting and a
+ * crawler-access signature don't change the outcome, but loading the pages in
+ * a browser does, so the button starts the audit again with Render JavaScript
+ * on. An audit that already rendered can only be run again as it was.
  */
 export function ShopifyRateLimitAlert({
   projectId,
-  startUrl,
+  audit,
+  rateLimitedCount,
 }: {
   projectId: string;
-  startUrl: string;
+  audit: AuditResultsData["audit"];
+  rateLimitedCount: number;
 }) {
   const { t } = useLocale();
+  const capabilitiesQuery = useAuditCapabilities(projectId);
+  const rendered = audit.config.renderJavaScript === true;
+  const renderOnRerun =
+    rendered || capabilitiesQuery.data?.canRenderJavaScript === true;
+  const rerun = useRerunAudit({
+    projectId,
+    audit,
+    renderJavaScript: renderOnRerun,
+  });
+
+  // Until this loads we can't tell whether the re-run will render.
+  if (capabilitiesQuery.isPending) return null;
+
   return (
     <Alert variant="warning">
       <ShieldAlert />
-      <AlertTitle>{t("audit.shopify.rate_limit_title")}</AlertTitle>
-      <AlertDescription>{t("audit.shopify.rate_limit_desc")}</AlertDescription>
-      <div className="col-start-2 mt-2">
+      <AlertTitle>
+        {audit.status === AuditStatus.Refused
+          ? t("audit.shopify.rate_limit_refused_title")
+          : t("audit.shopify.rate_limit_pages_title", {
+              count: String(rateLimitedCount),
+              pages:
+                rateLimitedCount === 1
+                  ? t("audit.page_singular")
+                  : t("audit.page_plural"),
+            })}
+      </AlertTitle>
+      <div className="col-start-2 mt-2 flex flex-wrap items-center gap-3">
         <Button
           variant="outline"
           size="sm"
-          nativeButton={false}
-          render={
-            <Link
-              to="/p/$projectId/audit"
-              params={{ projectId }}
-              search={{ url: startUrl }}
-            />
-          }
+          pending={rerun.isPending}
+          onClick={() => rerun.mutate()}
         >
-          {t("audit.start_new_audit")}
+          {rerun.isPending
+            ? t("audit.starting")
+            : renderOnRerun && !rendered
+              ? t("audit.shopify.rerun_render_js")
+              : t("audit.shopify.rerun_audit")}
         </Button>
+        {/* Only hosted plans pay for rendering, so only they see a price. */}
+        {renderOnRerun && isHostedClientAuthMode() && (
+          <span className="text-muted-foreground">
+            {renderingCostText(audit.config.maxPages)}
+          </span>
+        )}
       </div>
     </Alert>
   );

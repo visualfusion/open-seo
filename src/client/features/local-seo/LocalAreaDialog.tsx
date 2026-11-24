@@ -8,11 +8,12 @@ import { updateLocalArea } from "@/serverFunctions/local-seo";
 import { LocalCenterField } from "./LocalCenterField";
 import type { LocalCenter } from "./LocalCenterMap";
 import {
-  localAreaItems,
   LOCAL_AREAS,
+  localAreaItems,
   localAreaOf,
   type LocalArea,
 } from "./localAreas";
+import { useDistanceUnit } from "./useDistanceUnit";
 
 export function LocalAreaDialog({
   projectId,
@@ -31,6 +32,7 @@ export function LocalAreaDialog({
 }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
+  const unit = useDistanceUnit();
   const current = {
     area: localAreaOf(tracker),
     center: { latitude: tracker.latitude, longitude: tracker.longitude },
@@ -93,7 +95,7 @@ export function LocalAreaDialog({
               <field.SelectField
                 label={t("local_seo.area_to_check")}
                 description={t("local_seo.change_area_desc")}
-                items={localAreaItems(t)}
+                items={localAreaItems(unit, t)}
               />
             )}
           </form.AppField>

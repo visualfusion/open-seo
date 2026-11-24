@@ -144,6 +144,12 @@ export const auditDe = {
     rate_limit_title: "Fehler bei der Kommunikation mit Ihrer Shopify-Domain.",
     rate_limit_desc:
       "Shopify wendet ein globales Rate-Limit an, weshalb dieser Bericht unvollständig ist. Starten Sie ein neues Audit mit aktiviertem JavaScript-Rendering, um das Audit abzuschließen.",
+    rate_limit_refused_title:
+      "Shopify hat unseren Crawler abgelehnt, sodass dieses Audit keine Seiten erreichen konnte.",
+    rate_limit_pages_title:
+      "Shopify hat unseren Crawler auf {count} {pages} abgelehnt.",
+    rerun_render_js: "Mit JavaScript-Rendering erneut starten",
+    rerun_audit: "Audit erneut starten",
   },
   stats: {
     pages_crawled: "Gecrawlte Seiten",
@@ -157,6 +163,8 @@ export const auditDe = {
   },
   running: "Läuft",
   done: "Fertig",
+  bot_blocked_site_title:
+    "Der Bot-Schutz dieser Website hat unseren Crawler blockiert.",
   bot_advice_render:
     "Aktivieren Sie „JavaScript rendern“ und starten Sie das Audit erneut. Um Zusatzkosten zu vermeiden, nutzen Sie einen kostenlosen Desktop-Crawler wie {crawlers}.",
   bot_advice_rendered:

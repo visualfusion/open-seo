@@ -5,6 +5,7 @@ import { SectionHeader } from "@/client/components/PageHeader";
 import { Button } from "@/client/components/ui/button";
 import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
 import { LanguagePreferenceRadio } from "@/client/components/LanguagePreferenceMenuItems";
+import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
 import { useLocale } from "@/client/lib/i18n";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { ImportFromSelfHosted } from "@/client/features/every-app/ImportFromSelfHosted";
@@ -47,6 +48,7 @@ function PersonalSettings() {
           </div>
           <LanguagePreferenceRadio showLabels />
         </div>
+        <DistanceUnitSetting />
       </section>
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}

@@ -9,6 +9,8 @@ import {
   listLocalTrackers,
 } from "@/serverFunctions/local-seo";
 import { useLocale } from "@/client/lib/i18n";
+import { formatDistance } from "@/shared/distance-unit";
+import { useDistanceUnit } from "./useDistanceUnit";
 import {
   Card,
   CardAction,
@@ -32,6 +34,7 @@ export function LocalTrackerList({
 }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
+  const unit = useDistanceUnit();
   const [deleteTarget, setDeleteTarget] = useState<Tracker | null>(null);
   const query = useQuery({
     queryKey: ["localSeo", projectId, "trackers"],
@@ -114,7 +117,10 @@ export function LocalTrackerList({
                     <p className="text-xs text-muted-foreground">
                       {t("local_seo.area_label", {
                         points: tracker.gridSize * tracker.gridSize,
-                        distance: (tracker.gridSize - 1) * tracker.spacingKm,
+                        distance: formatDistance(
+                          (tracker.gridSize - 1) * tracker.spacingKm,
+                          unit,
+                        ),
                       })}{" "}
                       · {t("local_seo.mobile")}
                     </p>
