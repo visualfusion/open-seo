@@ -1,0 +1,124 @@
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: deploy/standalone/Dockerfile
+
+x-storage: &storage
+  CELLD_BUCKET: openseo
+  S3_ENDPOINT: http://storage:9000
+  AWS_REGION: us-east-1
+  AWS_ACCESS_KEY_ID: ${STORAGE_ACCESS_KEY:?Set STORAGE_ACCESS_KEY in Coolify}
+  AWS_SECRET_ACCESS_KEY: ${STORAGE_SECRET_KEY:?Set STORAGE_SECRET_KEY in Coolify}
+
+services:
+  storage:
+    image: rustfs/rustfs:1.0.6@sha256:ee717072290bec9b11abfc0365f8310b00df1cd9b3639943edae47bdef05044a
+    environment:
+      RUSTFS_ACCESS_KEY: ${STORAGE_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${STORAGE_SECRET_KEY}
+    volumes:
+      - storage:/data
+    restart: unless-stopped
+    healthcheck:
+      test: [CMD, curl, -f, http://localhost:9000/health]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  runtime:
+    <<: *app
+    environment:
+      <<: *storage
+      CELLD_MAX_RSS_MB: "1536"
+      CELLD_MAX_RESIDENT_CELLS: "64"
+      CELLD_V8_HEAP_LIMIT_MB: "256"
+      CELLD_MAX_REQUEST_BODY_BYTES: "33554432"
+      RUST_LOG: warn,cell_console=info
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+    volumes:
+      - runtime:/data
+      - config:/config:ro
+    depends_on:
+      storage:
+        condition: service_healthy
+    restart: unless-stopped
+    stop_grace_period: 60s
+    healthcheck:
+      test: [CMD, curl, -fsS, http://localhost:8080/api/health]
+      interval: 10s
+      timeout: 5s
+      start_period: 120s
+      retries: 5
+
+  init:
+    <<: *app
+    command: [sh, /opt/standalone/init.sh]
+    network_mode: service:runtime
+    environment:
+      <<: *storage
+      AUTH_MODE: ${AUTH_MODE:-password}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-https://seo.visualfusion.de}
+      CONTEXT_API_KEY: ${CONTEXT_API_KEY:-}
+      DATAFORSEO_API_KEY: ${DATAFORSEO_API_KEY:-}
+      TREG_API_TOKEN: ${TREG_API_TOKEN:-}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
+      OPENROUTER_BASE_URL: ${OPENROUTER_BASE_URL:-}
+      OPENROUTER_MODEL: ${OPENROUTER_MODEL:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_MAPS_API_KEY: ${GOOGLE_MAPS_API_KEY:-}
+      CRAWLER_ACCESS_SECRET: ${CRAWLER_ACCESS_SECRET:-}
+    volumes:
+      - config:/config
+      - web-config:/web-config
+    depends_on:
+      runtime:
+        condition: service_started
+    restart: "no"
+
+  crawl-gateway:
+    <<: *app
+    command: [node, /opt/standalone/crawl-gateway.mjs]
+    volumes:
+      - config:/config:ro
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  web:
+    image: nginx:1.30.6-alpine@sha256:901e593c95dc85f5a729f5765516321366ef4ac401821431d408897e95287d0a
+    expose:
+      - "80"
+    volumes:
+      - type: volume
+        source: web-config
+        target: /etc/nginx/conf.d
+        read_only: true
+        volume:
+          nocopy: true
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      crawl-gateway:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  storage:
+    external: true
+    name: openseo-standalone_storage
+  runtime:
+    external: true
+    name: openseo-standalone_runtime
+  config:
+    external: true
+    name: openseo-standalone_config
+  web-config:
+    external: true
+    name: openseo-standalone_web-config
