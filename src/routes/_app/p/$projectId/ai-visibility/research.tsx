@@ -1,10 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Link2, ListPlus, MessagesSquare } from "lucide-react";
+import { LinkIcon, ListPlusIcon, ChatsIcon } from "@phosphor-icons/react";
 import { z } from "zod";
-import { useLocale } from "@/client/lib/i18n";
 import { PromptResearchPage } from "@/client/features/ai-visibility/PromptResearchPage";
-import { PromptTrackingWithoutUpgradeButton } from "@/client/features/ai-visibility/shared";
-import { PaidPlanGate } from "@/client/features/billing/PaidPlanGate";
+import { PlanGate } from "@/client/features/billing/PlanGate";
+import { useLocale } from "@/client/lib/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute(
@@ -19,33 +18,31 @@ function AiResearchRoute() {
   const { t } = useLocale();
   const { projectId } = Route.useParams();
   const { q } = Route.useSearch();
-
   const features = [
     {
-      icon: MessagesSquare,
+      icon: ChatsIcon,
       title: t("ai_visibility.research_feature_1_title"),
       body: t("ai_visibility.research_feature_1_body"),
     },
     {
-      icon: Link2,
+      icon: LinkIcon,
       title: t("ai_visibility.research_feature_2_title"),
       body: t("ai_visibility.research_feature_2_body"),
     },
     {
-      icon: ListPlus,
+      icon: ListPlusIcon,
       title: t("ai_visibility.research_feature_3_title"),
       body: t("ai_visibility.research_feature_3_body"),
     },
   ];
-
   return (
-    <PaidPlanGate
+    <PlanGate
+      projectId={projectId}
       feature={t("ai_visibility.research_features_title")}
-      description={t("ai_visibility.research_description")}
+      description={t("ai_visibility.details.research_gate_description")}
       features={features}
-      alternative={<PromptTrackingWithoutUpgradeButton projectId={projectId} />}
     >
       <PromptResearchPage key={projectId} projectId={projectId} keyword={q} />
-    </PaidPlanGate>
+    </PlanGate>
   );
 }

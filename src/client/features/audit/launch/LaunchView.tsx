@@ -1,7 +1,13 @@
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { PageHeader } from "@/client/components/PageHeader";
-import { AuditHistorySection } from "@/client/features/audit/launch/AuditHistorySection";
-import { LaunchFormCard } from "@/client/features/audit/launch/LaunchFormCard";
+import { useRef } from "react";
+import {
+  ConfirmAction,
+  fmtInt,
+  PageFrame,
+  PageHead,
+  usePageShortcuts,
+} from "@/client/components/optic";
+import { AuditsPanel } from "@/client/features/audit/launch/AuditsPanel";
+import { LaunchBar } from "@/client/features/audit/launch/LaunchBar";
 import { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { useLocale } from "@/client/lib/i18n";
@@ -17,6 +23,7 @@ type LaunchViewProps = {
   onAuditStarted: (auditId: string) => void;
 };
 
+/** The Site Audit home: start an audit, and the audits run so far. */
 export function LaunchView({
   projectId,
   initialUrl,
@@ -32,35 +39,32 @@ export function LaunchView({
     isFreePlan,
     onAuditStarted,
   });
+  const inputRef = useRef<HTMLInputElement>(null);
+  usePageShortcuts({ "/": () => inputRef.current?.focus() });
 
   return (
-    <div className="px-4 py-4 md:px-6 md:py-6 pb-24 md:pb-8 overflow-auto">
-      <div className="mx-auto max-w-7xl space-y-4">
-        <PageHeader title={t("audit.title")} />
-
-        <LaunchFormCard
-          launchForm={controller.launchForm}
-          commitMaxPagesInput={controller.commitMaxPagesInput}
-          maxPagesLimit={controller.maxPagesLimit}
-          canRenderJavaScript={controller.canRenderJavaScript}
-          outOfCredits={controller.outOfCredits}
-        />
-
-        <AuditHistorySection
+    <div className="o-area-audit">
+      <PageFrame
+        head={
+          <PageHead
+            title={t("audit.title")}
+            description={t("audit.details.optic.launch_description")}
+          />
+        }
+        band={<LaunchBar controller={controller} inputRef={inputRef} />}
+      >
+        <AuditsPanel
           projectId={projectId}
           historyQuery={controller.historyQuery}
           onDelete={controller.deleteAudit}
         />
-
-        {controller.largeCrawlPages != null ? (
-          <LargeCrawlDialog
-            pages={controller.largeCrawlPages}
-            renderJavaScript={controller.renderJavaScript}
-            onConfirm={controller.confirmLargeCrawl}
-            onClose={controller.cancelLargeCrawl}
-          />
-        ) : null}
-      </div>
+      </PageFrame>
+      <LargeCrawlDialog
+        pages={controller.largeCrawlPages}
+        renderJavaScript={controller.renderJavaScript}
+        onConfirm={controller.confirmLargeCrawl}
+        onClose={controller.cancelLargeCrawl}
+      />
     </div>
   );
 }
@@ -71,42 +75,42 @@ function LargeCrawlDialog({
   onConfirm,
   onClose,
 }: {
-  pages: number;
+  pages: number | null;
   renderJavaScript: boolean;
   onConfirm: () => void;
   onClose: () => void;
 }) {
-  const { t, locale } = useLocale();
-  const pageCount = pages.toLocaleString(locale === "de" ? "de-DE" : "en-US");
+  const { t } = useLocale();
   // Only hosted plans pay for rendering, so only they see a price.
   const priced = renderJavaScript && isHostedClientAuthMode();
+  if (pages == null) return null;
+  const pageCount = fmtInt(pages);
   return (
-    <ConfirmDialog
-      title={
+    <ConfirmAction
+      className="o-area-audit-pop"
+      title={t(
         priced
-          ? t("audit.render_up_to_title", { count: pageCount })
-          : t("audit.large_audit_title")
-      }
-      confirmLabel={
-        priced
-          ? t("audit.start_audit")
-          : locale === "de"
-            ? "Fortfahren"
-            : t("ranks.suggestions.continue")
-      }
-      onConfirm={onConfirm}
-      onClose={onClose}
-    >
-      {priced ? (
-        <>
-          {RENDERING_COST_NOTE} {t("audit.render_cost_info")}
-          <span className="mt-3 block font-semibold text-foreground">
-            {renderingCostText(pages)}
-          </span>
-        </>
-      ) : (
-        t("audit.large_audit_confirm", { count: pageCount })
+          ? "audit.render_up_to_title"
+          : "audit.details.optic.crawl_up_to_title",
+        { count: pageCount },
       )}
-    </ConfirmDialog>
+      confirmLabel={t("audit.start_audit")}
+      tone="default"
+      onClose={onClose}
+      onConfirm={onConfirm}
+      extra={
+        priced ? (
+          <p className="o-dialog-body o-dialog-cost">
+            {renderingCostText(pages)}
+          </p>
+        ) : null
+      }
+    >
+      {priced
+        ? t("audit.details.optic.render_cost_desc", {
+            note: RENDERING_COST_NOTE,
+          })
+        : t("audit.details.optic.large_audit_desc")}
+    </ConfirmAction>
   );
 }

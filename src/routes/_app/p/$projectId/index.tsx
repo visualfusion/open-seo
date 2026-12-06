@@ -3,10 +3,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { DashboardPage } from "@/client/features/dashboard/DashboardPage";
 import { googleConnectionOptions } from "@/client/features/integrations/googleProviders";
 import { pageHead } from "@/client/lib/pageHead";
+import { getTranslation } from "@/client/lib/i18n";
 import { queryClient } from "@/client/tanstack-db/queryClient";
 
 export const Route = createFileRoute("/_app/p/$projectId/")({
-  head: () => pageHead("Dashboard"),
+  head: () => pageHead(getTranslation("dashboard.title")),
   validateSearch: dashboardSearchSchema,
   loader: ({ params }) => {
     // Without Search Console, the dashboard opens on its connect card, which

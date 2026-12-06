@@ -1,37 +1,35 @@
-import {
-  aiObservationStatusLabel,
-  AiLoading,
-  AiMatchBadge,
-  AiQueryError,
-  aiVisibilityKey,
-} from "./shared";
-import { getTranslation, useLocale } from "@/client/lib/i18n";
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { sort } from "remeda";
+import {
+  ArrowSquareOutIcon,
+  InfoIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import { MARKDOWN_COMPONENTS } from "@/client/components/Markdown";
-import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/client/components/ui/accordion";
-import { Badge } from "@/client/components/ui/badge";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { Button } from "@/client/components/ui/button";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/client/components/ui/tabs";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { getAiVisibilityAnswer } from "@/serverFunctions/ai-visibility";
-import { aiBrandLabel, type AiAnswer } from "@/shared/ai-visibility";
-import { DomainFavicon } from "./DomainFavicon";
+import { safeHttpUrl } from "@/shared/safe-url";
+import {
+  aiBrandLabel,
+  type AiAnswer,
+  type AiBrandResult,
+} from "@/shared/ai-visibility";
+import {
+  AiQueryError,
+  aiVisibilityKey,
+  localizedNoAnswerLabel,
+} from "./shared";
+import { Favicon } from "@/client/components/optic";
 
-/** The selected engine's answer lives in the prompt page, beside its sources. */
+/**
+ * One AI model's answer: the text, with every brand it names highlighted (you
+ * in the accent, competitors underlined), and beside it the brands and the
+ * pages it cited.
+ */
 export function AnswerContent({
   projectId,
   observationId,
@@ -45,230 +43,367 @@ export function AnswerContent({
       getAiVisibilityAnswer({ data: { projectId, observationId } }),
     staleTime: 0,
   });
-  if (query.isPending) return <AiLoading />;
+  if (query.isPending) return <AnswerGhost />;
   if (query.isError)
     return (
-      <AiQueryError
-        error={query.error}
-        retry={() => {
-          void query.refetch();
-        }}
-      />
+      <div className="av-answer-error">
+        <AiQueryError
+          error={query.error}
+          retry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </div>
     );
   return <AnswerEvidence answer={query.data} />;
 }
 
 function AnswerEvidence({ answer }: { answer: AiAnswer }) {
   const { t } = useLocale();
-  const [view, setView] = useState("answer");
-  const citations = answer.sources;
-  const answered = answer.observation.answerStatus === "answered";
+  const { observation } = answer;
+  const answered = observation.answerStatus === "answered";
+  const brands = sort(
+    observation.brands,
+    (a, b) =>
+      Number(b.own) - Number(a.own) ||
+      Number(b.mentioned) - Number(a.mentioned) ||
+      (a.firstMention ?? Infinity) - (b.firstMention ?? Infinity),
+  );
+  const mentioned = observation.brands.filter((brand) => brand.mentioned);
+  const brandByDomain = new Map(
+    observation.brands.map((brand) => [brand.domain, brand]),
+  );
+  // Without text there are no brands or sources to show beside it.
+  const empty = !answer.answerMarkdown && !answer.answerText;
   return (
-    <div>
-      {answer.observation.answerStatus === "no_answer" && (
-        <p className="border-b px-5 py-3 text-sm text-warning border-border">
-          {answer.observation.engine === "google_ai_overview"
-            ? t("ai_visibility.details.google_showed_no_ai_this_search")
-            : t(
-                "ai_visibility.details.no_substantive_answer_was_returned",
-              )}{" "}
-          {t("ai_visibility.answer_excluded_notice")}
-        </p>
-      )}
-      {answer.observation.error && (
-        <p
-          role="alert"
-          className="border-b bg-destructive/5 px-5 py-3 text-sm text-destructive border-border"
-        >
-          {getStandardErrorMessage(new Error(answer.observation.error))}
-        </p>
-      )}
-      {answer.truncated && (
-        <p className="border-b px-5 py-3 text-xs text-warning border-border">
-          {t("ai_visibility.details.this_response_was_truncated_be_incomplete")}
-        </p>
-      )}
-      <div
-        className="flex gap-2 border-b px-5 py-3 lg:hidden border-border"
-        role="group"
-        aria-label={t("ai_visibility.details.answer_view")}
+    <div className="av-answer-grid" data-single={empty ? "" : undefined}>
+      <article
+        className="av-answer"
+        aria-label={t("ai_visibility.details.ai_answer")}
       >
-        <Button
-          size="sm"
-          variant={view === "answer" ? "secondary" : "outline"}
-          aria-pressed={view === "answer"}
-          onClick={() => setView("answer")}
-        >
-          {t("ai_visibility.answer_section_title")}
-        </Button>
-        <Button
-          size="sm"
-          variant={view === "citations" ? "secondary" : "outline"}
-          aria-pressed={view === "citations"}
-          onClick={() => setView("citations")}
-        >
-          {t("ai_visibility.details.citations")}
-          {citations.length})
-        </Button>
-        <Button
-          size="sm"
-          variant={view === "brands" ? "secondary" : "outline"}
-          aria-pressed={view === "brands"}
-          onClick={() => setView("brands")}
-        >
-          {t("ai_visibility.details.brands")}
-        </Button>
-      </div>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_300px]">
-        <article
-          className={`min-w-0 space-y-5 p-5 text-sm sm:p-6 lg:block ${view !== "answer" ? "hidden" : ""}`}
-          aria-label={t("ai_visibility.details.ai_answer")}
-          data-ph-mask
-        >
+        {observation.answerStatus === "no_answer" ? (
+          <p className="o-notice av-notice av-notice-flat" role="status">
+            <InfoIcon aria-hidden />
+            <span>
+              {localizedNoAnswerLabel(observation.engine, t)}.{" "}
+              {t("ai_visibility.details.this_collection_excluded_from_rates")}
+            </span>
+          </p>
+        ) : null}
+        {observation.error ? (
+          <p
+            className="o-notice av-notice av-notice-flat"
+            data-tone="bad"
+            role="alert"
+          >
+            <WarningIcon aria-hidden />
+            <span>{getStandardErrorMessage(new Error(observation.error))}</span>
+          </p>
+        ) : null}
+        {answer.truncated ? (
+          <p className="o-notice av-notice av-notice-flat" role="status">
+            <WarningIcon aria-hidden />
+            <span>{t("ai_visibility.details.answer_cut_short")}</span>
+          </p>
+        ) : null}
+        <div className="av-md" data-ph-mask>
           {answer.answerMarkdown ? (
             <ReactMarkdown
               remarkPlugins={[remarkGfm]}
+              rehypePlugins={[highlightBrands(mentioned)]}
               components={ANSWER_COMPONENTS}
             >
               {answer.answerMarkdown}
             </ReactMarkdown>
           ) : answer.answerText ? (
-            <div className="whitespace-pre-wrap">{answer.answerText}</div>
-          ) : (
-            <p className="text-muted-foreground">
-              {t("ai_visibility.details.no_answer_was_captured_status")}{" "}
-              {aiObservationStatusLabel(answer.observation.status)}
-              {t("ai_visibility.details.this_is_not_a_negative_brand_result")}
+            <p className="av-plain">{answer.answerText}</p>
+          ) : observation.answerStatus === "no_answer" ? null : (
+            <p className="av-none">
+              {t("ai_visibility.details.no_answer_text_captured")}
             </p>
           )}
-        </article>
+        </div>
+      </article>
+      {empty ? null : (
         <aside
-          className={`min-w-0 bg-muted/20 p-4 lg:block lg:border-l border-border ${view === "answer" ? "hidden" : ""}`}
+          className="av-evidence"
           aria-label={t("ai_visibility.details.answer_evidence")}
         >
-          <Tabs
-            value={view === "brands" ? "brands" : "citations"}
-            onValueChange={(value: unknown) => {
-              if (value === "brands" || value === "citations") setView(value);
-            }}
-            className="gap-4"
-          >
-            <TabsList className="hidden w-full lg:flex">
-              <TabsTrigger value="citations">
-                {t("ai_visibility.details.citations")}
-                {citations.length})
-              </TabsTrigger>
-              <TabsTrigger value="brands">
-                {t("ai_visibility.details.brands")}
-              </TabsTrigger>
-            </TabsList>
-            <TabsContent value="citations" className="space-y-3">
-              {!citations.length && (
-                <p className="text-sm text-muted-foreground">
-                  {t("ai_visibility.details.this_answer_has_no_citations")}
-                </p>
-              )}
-              {citations.map((source) => (
-                <div
-                  key={source.url}
-                  className="space-y-2 rounded-lg border bg-card p-3 border-border"
-                >
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <DomainFavicon domain={source.domain} />
-                    <span className="truncate">{source.domain}</span>
-                  </div>
-                  <SafeExternalLink
-                    url={source.url}
-                    label={source.title || source.url}
-                    className="flex items-start gap-1 break-words text-sm font-medium hover:text-primary hover:underline"
-                  />
-                </div>
-              ))}
-            </TabsContent>
-            <TabsContent value="brands" className="space-y-3">
-              <p className="text-xs text-muted-foreground">
-                {t("ai_visibility.details.mentions_appear_in_the_to_the")}
-              </p>
-              {!answer.observation.brands.length && (
-                <p className="text-sm text-muted-foreground">
-                  {t("ai_visibility.details.no_brand_evidence_was_captured")}
-                </p>
-              )}
-              {answer.observation.brands.map((brand) => {
-                const spans =
-                  answer.mentions.find(
-                    (mention) => mention.domain === brand.domain,
-                  )?.spans ?? [];
-                return (
-                  <div
+          <section aria-labelledby="av-ans-brands">
+            <h3 className="av-ev-h" id="av-ans-brands">
+              {t("ai_visibility.details.brands_in_this_answer")}
+              <span className="o-hint">
+                {t("ai_visibility.details.value_of_value_mentioned", {
+                  v1: mentioned.length,
+                  v2: observation.brands.length,
+                })}
+              </span>
+            </h3>
+            {brands.length ? (
+              <ul className="av-ev-brands">
+                {brands.map((brand) => (
+                  <BrandEvidence
                     key={brand.domain}
-                    className="space-y-2 rounded-lg border bg-card p-3 border-border"
-                  >
-                    <div className="flex items-center gap-2 text-sm font-medium">
-                      <DomainFavicon domain={brand.domain} />
-                      {aiBrandLabel(brand)}
-                      {brand.own && (
-                        <Badge variant="secondary" size="sm">
-                          {t("ai_visibility.badge_you")}
-                        </Badge>
+                    brand={brand}
+                    answered={answered}
+                    position={
+                      brand.mentioned
+                        ? sort(
+                            mentioned,
+                            (a, b) =>
+                              (a.firstMention ?? 0) - (b.firstMention ?? 0),
+                          ).indexOf(brand) + 1
+                        : null
+                    }
+                  />
+                ))}
+              </ul>
+            ) : (
+              <p className="av-ev-empty">
+                {t("ai_visibility.details.no_brand_results_captured")}
+              </p>
+            )}
+          </section>
+          <section aria-labelledby="av-ans-sources">
+            <h3 className="av-ev-h" id="av-ans-sources">
+              {t("ai_visibility.details.sources")}
+              <span className="o-hint">{answer.sources.length}</span>
+            </h3>
+            {answer.sources.length ? (
+              <ol className="av-ev-sources">
+                {answer.sources.map((source, index) => {
+                  const owner = [...brandByDomain.values()].find(
+                    (brand) =>
+                      source.domain === brand.domain ||
+                      source.domain.endsWith(`.${brand.domain}`),
+                  );
+                  const url = safeHttpUrl(source.url);
+                  const content = (
+                    <>
+                      <span className="av-ev-n">{index + 1}</span>
+                      <Favicon domain={source.domain} />
+                      <span className="av-ev-src">
+                        <span className="av-ev-title">
+                          {source.title || source.url}
+                        </span>
+                        <span className="av-ev-domain">
+                          {source.domain}
+                          {owner ? (
+                            <span
+                              className="av-ev-owner"
+                              data-own={owner.own ? "" : undefined}
+                            >
+                              {owner.own
+                                ? t("ai_visibility.details.yours")
+                                : aiBrandLabel(owner)}
+                            </span>
+                          ) : null}
+                        </span>
+                      </span>
+                      {url ? (
+                        <ArrowSquareOutIcon className="av-ev-ext" aria-hidden />
+                      ) : null}
+                    </>
+                  );
+                  return (
+                    <li key={source.url}>
+                      {url ? (
+                        <a href={url} target="_blank" rel="noreferrer noopener">
+                          {content}
+                        </a>
+                      ) : (
+                        <span className="av-ev-row">{content}</span>
                       )}
-                    </div>
-                    {answered && (
-                      <div className="flex flex-wrap gap-1.5">
-                        <AiMatchBadge value={brand.mentioned} />
-                        <AiMatchBadge value={brand.cited} positive="Cited" />
-                      </div>
-                    )}
-                    {spans.length > 0 && answer.answerText && (
-                      <Accordion>
-                        <AccordionItem value="mentions">
-                          <AccordionTrigger className="py-1 text-xs">
-                            {t("ai_visibility.details.mention_excerpts")}
-                            {spans.length})
-                          </AccordionTrigger>
-                          <AccordionContent
-                            className="space-y-2 pt-2 text-xs text-muted-foreground"
-                            data-ph-mask
-                          >
-                            {spans.map((span, index) => (
-                              <p key={`${span.start}-${span.end}-${index}`}>
-                                “
-                                {answer.answerText!.slice(
-                                  Math.max(0, span.start - 70),
-                                  span.start,
-                                )}
-                                <mark className="bg-primary/15 text-foreground">
-                                  {answer.answerText!.slice(
-                                    span.start,
-                                    span.end,
-                                  )}
-                                </mark>
-                                {answer.answerText!.slice(
-                                  span.end,
-                                  span.end + 70,
-                                )}
-                                ”
-                              </p>
-                            ))}
-                          </AccordionContent>
-                        </AccordionItem>
-                      </Accordion>
-                    )}
-                  </div>
-                );
-              })}
-            </TabsContent>
-          </Tabs>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="av-ev-empty">
+                {t("ai_visibility.details.answer_cited_no_pages")}
+              </p>
+            )}
+          </section>
         </aside>
+      )}
+    </div>
+  );
+}
+
+function BrandEvidence({
+  brand,
+  answered,
+  position,
+}: {
+  brand: AiBrandResult;
+  answered: boolean;
+  position: number | null;
+}) {
+  const { t } = useLocale();
+  const status = !answered
+    ? t("ai_visibility.details.no_answer_short")
+    : brand.mentioned && brand.cited
+      ? t("ai_visibility.details.mentioned_and_cited")
+      : brand.mentioned
+        ? t("ui.ai_visibility_ext.answer_view.mentioned")
+        : brand.cited
+          ? t("ai_visibility.details.cited_not_mentioned")
+          : t("ui.ai_visibility_ext.answer_view.not_mentioned");
+  return (
+    <li
+      className="av-ev-brand"
+      data-own={brand.own ? "" : undefined}
+      data-on={brand.mentioned ? "" : undefined}
+    >
+      <Favicon domain={brand.domain} />
+      <span className="av-ev-name">
+        {aiBrandLabel(brand)}
+        {brand.own ? (
+          <span className="av-pill av-pill-you">
+            {t("ai_visibility.badge_you")}
+          </span>
+        ) : null}
+      </span>
+      <span className="av-ev-status">
+        {position ? (
+          <b title={t("ai_visibility.details.position_in_this_answer")}>
+            #{position}
+          </b>
+        ) : null}
+        {status}
+      </span>
+    </li>
+  );
+}
+
+function AnswerGhost() {
+  return (
+    <div className="av-answer-grid" aria-busy>
+      <div className="av-answer">
+        {[92, 84, 96, 60, 0, 88, 76, 90, 40].map((width, index) =>
+          width ? (
+            <span
+              key={index}
+              className="o-ghost av-ghost-line"
+              style={{ width: `${width}%` }}
+            />
+          ) : (
+            <span key={index} className="av-ghost-gap" />
+          ),
+        )}
+      </div>
+      <div className="av-evidence">
+        {[70, 56, 64, 50].map((width, index) => (
+          <span
+            key={index}
+            className="o-ghost av-ghost-line"
+            style={{ width: `${width}%` }}
+          />
+        ))}
       </div>
     </div>
   );
 }
 
+type HastNode = {
+  type: string;
+  value?: string;
+  tagName?: string;
+  properties?: Record<string, unknown>;
+  children?: HastNode[];
+};
+
+/**
+ * A rehype plugin that wraps each brand name the answer mentions in a <mark>,
+ * so you can see where you and your competitors come up while reading. It
+ * leaves links and code alone.
+ */
+const escapeName = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+");
+
+function highlightBrands(brands: AiBrandResult[]) {
+  const names = brands.flatMap((brand) =>
+    [aiBrandLabel(brand), brand.domain]
+      .filter((name) => name.trim().length >= 2)
+      .map((name) => ({ name, own: brand.own })),
+  );
+  if (!names.length) return () => () => undefined;
+  const pattern = new RegExp(
+    `(?<![\\p{L}\\p{N}_])(${sort(names, (a, b) => b.name.length - a.name.length)
+      .map((item) => escapeName(item.name))
+      .join("|")})(?![\\p{L}\\p{N}_])`,
+    "giu",
+  );
+  const ownNames = new Set(
+    names.filter((item) => item.own).map((item) => item.name.toLowerCase()),
+  );
+  const split = (value: string): HastNode[] => {
+    const out: HastNode[] = [];
+    let last = 0;
+    for (const match of value.matchAll(pattern)) {
+      const start = match.index;
+      if (start > last)
+        out.push({ type: "text", value: value.slice(last, start) });
+      out.push({
+        type: "element",
+        tagName: "mark",
+        properties: {
+          className: ownNames.has(match[0].toLowerCase())
+            ? ["av-hl", "av-hl-own"]
+            : ["av-hl"],
+        },
+        children: [{ type: "text", value: match[0] }],
+      });
+      last = start + match[0].length;
+    }
+    if (last < value.length)
+      out.push({ type: "text", value: value.slice(last) });
+    return out;
+  };
+  const walk = (node: HastNode) => {
+    if (!node.children || node.tagName === "a" || node.tagName === "code")
+      return;
+    node.children = node.children.flatMap((child) => {
+      if (child.type === "text" && child.value) return split(child.value);
+      walk(child);
+      return [child];
+    });
+  };
+  return () => (tree: HastNode) => {
+    walk(tree);
+  };
+}
+
 const ANSWER_COMPONENTS = {
   ...MARKDOWN_COMPONENTS,
+  // Answers mark their sources inline as [1], [2]; show those as small
+  // numbered chips so they don't read as part of the sentence.
+  a: ({ href, children }: { href?: string; children?: ReactNode }) => {
+    const ref =
+      typeof children === "string" && /^\[?(\d{1,3})\]?$/.exec(children);
+    if (!ref) return MARKDOWN_COMPONENTS.a({ href, children });
+    const url = safeHttpUrl(href);
+    return url ? (
+      <a
+        className="av-cite"
+        href={url}
+        target="_blank"
+        rel="noreferrer noopener"
+        aria-label={getTranslation(
+          "ai_visibility.details.source_ref",
+          undefined,
+          {
+            n: ref[1],
+          },
+        )}
+      >
+        {ref[1]}
+      </a>
+    ) : (
+      <span className="av-cite">{ref[1]}</span>
+    );
+  },
   img: ({ alt }: { alt?: string }) => (
-    <span className="text-muted-foreground">
+    <span className="av-img">
       {alt
         ? getTranslation("ai_visibility.details.image_value", undefined, {
             v1: alt,

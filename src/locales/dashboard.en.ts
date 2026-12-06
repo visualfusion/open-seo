@@ -74,6 +74,10 @@ export const dashboardEn = {
       "Crawl for broken links, missing tags, and indexability problems.",
     mcp_title: "Connect your AI agent",
     mcp_desc: "Use OpenSEO inside Claude or your favorite agent.",
+    skills_title: "Try OpenSEO skills",
+    skills_desc: "Give your agent repeatable SEO workflows.",
+    dismiss: "Dismiss",
+    skip_short: "Skip",
     team_desc: "Share the work, or keep things solo for now.",
     project_title: "Working on multiple websites?",
     project_desc:

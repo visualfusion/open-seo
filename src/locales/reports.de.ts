@@ -79,4 +79,146 @@ export const reportsDe = {
   delete_template: "Vorlage löschen",
   delete_template_confirm_desc:
     "Bereits erstellte Berichte bleiben davon unberührt.",
+  prompt_audit_text:
+    "Auditiere meine Website und speichere die Ergebnisse als Bericht",
+  prompt_audit_note: "SEO-Audit",
+  prompt_competitor_text:
+    "Vergleiche meine Website mit meinem größten Mitbewerber und speichere einen Bericht",
+  prompt_competitor_note: "Mitbewerberanalyse",
+  prompt_keywords_text:
+    "Finde Keywords, für die ich ranken könnte, und speichere einen Bericht",
+  prompt_keywords_note: "Keyword-Recherche",
+  all_reports: "Alle Berichte",
+  loading_reports: "Berichte werden geladen",
+  prompt_copied: "Prompt kopiert. Füge ihn in deinen Agenten ein.",
+  couldnt_copy_clipboard: "Konnte nicht in die Zwischenablage kopiert werden",
+  ask_agent_title: "Bitte deinen Agenten um einen Bericht",
+  copy_prompt_title: "Diesen Prompt kopieren",
+  connect_agent_title: "Agenten verbinden",
+  connect_agent_desc:
+    "Berichte kommen aus dem Agenten, den du bereits nutzt – z. B. Claude Code, Codex oder ChatGPT – sobald er mit OpenSEO verbunden ist.",
+  set_up_agent: "Agenten einrichten",
+  templates_start_desc:
+    "Für regelmäßig versendete Berichte legt eine Vorlage fest, für wen er ist, welche Abschnitte er hat und wie er klingt.",
+  create_a_template: "Vorlage erstellen",
+  outdated_skills_desc:
+    "Dieser Bericht verwendet ein älteres Format, da die verwendeten OpenSEO-Skills veraltet sind.",
+  update_skills: "Skills aktualisieren",
+  report_singular: "Bericht",
+  report_not_here: "Dieser Bericht ist nicht vorhanden",
+  back_to_reports_long: "Zurück zu den Berichten",
+  report_deleted_or_no_access:
+    "Er wurde gelöscht oder gehört zu einem Projekt, auf das du keinen Zugriff hast.",
+  export_pdf: "PDF exportieren",
+  full_screen_shortcut: "Vollbild (F)",
+  open_in_new_tab_a: "In einem neuen Tab öffnen",
+  couldnt_refresh_report: "Dieser Bericht konnte nicht aktualisiert werden.",
+  no_type: "Kein Typ",
+  by_label: "Von",
+  updated_relative: "Aktualisiert {time}",
+  sharing_label: "Freigabe",
+  loading_report: "Bericht wird geladen",
+  exit_full_screen: "Vollbild beenden",
+  couldnt_load_reports: "Deine Berichte konnten nicht geladen werden",
+  optic_description:
+    "Was deine Agenten herausgefunden haben – als Berichte zum Lesen, Teilen und Drucken.",
+  public_badge: "Öffentlich",
+  public_tooltip: "Jeder mit diesem Link kann den Bericht lesen",
+  written_from_template: "Aus einer Vorlage erstellt",
+  x_of_y: "{shown} von {total}",
+  couldnt_refresh_list: "Die Liste konnte nicht aktualisiert werden.",
+  no_reports_match: "Keine Berichte passen zu „{query}“",
+  clear_filter: "Filter zurücksetzen",
+  open_named_new_tab: "{title} in einem neuen Tab öffnen",
+  delete_named: "{title} löschen",
+  filter_placeholder: "Nach Titel oder Typ filtern",
+  filter_aria: "Berichte filtern",
+  field_name_taken: "Eine andere Vorlage in diesem Projekt heißt bereits so.",
+  instructions_placeholder: `Zielgruppe: Marketingleitung des Kunden, nicht technisch.
+Abschnitte in Reihenfolge: Aktueller Stand / Maßnahmen in diesem Monat / Bewegungen / Ausblick.
+Tonalität: klar und souverän. Jeden SEO-Begriff kurz erklären. Keine Ausrufezeichen.
+Signatur: Acme SEO
+Akzentfarbe: #1C4ED8`,
+  outline_audience_label: "Zielgruppe",
+  outline_audience_start: "Zielgruppe: ",
+  outline_sections_label: "Abschnitte",
+  outline_sections_start: "Abschnitte in Reihenfolge: ",
+  outline_tone_label: "Tonalität",
+  outline_tone_start: "Tonalität: ",
+  outline_signoff_label: "Signatur",
+  outline_signoff_start: "Signatur: ",
+  outline_accent_label: "Akzentfarbe",
+  outline_accent_start: "Akzentfarbe: #",
+  couldnt_save_template:
+    "Die Vorlage konnte nicht gespeichert werden. Bitte erneut versuchen.",
+  field_name_placeholder_eg: "z. B. Monatlicher Kunden-Statusbericht",
+  when_to_use: "Wann sie genutzt wird",
+  when_to_use_hint:
+    "Einzeiler. Daran erkennt ein Agent, ob diese Vorlage passt.",
+  field_desc_placeholder_eg:
+    "z. B. Das monatliche Update für Betreuungskunden.",
+  add_a_line: "Zeile hinzufügen",
+  brand_voice_prefix:
+    "Die Marken-Tonalität für das ganze Projekt findest du unter ",
+  brand_voice_link: "Kontext › Schreibstil & Richtlinien",
+  brand_voice_suffix: ".",
+  unsaved_changes: "Ungespeicherte Änderungen",
+  discard_changes: "Änderungen verwerfen",
+  couldnt_load_templates: "Deine Vorlagen konnten nicht geladen werden",
+  empty_templates_optic_desc:
+    "Eine Vorlage ist ein Leitfaden für wiederkehrende Berichte: Zielgruppe, Abschnitte und Sprachstil. Schreibe deine erste Vorlage im Editor.",
+  not_saved_yet: "Noch nicht gespeichert",
+  templates_footer_note:
+    "Dein Agent folgt einer Vorlage, wenn du sie nennst oder nach dieser Berichtsart fragst.",
+  templates_cap_tooltip:
+    "Ein Projekt fasst bis zu {max} Vorlagen. Lösche eine, um eine neue anzulegen.",
+  discard_confirm_title: "Änderungen verwerfen?",
+  delete_template_optic_desc:
+    "Agenten können ihr nicht mehr folgen. Bereits damit erstellte Berichte bleiben unverändert.",
+  delete_report_optic_desc:
+    "Der Bericht und jeder öffentliche Link dazu sind unwiderruflich weg. Dies kann nicht rückgängig gemacht werden.",
+  share_report_title: "Bericht freigeben",
+  share_desc_public_optic:
+    "Jeder mit diesem Link kann den Bericht lesen. Keine Anmeldung nötig.",
+  done: "Fertig",
+  ctx: {
+    the_business: "Das Unternehmen",
+    nothing_written_bold: "Noch nichts hinterlegt.",
+    nothing_written_body:
+      "Trage ein, was du weißt, oder bitte deinen Agenten, einen Entwurf aus deiner Website zu erstellen.",
+    unsaved_badge: "Ungespeichert",
+    description:
+      "Was deine Agenten über dieses Projekt wissen. Sie lesen diese Angaben vor der Arbeit und ergänzen, was sie lernen.",
+    couldnt_load: "Der Projekt-Kontext konnte nicht geladen werden",
+    discard_one: "Diese Änderung verwerfen?",
+    discard_many: "{count} Änderungen verwerfen?",
+    discard: "Verwerfen",
+    discard_body: "{fields} werden auf den gespeicherten Stand zurückgesetzt.",
+    competitors_empty_text:
+      "Füge die Websites hinzu, mit denen du konkurrierst, oder bitte deinen Agenten, sie anhand deiner Rankings zu ermitteln.",
+    add_a_competitor: "Mitbewerber hinzufügen",
+    domain: "Domain",
+    optional: "Optional",
+    competitor_name_placeholder: "Mitbewerber GmbH",
+    why_they_matter: "Warum relevant",
+    competitor_notes_placeholder: "z. B. Gewinnt jedes Vergleichs-Keyword",
+    target_label: "Ziel",
+    add_a_key_page: "Wichtige Seite hinzufügen",
+    page_label: "Seite",
+    role_label: "Rolle",
+    topic_placeholder: "z. B. Preispläne",
+    notes_label: "Notizen",
+    content_label: "Inhalt",
+    all_entries: "Alle {count} Einträge",
+    latest_entries: "Neueste {shown} von {total}",
+    show_fewer: "Weniger anzeigen",
+    show_all: "Alle {count} anzeigen",
+    state_filled: "Ausgefüllt",
+    on_this_page: "Auf dieser Seite",
+    remove: "Entfernen",
+    saving: "Speichert",
+    unsaved_change_one: "ungespeicherte Änderung",
+    unsaved_change_many: "ungespeicherte Änderungen",
+    save_shortcut_title: "Änderungen speichern (⌘S)",
+  },
 };

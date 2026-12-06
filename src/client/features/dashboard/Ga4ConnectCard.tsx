@@ -1,16 +1,15 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ChartLine } from "lucide-react";
-import { CardShell } from "@/client/components/CardShell";
-import { EmptyState } from "@/client/components/EmptyState";
-import { Button } from "@/client/components/ui/button";
+import { ChartLineIcon } from "@phosphor-icons/react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
 import { GoogleAnalyticsLogo } from "@/client/features/integrations/GoogleProductLogos";
 import { googlePickerPending } from "@/client/features/integrations/useGooglePickerResume";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { useLocale } from "@/client/lib/i18n";
 import { dismissDashboardGa4Card } from "@/serverFunctions/dashboard";
+import { Spinner } from "@/client/components/optic";
+import { DashPanel } from "./parts";
 
 export function Ga4ConnectCard({
   projectId,
@@ -38,54 +37,56 @@ export function Ga4ConnectCard({
       });
     },
   });
+  const dismiss = () => {
+    captureClientEvent("dashboard:ga4_dismiss");
+    dismissMutation.mutate();
+  };
 
   if (!connected && !usesGa4)
     return (
-      <CardShell
-        title="Google Analytics"
-        icon={<GoogleAnalyticsLogo className="size-5" />}
+      <DashPanel
+        id="traffic"
+        title={t("dashboard.details.organic_traffic")}
+        icon={<GoogleAnalyticsLogo className="size-4" />}
       >
-        <EmptyState
-          variant="plain"
-          icon={ChartLine}
-          title={t("dashboard.details.do_you_use_google_analytics_4")}
-          description={t(
-            "dashboard.details.bring_your_organic_traffic_your_dashboard",
-          )}
-          action={
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button onClick={() => setUsesGa4(true)}>
-                {t("dashboard.details.yes_connect_ga4")}
-              </Button>
-              <Button
-                variant="outline"
-                disabled={dismissMutation.isPending}
-                onClick={() => {
-                  captureClientEvent("dashboard:ga4_dismiss");
-                  dismissMutation.mutate();
-                }}
-              >
-                {t("dashboard.details.no")}
-              </Button>
-            </div>
-          }
-        />
-      </CardShell>
+        <div className="o-msg o-dash-fill">
+          <span className="o-ic">
+            <ChartLineIcon aria-hidden />
+          </span>
+          <h3>{t("dashboard.details.do_you_use_google_analytics_4")}</h3>
+          <p>
+            {t("dashboard.details.bring_your_organic_traffic_your_dashboard")}
+          </p>
+          <div className="o-actions">
+            <button
+              type="button"
+              className="o-btn o-btn-primary o-sm"
+              onClick={() => setUsesGa4(true)}
+            >
+              {t("dashboard.details.yes_connect_ga4")}
+            </button>
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              disabled={dismissMutation.isPending}
+              onClick={dismiss}
+            >
+              {dismissMutation.isPending ? <Spinner size="xs" /> : null}
+              {t("dashboard.details.no")}
+            </button>
+          </div>
+        </div>
+      </DashPanel>
     );
   return (
-    <GoogleConnectionCard
-      provider="ga4"
-      projectId={projectId}
-      prominent
-      onDismiss={
-        connected
-          ? undefined
-          : () => {
-              captureClientEvent("dashboard:ga4_dismiss");
-              dismissMutation.mutate();
-            }
-      }
-      dismissing={dismissMutation.isPending}
-    />
+    <div className="o-dash-connect">
+      <GoogleConnectionCard
+        provider="ga4"
+        projectId={projectId}
+        prominent
+        onDismiss={connected ? undefined : dismiss}
+        dismissing={dismissMutation.isPending}
+      />
+    </div>
   );
 }

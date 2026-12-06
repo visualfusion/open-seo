@@ -1,17 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { z } from "zod";
-import { Spinner } from "@/client/components/Spinner";
+import { Spinner } from "@/client/components/optic";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import {
   TURNSTILE_SITE_KEY,
   TurnstileWidget,
 } from "@/client/features/auth/TurnstileWidget";
 import { getSignInHref, OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/connect")({
-  head: () => pageHead("Connect"),
+  head: () => pageHead(getTranslation("auth.details.connect_page_title")),
   // Reads the authorize params from window.location, which only the browser
   // has; the page has nothing worth server-rendering anyway.
   ssr: false,
@@ -34,6 +35,7 @@ const GIVE_UP_AFTER_MS = 20_000;
  * history, so the back button can't replay it into a second guest.
  */
 function ConnectPage() {
+  const { t } = useLocale();
   const query = window.location.search.slice(1);
   const signInHref = getSignInHref(`${OAUTH_AUTHORIZE_PATH}?${query}`);
   const started = useRef(false);
@@ -68,19 +70,19 @@ function ConnectPage() {
   return (
     <AuthPageShell>
       <AuthPageCard
-        title="Connecting OpenSEO"
-        helperText="This takes a few seconds. You'll go back to your AI app when it's done."
+        title={t("auth.details.connecting_title")}
+        helperText={t("auth.details.connecting_helper")}
         footer={
-          <p className="text-center text-sm text-muted-foreground">
-            Already have an OpenSEO account?{" "}
-            <a href={signInHref} className="underline">
-              Sign in
+          <p>
+            {t("auth.details.already_have_account")}{" "}
+            <a href={signInHref} className="o-auth-link">
+              {t("auth.sign_in.title")}
             </a>
           </p>
         }
       >
         <div className="flex flex-col items-center gap-4">
-          <Spinner />
+          <Spinner label={t("ui.details.loading")} />
           <TurnstileWidget
             onToken={(token) => {
               if (token) connect(token);

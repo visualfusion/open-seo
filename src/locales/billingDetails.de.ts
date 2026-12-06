@@ -163,7 +163,7 @@ export const billingDetailsDe = {
   tier_feature_gsc: "Kostenlose Daten aus der Google Search Console",
   tier_pro_description: "Für Freelancer und wachsende Teams.",
   tier_feature_base: "Alles aus Base",
-  tier_feature_bonus: "20 % mehr Nutzung als bezahlt",
+  tier_feature_bonus: "20% mehr Nutzung als bezahlt",
   tier_feature_support: "Bevorzugter E-Mail-Support",
   tier_agency_description: "Für Agenturen mit vielen Kunden.",
   tier_feature_pro: "Alles aus Pro",
@@ -231,4 +231,112 @@ export const billingDetailsDe = {
   annual_price: "{price} $/Jahr",
   switch_to_the_value: "Zu {v1} wechseln",
   get_the_value: "{v1} buchen",
+  tier_max_description: "Für Teams, die SEO im großen Maßstab betreiben.",
+  annual_switch_title:
+    "Der Wechsel auf jährliche Zahlung erfolgt derzeit per E-Mail",
+  card_charge_failed: "deine Karte wurde abgelehnt",
+  card_suspended: "deine Karte wurde wiederholt abgelehnt",
+  card_missing: "es ist keine Karte hinterlegt",
+  card_not_supported:
+    "deine Zahlungsmethode kann nicht automatisch belastet werden",
+  card_delayed: "deine Zahlungsmethode wird zu langsam abgerechnet",
+  auto_reload_failed_detail:
+    "Automatisches Aufladen am {date} fehlgeschlagen: {reason}.",
+  auto_reload_not_working:
+    "Automatisches Aufladen funktioniert derzeit nicht. Kaufe oben Guthaben nach und schreibe an {email}.",
+  auto_reload_budget_hit:
+    "Du hast dein monatliches Budget von {limit} $ erreicht. Zusatzguthaben ist pausiert{until}.",
+  raise_budget_to_value: "Budget auf {v1} $ erhöhen",
+  couldn_t_open_billing_portal:
+    "Das Abrechnungsportal konnte nicht geöffnet werden. Bitte versuche es erneut.",
+  couldn_t_save_auto_reload:
+    "Automatisches Aufladen konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  on_label: "Ein",
+  auto_reload_on_summary:
+    "Lädt {amount} $ nach, wenn das Zusatzguthaben auf {threshold} $ sinkt · {spent} $ von {limit} $ Monatsbudget verbraucht{resets}",
+  auto_reload_off_summary:
+    "Aus · Automatisch nachkaufen, wenn das Zusatzguthaben auf {threshold} $ sinkt",
+  edit: "Bearbeiten",
+  couldn_t_save_setting:
+    "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  loading_invoices: "Rechnungen werden geladen",
+  invoices: "Rechnungen",
+  billing_history: "Abrechnungsverlauf",
+  failed_to_refresh_usage: "Verbrauch konnte nicht aktualisiert werden.",
+  no_usage_recorded_desc:
+    "Kostenpflichtige Analysen werden hier nach Tag, Funktion und Projekt aufgeschlüsselt.",
+  spent_in_last_30_days: "Ausgaben in den letzten 30 Tagen",
+  project_tracking_note:
+    "Das Projekt-Tracking startete am 1. Nov. – älterer Verbrauch wird als Workspace angezeigt.",
+  by_feature: "Nach Funktion",
+  by_project: "Nach Projekt",
+  peak_day_prefix: "Spitzenwert",
+  peak_day_suffix: "pro Tag",
+  daily_spend_aria:
+    "Tägliche Ausgaben der letzten {days} Tage, Höchstwert {max} $",
+  credits: "Guthaben",
+  upgrade_to_get_per_month: "Upgrade für {v1} $/Monat.",
+  free_credits_dont_refill:
+    "Dein kostenloses Guthaben wird nicht wieder aufgefüllt.",
+  monthly_label: "Monatlich",
+  of_amount: "von {v1} $",
+  monthly_credits_left: "Verbleibendes Monatsguthaben",
+  refills_on: "Aufladung am {v1}",
+  top_ups_label: "Zusatzguthaben",
+  free_credits_banner_used: "Dein kostenloses Guthaben ist aufgebraucht.",
+  to_get_monthly_credits: "für {v1} $ Guthaben pro Monat.",
+  auto_reload_card_failed_banner:
+    "Dein Guthaben ist aufgebraucht und deine Karte konnte beim automatischen Aufladen nicht belastet werden.",
+  auto_reload_failed_banner:
+    "Dein Guthaben ist aufgebraucht und automatisches Nachkaufen ist fehlgeschlagen.",
+  month_credits_used_banner: "Dein Guthaben für diesen Monat ist aufgebraucht.",
+  out_of_credits_auto_reload_adding:
+    "Dein Guthaben ist aufgebraucht. Automatisches Aufladen fügt jetzt {v1} $ hinzu.",
+  org_out_of_credits_card_declined:
+    "Das Guthaben deines Workspaces ist aufgebraucht und die Karte wurde abgelehnt.",
+  org_used_credits: "Dein Workspace hat sein Guthaben aufgebraucht.",
+  org_low_credits: "Das Guthaben deines Workspaces wird knapp.",
+  ask_owner_to_action: "Bitte deinen Workspace-Inhaber, {action}.",
+  change_plan: "Tarif ändern",
+  switch_to_yearly: "Auf jährlich wechseln",
+  current_plan: "Aktueller Tarif",
+  upgrade: "Upgraden",
+  email_us_to_switch: "Zum Wechseln E-Mail senden",
+  plan_gate_base_summary:
+    "Diese Funktion nutzt aufwendigere KI-Daten und ist im {plan} enthalten: {price} $ pro Monat inklusive {credits} $ Nutzungsguthaben.",
+  use_prompt_tracking_without_upgrading: "Prompt-Tracking ohne Upgrade nutzen",
+  per_month: "/Monat",
+  open_account_menu: "Kontomenü öffnen",
+  upgrade_action_required:
+    "Deine Bank benötigt mehr Zeit oder eine Bestätigung für diese Abbuchung. Prüfe deinen Tarif in einer Minute auf der Abrechnungsseite, bevor du es erneut versuchst.",
+  upgrade_to_plan: "Auf {v1} upgraden",
+  upgrade_dialog_desc:
+    "Dein Tarif startet heute neu. Nicht genutztes Guthaben wird bis zur nächsten Verlängerung übertragen.",
+  pay_and_upgrade: "{v1} zahlen und upgraden",
+  due_today: "Heute fällig",
+  then_label: "Danach",
+  renewal_per_month: "{v1}/Monat",
+  usage_credits_until: "Nutzungsguthaben bis {v1}",
+  carried_credits_breakdown: "{plan} Tarif + {carried} ungenutzt",
+  couldn_t_upgrade_plan:
+    "Dein Tarif konnte nicht upgegradet werden. Bitte versuche es erneut.",
+  couldn_t_calculate_upgrade:
+    "Der Preis für dieses Upgrade konnte nicht ermittelt werden. Bitte versuche es erneut.",
+  couldn_t_start_checkout:
+    "Der Bezahlvorgang konnte nicht gestartet werden. Bitte versuche es erneut.",
+  choose_a_plan: "Tarif wählen",
+  email_support: "E-Mail an {v1}",
+  cancel_anytime: "Jederzeit kündbar",
+  questions: "Fragen?",
+  monthly_credits_summary: "{v1} $ Guthaben pro Monat",
+  upgrade_free_summary:
+    "Upgrade für alle Funktionen und mehr monatliches Guthaben.",
+  get_more_credits: "Mehr Guthaben erhalten",
+  payments_run_through_stripe: "Zahlungen laufen über Stripe.",
+  payment: "Zahlung",
+  loading_billing_details: "Abrechnungsdaten werden geladen",
+  waiting_for_stripe: "Warten auf Stripe",
+  payment_method: "Zahlungsmethode",
+  card_on_file: "Hinterlegte Karte",
+  something_look_wrong_email_full: "Etwas stimmt nicht? Schreibe an {v1}.",
 };

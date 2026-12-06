@@ -1,32 +1,67 @@
-import { useLocale } from "@/client/lib/i18n";
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import type { RowSelectionState } from "@tanstack/react-table";
-import { Plus } from "lucide-react";
+import { ChatCenteredTextIcon, PlusIcon } from "@phosphor-icons/react";
 import {
-  TableBulkActionBar,
-  TableBulkActionButton,
-} from "@/client/components/table/TableBulkActionBar";
+  Checkbox,
+  cssVars,
+  PageFrame,
+  Panel,
+  SelectionDock,
+} from "@/client/components/optic";
+import { useLocale } from "@/client/lib/i18n";
 import { researchAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { normalizeAiSuggestion } from "@/shared/ai-prompt-suggestions";
 import type { AiTrackerState } from "@/shared/ai-visibility";
-import { PromptResearchTable } from "./PromptResearchTable";
+import { useWidth } from "./marks";
+import { ResearchRow, Th } from "./ResearchRow";
 import { TopicField } from "./TopicField";
 import { TrackerPatchReview } from "./TrackerPatchReview";
-import { AiQueryError, aiVisibilityKey } from "./shared";
+import { AiLoadFailed, aiVisibilityKey } from "./shared";
 
+/** Which optional columns fit; narrow panels keep the prompt and your brand. */
+export type ResearchColumns = { site: boolean; sources: boolean };
+
+function tracksFor(columns: ResearchColumns) {
+  return [
+    "36px",
+    columns.sources ? "minmax(260px, 1fr)" : "minmax(0, 1fr)",
+    columns.sources ? "120px" : "40px",
+    columns.site ? "112px" : null,
+    columns.sources ? "minmax(132px, 168px)" : null,
+    "44px",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/**
+ * The questions people ask AI about one keyword, most asked first, with
+ * whether ChatGPT's answer named or cited you. Select prompts to track them.
+ */
 export function PromptResearchKeyword({
   projectId,
   state,
   keyword,
+  head,
+  band,
 }: {
   projectId: string;
   state: AiTrackerState;
   keyword: string;
+  head: ReactNode;
+  band: ReactNode;
 }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
-  const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const boxRef = useRef<HTMLDivElement>(null);
+  const width = useWidth(boxRef);
+  const columns: ResearchColumns = {
+    site: width >= 640,
+    sources: width >= 560,
+  };
+  const tracks = tracksFor(columns);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [expanded, setExpanded] = useState<string | null>(null);
   // The prompts to track and their topic, while the user reviews them.
   const [change, setChange] = useState<{
     prompts: string[];
@@ -47,14 +82,16 @@ export function PromptResearchKeyword({
     staleTime: 60 * 60 * 1000,
     refetchOnWindowFocus: false,
   });
+  const prompts = research.data?.prompts ?? [];
+  const selectable = prompts.filter((prompt) => !prompt.tracked);
   // Table order, so the review lists prompts as the user sees them.
-  const selected = (research.data?.prompts ?? [])
-    .filter((prompt) => rowSelection[prompt.text])
+  const chosen = selectable
+    .filter((prompt) => selected.has(prompt.text))
     .map((prompt) => prompt.text);
   // Defaults to the saved topic that matches the keyword, else the keyword.
   const track = () =>
     setChange({
-      prompts: selected,
+      prompts: chosen,
       topic:
         state.topics.find(
           (name) =>
@@ -62,52 +99,191 @@ export function PromptResearchKeyword({
         ) ?? keyword,
     });
   const topic = change?.topic.trim();
+  const toggle = (text: string, on: boolean) => {
+    const next = new Set(selected);
+    if (on) next.add(text);
+    else next.delete(text);
+    setSelected(next);
+  };
+  const all = selectable.length > 0 && chosen.length === selectable.length;
+  const named = prompts.filter((prompt) => prompt.brandMentioned).length;
+  const cited = prompts.filter((prompt) => prompt.ownDomainCited).length;
+  const trackedCount = prompts.length - selectable.length;
+
+  let body: ReactNode;
+  if (research.isPending)
+    body = (
+      <>
+        <p className="o-sr o-load-sr" role="status">
+          {t("ai_visibility.details.finding_questions_for", { keyword })}
+        </p>
+        <div
+          className="o-tbl o-skeleton av-rtbl"
+          aria-hidden
+          style={cssVars({ "--cols": tracks })}
+        >
+          {[64, 52, 70, 46, 58, 66, 40, 60].map((ghost, index) => (
+            <div key={index} className="o-row">
+              <span className="o-cell o-cb">
+                <span className="o-ghost" style={{ width: 16, height: 16 }} />
+              </span>
+              <span className="o-cell">
+                <span className="o-ghost" style={{ width: `${ghost}%` }} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </>
+    );
+  else if (research.isError)
+    body = (
+      <div className="av-divider">
+        <AiLoadFailed
+          title={t("ai_visibility.details.research_didnt_go_through")}
+          error={research.error}
+          retry={() => void research.refetch()}
+          retrying={research.isFetching}
+        />
+      </div>
+    );
+  else if (!prompts.length)
+    body = (
+      <div className="o-msg o-msg-divider">
+        <span className="o-ic">
+          <ChatCenteredTextIcon aria-hidden />
+        </span>
+        <h3>
+          {t("ai_visibility.details.no_prompts_found_for_value", {
+            v1: keyword,
+          })}
+        </h3>
+        <p>{t("ai_visibility.details.try_a_shorter_broader_term")}</p>
+      </div>
+    );
+  else
+    body = (
+      <div
+        className="o-tbl av-rtbl"
+        role="table"
+        aria-label={t("ai_visibility.details.prompts_about_keyword", {
+          keyword,
+        })}
+        style={cssVars({ "--cols": tracks })}
+      >
+        <div className="o-thead" role="row">
+          <span className="o-cell o-cb" role="columnheader">
+            <Checkbox
+              label={
+                all
+                  ? t("ui.table.clear_selection")
+                  : t("ai_visibility.details.select_all_untracked")
+              }
+              checked={all}
+              indeterminate={chosen.length > 0 && !all}
+              onChange={() =>
+                setSelected(
+                  all ? new Set() : new Set(selectable.map((p) => p.text)),
+                )
+              }
+            />
+          </span>
+          <Th>{t("ai_visibility.details.prompt")}</Th>
+          <Th help={t("ai_visibility.details.brand_col_help")}>
+            {columns.sources ? (
+              t("ai_visibility.details.brand_col")
+            ) : (
+              <span className="o-sr">
+                {t("ai_visibility.details.brand_col")}
+              </span>
+            )}
+          </Th>
+          {columns.site ? (
+            <Th help={t("ai_visibility.details.site_col_help")}>
+              {t("ai_visibility.details.site_col")}
+            </Th>
+          ) : null}
+          {columns.sources ? (
+            <Th>{t("ai_visibility.details.sources")}</Th>
+          ) : null}
+          <span role="columnheader">
+            <span className="o-sr">{t("ai_visibility.details.details")}</span>
+          </span>
+        </div>
+        <div className="o-tbody" role="rowgroup">
+          {prompts.map((prompt) => (
+            <ResearchRow
+              columns={columns}
+              key={prompt.text}
+              prompt={prompt}
+              checked={selected.has(prompt.text)}
+              onCheck={(on) => toggle(prompt.text, on)}
+              expanded={expanded === prompt.text}
+              onToggle={() =>
+                setExpanded(expanded === prompt.text ? null : prompt.text)
+              }
+            />
+          ))}
+        </div>
+      </div>
+    );
+
   return (
     <>
-      <TableBulkActionBar
-        selectedCount={selected.length}
-        onClear={() => setRowSelection({})}
-        actions={
-          <div className="flex items-center px-1.5">
-            <TableBulkActionButton
-              icon={<Plus className="size-3.5" />}
-              onClick={track}
+      <PageFrame
+        head={head}
+        band={band}
+        dock={
+          prompts.length ? (
+            <SelectionDock
+              count={chosen.length}
+              total={selectable.length}
+              onSelectAll={() =>
+                setSelected(new Set(selectable.map((p) => p.text)))
+              }
+              onClear={() => setSelected(new Set())}
             >
-              {t("ai_visibility.details.track_prompts")}
-            </TableBulkActionButton>
-          </div>
+              <button
+                type="button"
+                className="o-btn o-btn-quiet"
+                onClick={track}
+              >
+                <PlusIcon aria-hidden />
+                <span className="o-t">
+                  {t("ai_visibility.details.track_prompts")}
+                </span>
+              </button>
+            </SelectionDock>
+          ) : null
         }
-      />
-      <PromptResearchTable
-        prompts={research.data?.prompts ?? []}
-        rowSelection={rowSelection}
-        onRowSelectionChange={setRowSelection}
-        isLoading={research.isPending}
-        error={
-          research.isError ? (
-            <AiQueryError
-              error={research.error}
-              retry={() => {
-                void research.refetch();
-              }}
-            />
-          ) : undefined
-        }
-        empty={{
-          title: t("ai_visibility.details.no_prompts_found_for_value", {
-            v1: keyword,
-          }),
-          description: t("ai_visibility.details.try_a_shorter_broader_term"),
-        }}
-        toolbar={
-          <div className="border-b px-4 py-3 border-border">
-            <h2 className="font-medium">
-              {t("ai_visibility.details.prompts_about")}
-              {keyword}”
+      >
+        <Panel className="o-results" labelledBy="av-research-title">
+          <header className="o-res-head">
+            <h2 className="o-panel-title" id="av-research-title">
+              {t("ai_visibility.details.questions_about_keyword", { keyword })}
+              {research.data ? (
+                <span className="o-count">{prompts.length}</span>
+              ) : null}
             </h2>
-          </div>
-        }
-      />
+            {research.data && prompts.length ? (
+              <span className="av-research-sum">
+                <span>
+                  <b>{named}</b> {t("ai_visibility.details.named_word")}
+                </span>
+                <span>
+                  <b>{cited}</b> {t("ai_visibility.details.cited_word")}
+                </span>
+                {trackedCount ? (
+                  <span>
+                    <b>{trackedCount}</b>{" "}
+                    {t("ai_visibility.details.tracked_word")}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
+          </header>
+          <div ref={boxRef}>{body}</div>
+        </Panel>
+      </PageFrame>
       {change && (
         <TrackerPatchReview
           projectId={projectId}
@@ -126,7 +302,7 @@ export function PromptResearchKeyword({
               next,
             );
             setChange(null);
-            setRowSelection({});
+            setSelected(new Set());
           }}
         >
           <TopicField

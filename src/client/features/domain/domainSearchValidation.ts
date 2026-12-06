@@ -1,12 +1,13 @@
 import { parseResearchTarget } from "@/shared/researchScope";
 import { createFormValidationErrors } from "@/client/lib/forms";
+import { getTranslation } from "@/client/lib/i18n";
 import type { DomainControlsValues } from "@/client/features/domain/types";
 
 export function getDomainSearchValidationErrors(value: DomainControlsValues) {
   if (!value.domain.trim()) {
     return createFormValidationErrors({
       fields: {
-        domain: "Please enter a domain",
+        domain: getTranslation("domain.optic.validation_required"),
       },
     });
   }
@@ -35,7 +36,7 @@ export function getDomainSearchChangeValidationErrors(
 
     return createFormValidationErrors({
       fields: {
-        domain: "Please enter a domain",
+        domain: getTranslation("domain.optic.validation_required"),
       },
     });
   }

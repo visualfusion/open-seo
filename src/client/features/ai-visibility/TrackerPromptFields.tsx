@@ -1,14 +1,14 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import Papa from "papaparse";
-import { Plus, Loader2, Sparkles } from "lucide-react";
+import { PlusIcon, SparkleIcon } from "@phosphor-icons/react";
 import { generateAiVisibilityPrompts } from "@/serverFunctions/ai-visibility";
 import { AiQueryError } from "./shared";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
+import { useLocale } from "@/client/lib/i18n";
 import type { AiTrackerState } from "@/shared/ai-visibility";
 import {
   MAX_PROMPTS_PER_ADDITION,
@@ -73,9 +73,7 @@ export function TrackerPromptFields({
     update({ prompts: next });
     if (accepted.length < prompts.length)
       toast.info(
-        t("ai_visibility.details.added_value_prompts", {
-          v1: accepted.length,
-        }),
+        t("ai_visibility.details.added_value_prompts", { v1: accepted.length }),
       );
   };
   return (
@@ -87,7 +85,7 @@ export function TrackerPromptFields({
       />
       {topicPrompts.length > 0 &&
         topicPrompts.every((prompt) => prompt.paused) && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-xs text-(--o-ink-2)">
             {t("ai_visibility.details.every_prompt_in_this_you_add")}
           </p>
         )}
@@ -96,26 +94,21 @@ export function TrackerPromptFields({
           <FieldLabel htmlFor={`${promptsId}-0`}>
             {t("ai_visibility.details.prompts_to_track")}
           </FieldLabel>
-          <Button
-            type="button"
-            variant="outline"
+          <Btn
+            variant="secondary"
             size="sm"
             disabled={
-              generate.isPending ||
               group.prompts.filter((text) => text.trim()).length >=
-                MAX_PROMPTS_PER_ADDITION
+              MAX_PROMPTS_PER_ADDITION
             }
+            pending={generate.isPending}
+            icon={<SparkleIcon aria-hidden />}
             onClick={() => generate.mutate()}
           >
-            {generate.isPending ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <Sparkles className="size-4" />
-            )}
             {generate.isPending
               ? t("ai_visibility.details.generating")
               : t("ai_visibility.details.generate")}
-          </Button>
+          </Btn>
         </div>
         <div className="space-y-2">
           {group.prompts.map((text, index) => (
@@ -155,16 +148,16 @@ export function TrackerPromptFields({
             />
           ))}
         </div>
-        <Button
-          type="button"
-          variant="ghost"
+        <Btn
+          variant="quiet"
           size="sm"
           className="self-end w-auto!"
           disabled={group.prompts.length >= MAX_PROMPTS_PER_ADDITION}
+          icon={<PlusIcon aria-hidden />}
           onClick={() => update({ prompts: [...group.prompts, ""] })}
         >
-          <Plus /> {t("ui.ai_visibility_ext.tracker_editor.add_prompt")}
-        </Button>
+          {t("ui.ai_visibility_ext.tracker_editor.add_prompt")}
+        </Btn>
       </Field>
       {generate.isError && <AiQueryError error={generate.error} />}
     </section>

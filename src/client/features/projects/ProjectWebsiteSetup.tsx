@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Sparkles } from "lucide-react";
+import { SparkleIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Card, CardContent } from "@/client/components/ui/card";
+import { Panel } from "@/client/components/optic";
 import { WebsiteResearchProgress } from "./WebsiteResearchProgress";
-import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Field, FieldLabel } from "@/client/components/ui/field";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
+import { Note } from "@/client/features/settings/optic/layout";
 import { InsufficientCreditsError } from "@/client/features/billing/InsufficientCreditsError";
 import { getErrorCode } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { projectContextQueryKey } from "@/client/features/projects/project-context/shared";
@@ -23,7 +23,6 @@ import type {
   WebsiteResearch,
   SaveProjectWebsiteSetup,
 } from "@/types/schemas/projectWebsite";
-import { useLocale } from "@/client/lib/i18n";
 
 export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
   const { t } = useLocale();
@@ -86,70 +85,59 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
       />
     );
   return (
-    <Card className="w-full max-w-2xl py-6 md:py-8">
-      <CardContent className="px-6 md:px-8">
-        <form
-          className="space-y-6"
-          onSubmit={(event) => {
-            event.preventDefault();
-            researchMutation.mutate();
-          }}
-        >
-          <div>
-            <div className="mb-4 flex size-10 items-center justify-center rounded-lg border border-border bg-muted">
-              <Sparkles className="size-5" />
-            </div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {t("context.website_setup.title")}
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              {t("context.website_setup.subtitle")}
-            </p>
-          </div>
-          <Field>
-            <FieldLabel htmlFor="project-website">
-              {t("context.website_setup.url_label")}
-            </FieldLabel>
-            <Input
-              id="project-website"
-              inputMode="url"
-              autoComplete="url"
-              placeholder={t("context.website_setup.url_placeholder")}
-              value={website}
-              onChange={(event) => setWebsite(event.target.value)}
-              required
-            />
-          </Field>
-          {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
-            <InsufficientCreditsError
-              title={t("context.website_setup.error_credits_title")}
-            />
-          ) : (
-            researchMutation.isError && (
-              <Alert variant="destructive">
-                <AlertDescription>
-                  {t("context.website_setup.error_generic")}
-                </AlertDescription>
-              </Alert>
-            )
-          )}
-          <div className="space-y-3">
-            <Button
-              type="submit"
-              size="lg"
-              disabled={!website.trim()}
-              className="w-full"
-            >
-              {t("context.website_setup.submit")}
-            </Button>
-            <p className="text-xs leading-relaxed text-muted-foreground">
-              {isEveryAppClientAuthMode()
-                ? t("context.website_setup.footnote_gateway")
-                : t("context.website_setup.footnote_credits")}
-            </p>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+    <Panel as="div" className="o-setup">
+      <form
+        className="space-y-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          researchMutation.mutate();
+        }}
+      >
+        <div>
+          <span className="o-setup-ic">
+            <SparkleIcon aria-hidden />
+          </span>
+          <h1 className="o-setup-title">{t("context.website_setup.title")}</h1>
+          <p className="o-setup-lede">{t("context.website_setup.subtitle")}</p>
+        </div>
+        <Field>
+          <FieldLabel htmlFor="project-website">
+            {t("context.website_setup.url_label")}
+          </FieldLabel>
+          <Input
+            id="project-website"
+            inputMode="url"
+            autoComplete="url"
+            placeholder={t("context.website_setup.url_placeholder")}
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            required
+          />
+        </Field>
+        {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
+          <InsufficientCreditsError
+            title={t("context.website_setup.error_credits_title")}
+          />
+        ) : (
+          researchMutation.isError && (
+            <Note tone="bad">{t("context.website_setup.error_generic")}</Note>
+          )
+        )}
+        <div className="space-y-3">
+          <button
+            type="submit"
+            disabled={!website.trim()}
+            className="o-btn o-btn-primary o-lg w-full"
+          >
+            {t("context.website_setup.submit")}
+          </button>
+          <p className="o-setup-hint">
+            {isEveryAppClientAuthMode()
+              ? t("context.website_setup.footnote_gateway")
+              : t("context.website_setup.footnote_credits")}
+          </p>
+        </div>
+      </form>
+    </Panel>
   );
 }

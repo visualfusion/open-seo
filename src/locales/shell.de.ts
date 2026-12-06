@@ -21,4 +21,12 @@ export const shellDe = {
     "Keyword-, Domain-, Backlink- und Ranking-Daten stammen über dein Every App Gateway von DataForSEO. Ein Inhaber oder Administrator richtet dies einmalig für alle Apps mit pnpm everyapp secret set DATAFORSEO_API_KEY ein; die Anleitung erklärt die Schritte.",
   missing_setup_desc:
     "Hinterlege deinen DataForSEO-API-Schlüssel, um OpenSEO zu verwenden.",
+  dataforseo_warning_everyapp_prefix:
+    "DataForSEO ist auf deinem Every App Gateway noch nicht eingerichtet. Ein Inhaber oder Administrator hinterlegt ihn mit",
+  dataforseo_warning_everyapp_or: ", oder",
+  dataforseo_warning_everyapp_treg:
+    "um stattdessen treg zu verwenden. Details auf der",
+  missing_setup_desc_everyapp_prefix:
+    "Ein Inhaber oder Administrator richtet dies auf deinem Every App Gateway mit",
+  missing_setup_desc_everyapp_treg: "ein, um stattdessen treg zu verwenden.",
 };

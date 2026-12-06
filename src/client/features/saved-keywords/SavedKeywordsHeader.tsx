@@ -1,82 +1,101 @@
 import { useState } from "react";
-import { RefreshCw } from "lucide-react";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { ExportMenu } from "@/client/components/ExportMenu";
-import { PageHeader } from "@/client/components/PageHeader";
-import { Button } from "@/client/components/ui/button";
+import { ArrowClockwiseIcon, UploadSimpleIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/client/lib/i18n";
-import { ImportKeywordsButton } from "./ImportKeywordsDialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/client/components/ui/dialog";
+import { fmtInt, Spinner } from "@/client/components/optic";
 
-export function SavedKeywordsHeader({
-  projectId,
-  totalCount,
-  exporting,
-  metricsRefreshing,
-  onExportCsv,
-  onExportSheets,
+/**
+ * The page's own actions: bring in a list, or refresh every keyword's numbers
+ * (paid, so it asks first).
+ */
+export function SavedKeywordsHeadActions({
+  total,
+  refreshing,
+  onImport,
   onRefreshMetrics,
 }: {
-  projectId: string;
-  totalCount: number;
-  exporting: "csv" | "sheets" | null;
-  metricsRefreshing: boolean;
-  onExportCsv: () => void;
-  onExportSheets: () => void;
+  /** Every saved keyword in the project. */
+  total: number;
+  refreshing: boolean;
+  onImport: () => void;
   onRefreshMetrics: () => void;
 }) {
   const { t } = useLocale();
-  const [confirmingRefresh, setConfirmingRefresh] = useState(false);
-  const disabled = totalCount === 0 || exporting != null;
-
+  const [confirming, setConfirming] = useState(false);
   return (
     <>
-      <PageHeader
-        title={t("saved_keywords.title")}
-        description={t("saved_keywords.description")}
-        actions={
-          <>
-            <ImportKeywordsButton projectId={projectId} />
-            <Button
-              variant="outline"
-              size="sm"
-              title={t("saved_keywords.confirm_desc")}
-              disabled={disabled || metricsRefreshing}
-              onClick={() => setConfirmingRefresh(true)}
-            >
-              <RefreshCw
-                data-icon="inline-start"
-                className={metricsRefreshing ? "animate-spin" : ""}
-              />
-              {metricsRefreshing
-                ? t("saved_keywords.updating")
-                : t("saved_keywords.update_stats")}
-            </Button>
-
-            <ExportMenu
-              actions={["sheets", "csv"]}
-              busy={exporting != null}
-              disabled={disabled}
-              onExport={(action) =>
-                action === "sheets" ? onExportSheets() : onExportCsv()
-              }
-            />
-          </>
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm"
+        onClick={onImport}
+      >
+        <UploadSimpleIcon aria-hidden />
+        {t("saved_keywords.optic.import_button")}
+      </button>
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm"
+        title={
+          refreshing
+            ? t("saved_keywords.optic.updating_stats_title")
+            : t("saved_keywords.optic.update_stats_title")
         }
-      />
-
-      {confirmingRefresh ? (
-        <ConfirmDialog
-          title={t("saved_keywords.confirm_title")}
-          confirmLabel={t("saved_keywords.confirm_button")}
-          onConfirm={() => {
-            setConfirmingRefresh(false);
-            onRefreshMetrics();
-          }}
-          onClose={() => setConfirmingRefresh(false)}
+        // Busy, not disabled: the spinner stays at full strength.
+        aria-busy={refreshing}
+        onClick={() => {
+          if (!refreshing) setConfirming(true);
+        }}
+      >
+        {refreshing ? (
+          <Spinner size="xs" />
+        ) : (
+          <ArrowClockwiseIcon aria-hidden />
+        )}
+        {t("saved_keywords.optic.update_stats_button")}
+      </button>
+      <Dialog open={confirming} onOpenChange={setConfirming}>
+        <DialogContent
+          className="o-area-saved-keywords o-sk-dialog gap-0 p-0 sm:max-w-md"
+          showCloseButton={false}
         >
-          {t("saved_keywords.confirm_desc")}
-        </ConfirmDialog>
-      ) : null}
+          <div className="o-sk-dialog-head">
+            <DialogTitle className="o-sk-dialog-title">
+              {total === 1
+                ? t("saved_keywords.optic.confirm_update_one")
+                : t("saved_keywords.optic.confirm_update_many", {
+                    count: fmtInt(total),
+                  })}
+            </DialogTitle>
+            <DialogDescription className="o-dialog-body">
+              {t("saved_keywords.optic.confirm_update_desc")}
+            </DialogDescription>
+          </div>
+          <div className="o-dialog-actions o-sk-dialog-foot">
+            <button
+              type="button"
+              className="o-btn o-btn-quiet"
+              onClick={() => setConfirming(false)}
+            >
+              {t("common.cancel")}
+            </button>
+            <button
+              type="button"
+              className="o-btn o-btn-primary"
+              onClick={() => {
+                setConfirming(false);
+                onRefreshMetrics();
+              }}
+            >
+              {t("saved_keywords.optic.update_stats_button")}
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </>
   );
 }

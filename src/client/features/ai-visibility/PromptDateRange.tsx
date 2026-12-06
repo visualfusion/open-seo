@@ -1,13 +1,5 @@
+import { Seg } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
-import { CalendarDays } from "lucide-react";
-import { Input } from "@/client/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/client/components/ui/select";
 
 export enum PromptRange {
   Last7 = "last_7_days",
@@ -17,28 +9,11 @@ export enum PromptRange {
   Custom = "custom",
 }
 
-interface PromptPeriod {
+export interface PromptPeriod {
   preset: PromptRange;
   start: string;
   end: string;
 }
-
-const options = [
-  {
-    value: PromptRange.Last7,
-    label: "ui.ai_visibility_ext.date_range.last_7_days",
-  },
-  { value: PromptRange.Last28, label: "ai_visibility.details.last_28_days" },
-  {
-    value: PromptRange.Last90,
-    label: "ui.ai_visibility_ext.date_range.last_90_days",
-  },
-  {
-    value: PromptRange.All,
-    label: "ai_visibility.details.all_available_history",
-  },
-  { value: PromptRange.Custom, label: "ai_visibility.details.custom_range" },
-];
 
 function localDate(value: Date) {
   return [
@@ -57,9 +32,16 @@ export function promptPeriod(preset = PromptRange.Last28): PromptPeriod {
   return { preset, start: localDate(start), end: localDate(end) };
 }
 
+export function periodIsValid(period: PromptPeriod) {
+  return (
+    period.preset === PromptRange.All ||
+    (Boolean(period.start) && Boolean(period.end) && period.start <= period.end)
+  );
+}
+
 export function inPromptPeriod(createdAt: string, period: PromptPeriod) {
   if (period.preset === PromptRange.All) return true;
-  if (!period.start || !period.end || period.start > period.end) return false;
+  if (!periodIsValid(period)) return false;
   const end = new Date(`${period.end}T00:00:00`);
   end.setDate(end.getDate() + 1);
   const time = new Date(createdAt).getTime();
@@ -69,6 +51,7 @@ export function inPromptPeriod(createdAt: string, period: PromptPeriod) {
   );
 }
 
+/** The period a prompt's numbers cover: presets, all history, or two dates. */
 export function PromptDateRange({
   value,
   onChange,
@@ -77,72 +60,68 @@ export function PromptDateRange({
   onChange: (period: PromptPeriod) => void;
 }) {
   const { t } = useLocale();
-  const localizedOptions = options.map((option) => ({
-    ...option,
-    label: t(option.label),
-  }));
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <Select
-        items={localizedOptions}
+    <div className="av-range">
+      <Seg
+        label={t("ai_visibility.details.period")}
+        size="sm"
         value={value.preset}
-        onValueChange={(next) => {
-          const option = options.find((item) => item.value === next);
-          if (option)
-            onChange(
-              option.value === PromptRange.Custom
-                ? { ...value, preset: option.value }
-                : promptPeriod(option.value),
-            );
-        }}
-      >
-        <SelectTrigger
-          size="sm"
-          aria-label={t("ai_visibility.details.analysis_date_range")}
-        >
-          <CalendarDays className="size-3.5" />
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {localizedOptions.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {value.preset === PromptRange.Custom && (
-        <>
-          <Input
-            type="date"
-            aria-label={t("ai_visibility.details.period_start_date")}
-            className="h-7 w-36 text-xs"
-            value={value.start}
-            max={value.end || undefined}
-            onChange={(event) =>
-              onChange({ ...value, start: event.target.value })
-            }
-          />
-          <span className="text-xs text-muted-foreground">
-            {t("ai_visibility.details.to")}
-          </span>
-          <Input
-            type="date"
-            aria-label={t("ai_visibility.details.period_end_date")}
-            className="h-7 w-36 text-xs"
-            value={value.end}
-            min={value.start || undefined}
-            onChange={(event) =>
-              onChange({ ...value, end: event.target.value })
-            }
-          />
-          {(!value.start || !value.end || value.start > value.end) && (
-            <p role="alert" className="w-full text-xs text-destructive">
-              {t("ai_visibility.details.choose_a_start_date_end_date")}
-            </p>
-          )}
-        </>
-      )}
+        onChange={(preset) =>
+          onChange(
+            preset === PromptRange.Custom
+              ? { ...value, preset }
+              : promptPeriod(preset),
+          )
+        }
+        options={[
+          {
+            value: PromptRange.Last7,
+            label: t("ai_visibility.details.days_7"),
+          },
+          {
+            value: PromptRange.Last28,
+            label: t("ai_visibility.details.days_28"),
+          },
+          {
+            value: PromptRange.Last90,
+            label: t("ai_visibility.details.days_90"),
+          },
+          { value: PromptRange.All, label: t("common.all") },
+          {
+            value: PromptRange.Custom,
+            label: t("ai_visibility.details.custom"),
+          },
+        ]}
+      />
+      {value.preset === PromptRange.Custom ? (
+        <span className="av-dates">
+          <label className="o-field av-date">
+            <input
+              type="date"
+              aria-label={t("ai_visibility.details.period_start_date")}
+              value={value.start}
+              max={value.end || undefined}
+              aria-invalid={!periodIsValid(value) || undefined}
+              onChange={(event) =>
+                onChange({ ...value, start: event.target.value })
+              }
+            />
+          </label>
+          <span className="av-dates-to">{t("ai_visibility.details.to")}</span>
+          <label className="o-field av-date">
+            <input
+              type="date"
+              aria-label={t("ai_visibility.details.period_end_date")}
+              value={value.end}
+              min={value.start || undefined}
+              aria-invalid={!periodIsValid(value) || undefined}
+              onChange={(event) =>
+                onChange({ ...value, end: event.target.value })
+              }
+            />
+          </label>
+        </span>
+      ) : null}
     </div>
   );
 }

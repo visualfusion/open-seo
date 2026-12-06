@@ -42,7 +42,17 @@ export function SearchConsoleTable({
       <TableHeader>
         <TableRow>
           {showSelection && <TableHead className="w-8" />}
-          <TableHead>{dimensions.join(" / ") || "Result"}</TableHead>
+          <TableHead>
+            {dimensions
+              .map((dim) =>
+                dim === "query"
+                  ? t("search_performance.columns.query")
+                  : dim === "page"
+                    ? t("search_performance.columns.page")
+                    : dim,
+              )
+              .join(" / ") || t("widgets.details.result")}
+          </TableHead>
           <TableHead className="text-right">
             {t("search_performance.totals.impressions")}
           </TableHead>

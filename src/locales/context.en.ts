@@ -26,6 +26,7 @@ export const contextEn = {
     step_topics: "Preparing topics and prompts",
     step_counter: "Step {current} of {total}",
     duration_note: "This can take up to a minute.",
+    duration_note_minutes: "This can take a few minutes.",
     review_title_complete: "Complete project setup",
     review_title_competitors: "Edit your brand and competitors",
     brand_name: "Brand name",

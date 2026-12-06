@@ -8,6 +8,7 @@ import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
+import { getTranslation } from "@/client/lib/i18n";
 import {
   getBacklinksOverview,
   getBacklinksReferringDomains,
@@ -46,7 +47,7 @@ function getBacklinksErrorMessage(
 ): string | null {
   if (!error) return null;
   if (getErrorCode(error) === "VALIDATION_ERROR") {
-    return "Enter a valid domain or page URL.";
+    return getTranslation("backlinks.optic.invalid_target");
   }
 
   return getStandardErrorMessage(error, fallback);
@@ -223,7 +224,7 @@ export function useBacklinksPageData({
 
   const overviewErrorMessage = getBacklinksErrorMessage(
     overviewQuery.error,
-    "Could not load backlinks data.",
+    getTranslation("backlinks.optic.overview_load_failed"),
   );
   const activeTabQuery =
     tab === "backlinks"
@@ -234,7 +235,10 @@ export function useBacklinksPageData({
   const activeTabFilterError = tab === "backlinks" ? rowsFilterError : null;
   const activeTabErrorMessage =
     activeTabFilterError ??
-    getBacklinksErrorMessage(activeTabQuery.error, "Could not load this tab.");
+    getBacklinksErrorMessage(
+      activeTabQuery.error,
+      getTranslation("backlinks.optic.tab_load_failed"),
+    );
 
   return {
     activeTabErrorMessage,
@@ -248,8 +252,6 @@ export function useBacklinksPageData({
     topPagesQuery,
   };
 }
-
-export type BacklinksPageData = ReturnType<typeof useBacklinksPageData>;
 
 export function navigateToBacklinksSearch(
   navigate: BacklinksPageProps["navigate"],

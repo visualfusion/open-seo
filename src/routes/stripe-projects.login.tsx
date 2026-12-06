@@ -1,11 +1,12 @@
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { z } from "zod";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { clearLastProjectId } from "@/client/lib/active-project";
-import { useLocale } from "@/client/lib/i18n";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
@@ -19,7 +20,7 @@ const loginResultSchema = z.object({ path: z.string() });
  * the visitor in to that person's account.
  */
 export const Route = createFileRoute("/stripe-projects/login")({
-  head: () => pageHead("Sign in"),
+  head: () => pageHead(getTranslation("auth.sign_in.title")),
   beforeLoad: () => {
     if (!isHostedClientAuthMode()) throw notFound();
   },
@@ -64,21 +65,17 @@ function StripeProjectsLoginPage() {
           title={t("auth.stripe_projects.login.expired_title")}
           helperText={t("auth.stripe_projects.login.expired_helper")}
         >
-          <Alert>
-            <AlertDescription>
-              {t("auth.stripe_projects.login.expired_alert_prefix")}
-              <code>stripe projects open openseo</code>
-              {t("auth.stripe_projects.login.expired_alert_suffix")}
-            </AlertDescription>
-          </Alert>
-          <Button
-            nativeButton={false}
-            render={<Link to="/sign-in" />}
-            variant="secondary"
-            className="w-full"
+          <Note>
+            {t("auth.stripe_projects.login.expired_alert_prefix")}
+            <code>stripe projects open openseo</code>
+            {t("auth.stripe_projects.login.expired_alert_suffix")}
+          </Note>
+          <Link
+            to="/sign-in"
+            className={cn(btnClass("secondary", "lg"), "w-full")}
           >
             {t("auth.stripe_projects.login.sign_in_another")}
-          </Button>
+          </Link>
         </AuthPageCard>
       </AuthPageShell>
     );
@@ -92,12 +89,18 @@ function StripeProjectsLoginPage() {
           email: account.email,
         })}
       >
-        <Button className="w-full" disabled={pending} onClick={signIn}>
+        <Btn
+          variant="primary"
+          size="lg"
+          className="w-full"
+          disabled={pending}
+          onClick={signIn}
+        >
           {t("auth.stripe_projects.login.continue_as", {
             email: account.email,
           })}
-        </Button>
-        <p className="text-center text-sm text-muted-foreground">
+        </Btn>
+        <p className="o-auth-foot">
           {t("auth.stripe_projects.login.not_your_account")}
         </p>
       </AuthPageCard>

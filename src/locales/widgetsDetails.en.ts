@@ -59,4 +59,27 @@ export const widgetsDetailsEn = {
   loading_openseo_results: "Loading OpenSEO results…",
   could_not_read_these_to_run:
     "Could not read these results. Ask your assistant to run the OpenSEO tool again.",
+  could_not_read_results_refresh:
+    "Could not read these results. Refresh to load again.",
+  refresh: "Refresh",
+  no_rank_trackers_yet: "No rank trackers yet.",
+  checked_relative: " · Checked {time}",
+  rank_tracker: "Rank tracker",
+  connect_google_search_console: "Connect Google Search Console",
+  setup_instructions: "Setup instructions",
+  result: "Result",
+  save_keywords: "Save keywords",
+  failed_paren: " (failed)",
+  could_not_load_widget: "Couldn't load this widget. Refresh to try again.",
+  could_not_refresh_gsc: "Could not refresh Search Console data.",
+  request_failed: "OpenSEO request failed.",
+  could_not_read_result: "Could not read the OpenSEO result.",
+  request_cancelled: "The request was cancelled.",
+  client_not_ready: "The client connection is not ready. Try again.",
+  invalid_link: "OpenSEO returned an invalid link.",
+  link_open_failed: "The link could not be opened. Try the OpenSEO link again.",
+  conversation_update_failed:
+    "The conversation could not be updated. Try again.",
+  selection_sent: "Selection sent to the conversation.",
+  could_not_save_keywords: "Could not save keywords.",
 };

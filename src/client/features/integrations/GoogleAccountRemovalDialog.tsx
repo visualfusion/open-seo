@@ -1,16 +1,8 @@
-import { useLocale } from "@/client/lib/i18n";
 import { toast } from "sonner";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { useLocale } from "@/client/lib/i18n";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   getGoogleAccountRemovalImpact,
   removeGoogleAccount,
@@ -67,73 +59,24 @@ export function GoogleAccountRemovalDialog({
       onRemoved();
     },
   });
-  const name = provider === "gsc" ? "Search Console" : "Google Analytics";
+  const name =
+    provider === "gsc"
+      ? t("integrations.details.gsc_name")
+      : t("integrations.details.ga4_name");
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !removal.isPending) onClose();
-      }}
-    >
-      <DialogContent className="sm:max-w-md" showCloseButton={false}>
-        <DialogHeader>
-          <DialogTitle>
-            {t("integrations.details.remove_google_account")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("integrations.details.this_removes_the_account_s")} {name}{" "}
-            {t("integrations.details.connection_from_openseo_you_it_anytime")}
-          </DialogDescription>
-        </DialogHeader>
-        <p className="break-all text-sm font-medium">{label}</p>
-        {impact.isPending ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t("integrations.details.checking_connected_projects")}
-          </p>
-        ) : impact.isError ? (
-          <div role="alert" className="text-sm">
-            <p className="text-destructive">
-              {t("integrations.details.couldn_t_check_connected_projects")}
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void impact.refetch()}
-            >
-              {t("ui.error_boundary.try_again")}
-            </Button>
-          </div>
-        ) : impact.data.projectCount > 0 ? (
-          <p className="text-sm font-medium">
-            {t(
-              impact.data.projectCount === 1
-                ? "integrations.details.disconnect_project"
-                : "integrations.details.disconnect_projects",
-              { name, count: impact.data.projectCount },
-            )}
-          </p>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {t("integrations.details.no_projects_will_be_affected")}
-          </p>
-        )}
-        {removal.isError ? (
-          <p role="alert" className="text-sm text-destructive">
-            {getStandardErrorMessage(removal.error)}
-          </p>
-        ) : null}
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={removal.isPending}
-            onClick={onClose}
-          >
+    <GlassDialog
+      size="sm"
+      title={t("integrations.details.remove_google_account")}
+      description={t("integrations.details.remove_account_desc", { name })}
+      busy={removal.isPending}
+      onClose={onClose}
+      actions={
+        <>
+          <Btn variant="quiet" disabled={removal.isPending} onClick={onClose}>
             {t("common.cancel")}
-          </Button>
-          <Button
-            variant="destructive"
-            size="sm"
+          </Btn>
+          <Btn
+            variant="destroy"
             disabled={
               !impact.isSuccess || impact.isFetching || removal.isPending
             }
@@ -142,9 +85,49 @@ export function GoogleAccountRemovalDialog({
             {removal.isPending
               ? t("integrations.details.removing")
               : t("integrations.details.remove_account")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </Btn>
+        </>
+      }
+    >
+      <div className="space-y-3 text-sm">
+        <p className="break-all font-medium">{label}</p>
+        {impact.isPending ? (
+          <p role="status" className="text-muted-foreground">
+            {t("integrations.details.checking_connected_projects")}
+          </p>
+        ) : impact.isError ? (
+          <div role="alert" className="flex flex-wrap items-center gap-2">
+            <p className="text-destructive">
+              {t("integrations.details.couldn_t_check_connected_projects")}
+            </p>
+            <Btn
+              variant="quiet"
+              size="sm"
+              onClick={() => void impact.refetch()}
+            >
+              {t("ui.error_boundary.try_again")}
+            </Btn>
+          </div>
+        ) : impact.data.projectCount > 0 ? (
+          <p className="font-medium">
+            {impact.data.projectCount === 1
+              ? t("integrations.details.disconnect_project", { name })
+              : t("integrations.details.disconnect_projects", {
+                  name,
+                  count: impact.data.projectCount,
+                })}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">
+            {t("integrations.details.no_projects_will_be_affected")}
+          </p>
+        )}
+        {removal.isError ? (
+          <p role="alert" className="text-destructive">
+            {getStandardErrorMessage(removal.error)}
+          </p>
+        ) : null}
+      </div>
+    </GlassDialog>
   );
 }

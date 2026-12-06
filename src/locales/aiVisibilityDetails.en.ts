@@ -1,3 +1,5 @@
+import { aiVisibilityExtraEn } from "./aiVisibilityExtra.en";
+
 export const aiVisibilityDetailsEn = {
   we_couldn_t_set_up_ai_visibility: "We couldn’t set up AI visibility",
   we_couldn_t_read_protection_may:
@@ -213,4 +215,120 @@ export const aiVisibilityDetailsEn = {
   observation_failed: "failed",
   no_overview: "No AI Overview shown",
   no_answer: "No substantive answer",
+  research_gate_description:
+    "Find questions people ask about your market, see how ChatGPT answers them, and check which sites the answers cite.",
+  you_can_leave_the_page: "You can leave the page.",
+  setup_heading: "See when AI recommends you",
+  setup_body:
+    "We’ll research your brand, suggest the questions your customers ask AI, and track which answers mention or cite you.",
+  we_couldn_t_finish_it_needs_treg:
+    "We couldn’t finish setting up AI visibility. It needs DataForSEO and OpenRouter on your Every App gateway: if they aren’t set up yet, an owner or admin runs pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (or TREG_API_TOKEN in place of DATAFORSEO_API_KEY). Then try again.",
+  start_research: "Start research",
+  setup_cost_everyapp:
+    "Research and a first run of your prompts use the DataForSEO and OpenRouter keys on your Every App gateway.",
+  setup_cost_credits:
+    "Research and a first run of your prompts use a small amount of usage credits.",
+  openrouter_setup_guide: "OpenRouter API key setup guide",
+  confirm_api_key: "Confirm API Key",
+  open_openrouter_keys: "Open OpenRouter Keys",
+  this_collection_excluded_from_rates:
+    "This collection is left out of visibility rates.",
+  answer_cut_short:
+    "This answer was cut short. What it shows may be incomplete.",
+  no_answer_text_captured:
+    "No answer text was captured. That doesn't count against your brand.",
+  brands_in_this_answer: "Brands in this answer",
+  value_of_value_mentioned: "{v1} of {v2} mentioned",
+  no_brand_results_captured: "No brand results were captured.",
+  yours: "Yours",
+  answer_cited_no_pages:
+    "The answer cited no pages. It answered from what the model already knew.",
+  no_answer_short: "No answer",
+  mentioned_and_cited: "Mentioned and cited",
+  cited_not_mentioned: "Cited, not mentioned",
+  position_in_this_answer: "Position in this answer",
+  source_ref: "Source {n}",
+  answers_by_model_and_run: "Answers by AI model and run",
+  ai_model: "AI model",
+  first_run: "First run",
+  mentions_and_cites_you: "Mentions and cites you",
+  mentions_you: "Mentions you",
+  cites_you_without_mentioning: "Cites you without mentioning you",
+  doesnt_mention_you: "Doesn't mention you",
+  asked_as: "Asked as: {v1}",
+  engine_didnt_return_answer: "{engine} didn't return this answer",
+  answer_not_available_yet: "This answer isn't available yet.",
+  left_out_of_visibility_rates: "It's left out of visibility rates.",
+  open_source: "Open {name}",
+  engine_answer_count_one: "{engine}: 1 answer",
+  engine_answer_count_many: "{engine}: {count} answers",
+  cited_in_answers_one: "Cited in answers to 1 prompt",
+  cited_in_answers_many: "Cited in answers to {count} prompts",
+  no_citations_yet: "No citations yet",
+  run_prompts_to_see_citations:
+    "Run your prompts to see which pages AI answers cite.",
+  no_citations_match_short: "No citations match",
+  cited_pages_appear_here: "Cited pages appear here as answers arrive.",
+  try_another_owner_or_models: "Try another owner or more AI models.",
+  cited_sites: "Cited sites",
+  cited_pages: "Cited pages",
+  expand: "Expand",
+  site: "Site",
+  owner: "Owner",
+  answers_from_engine: "Answers from {engine}",
+  group_citations_by: "Group citations by",
+  sites: "Sites",
+  all_owners: "All owners",
+  filter_ai_models: "Filter AI models",
+  range_of_sites: "{start}–{end} of {total} sites",
+  range_of_pages: "{start}–{end} of {total} pages",
+  competitors_saved_one: "1 competitor saved",
+  competitors_saved_many: "{count} competitors saved",
+  no_competitors_saved_title: "No competitors saved yet",
+  competitors_run_prompts_desc:
+    "{names}. Run your prompts to see how often AI answers name and cite each one.",
+  no_competitors_saved_desc:
+    "Add the brands you compete with in project context, then run your prompts to compare.",
+  no_answers_match_filter: "No answers match this filter",
+  brands_appear_here: "Brands appear here as answers arrive.",
+  choose_more_models: "Choose more AI models to compare brands.",
+  brands_in_ai_answers: "Brands in AI answers",
+  share_of_voice_help: "This brand's share of every tracked brand's mentions",
+  mentioned_help: "Answers that name the brand",
+  cited_help: "Answers that cite the brand's site",
+  avg_position_help: "Where answers name the brand, on average (1 = first)",
+  mentioned_in_engine: "Mentioned in {engine}",
+  non_branded_latest_run: "Non-branded prompts in the latest run",
+  engine_value_of_value_answers: "{engine}: {v1} of {v2} answers",
+  engine_no_answers: "{engine}: no answers",
+  edit_keywords: "Edit keywords",
+  save_keywords: "Save keywords",
+  keywords_label: "Keywords",
+  topics_always_listed:
+    "Topics from your tracker are always listed and aren't edited here.",
+  eg_running_shoes: "e.g. running shoes",
+  could_not_save_keywords: "Could not save these keywords.",
+  all_ai_models: "All AI models",
+  count_ai_models: "{count} AI models",
+  no_ai_models: "No AI models",
+  prompt_no_answers_can_run:
+    "Use Run now to collect what each AI model answers, who it names and what it cites.",
+  prompt_no_answers_paused:
+    "This prompt has no answers. Resume it to collect them on the next run.",
+  answers_in_this_period: "Answers in this period",
+  in_value_of_value_answers: "in {v1} of {v2} answers",
+  avg_position_you_help:
+    "Where answers mention you, on average (1 = mentioned first)",
+  when_mentioned: "when mentioned",
+  of_brand_mentions: "of brand mentions",
+  brands_in_these_answers: "Brands in these answers",
+  mentioned_and_cited_in_answers:
+    "Mentioned in {mentioned} of {answers} answers, cited in {cited}",
+  show_fewer: "Show fewer",
+  no_answers_in_this_period: "No answers in this period",
+  choose_longer_period: "Choose a longer period to see this prompt's answers.",
+  show_all_history: "Show all history",
+  history_covers_50_runs:
+    "History covers the latest 50 project runs. Older answers aren't in these numbers.",
+  ...aiVisibilityExtraEn,
 };

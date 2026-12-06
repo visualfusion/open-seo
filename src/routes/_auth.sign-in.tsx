@@ -2,13 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
   TermsAgreementNotice,
-  authInputClassName,
-  authSubmitClassName,
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
@@ -40,7 +38,7 @@ const signInSchema = z.object({
 const CHATGPT_AUTO_STARTED_KEY = "chatgpt-sign-in-auto-started";
 
 export const Route = createFileRoute("/_auth/sign-in")({
-  head: () => pageHead("Sign in"),
+  head: () => pageHead(getTranslation("auth.sign_in.title")),
   validateSearch: authRedirectSearchSchema,
   component: SignInPage,
 });
@@ -162,22 +160,16 @@ function SignInPage() {
       title={t("auth.sign_in.title")}
       footer={
         emailOnly ? (
-          <p className="text-sm text-foreground/50">
-            {t("auth.sign_in.standalone_footer")}
-          </p>
+          <p>{t("auth.sign_in.standalone_footer")}</p>
         ) : isHostedMode ? (
           <div
-            className={
-              showEmailForm
-                ? "flex w-full justify-between text-sm text-foreground/50"
-                : "w-full text-sm text-foreground/50"
-            }
+            className={showEmailForm ? "flex w-full justify-between" : "w-full"}
           >
             {showEmailForm ? (
               <Link
                 to="/forgot-password"
                 search={getSignInSearch(redirectTo)}
-                className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+                className="o-auth-link"
               >
                 {t("auth.sign_in.forgot_password")}
               </Link>
@@ -185,7 +177,7 @@ function SignInPage() {
             <Link
               to="/sign-up"
               search={getSignInSearch(redirectTo)}
-              className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+              className="o-auth-link"
             >
               {t("auth.sign_in.create_account")}
             </Link>
@@ -216,9 +208,7 @@ function SignInPage() {
             />
           ) : null}
           {(google.error ?? chatGpt.error) ? (
-            <p className="text-sm text-destructive">
-              {google.error ?? chatGpt.error}
-            </p>
+            <p className="o-auth-error">{google.error ?? chatGpt.error}</p>
           ) : null}
         </>
       ) : (
@@ -229,7 +219,6 @@ function SignInPage() {
                 <field.TextField
                   label={t("auth.common.email_label")}
                   hideLabel
-                  className={authInputClassName}
                   type="email"
                   placeholder={t("auth.common.email_placeholder")}
                   autoComplete="email"
@@ -242,7 +231,6 @@ function SignInPage() {
                 <field.TextField
                   label={t("auth.common.password_label")}
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder={t("auth.common.password_placeholder")}
                   autoComplete="current-password"
@@ -262,18 +250,18 @@ function SignInPage() {
                 return (
                   <>
                     {errorMessage ? (
-                      <p className="text-sm text-destructive">{errorMessage}</p>
+                      <p className="o-auth-error">{errorMessage}</p>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
-                      className={authSubmitClassName}
+                      size="lg"
+                      className="w-full"
                       pending={isSubmitting}
                     >
                       {isSubmitting
                         ? t("auth.sign_in.submitting")
                         : t("auth.sign_in.submit")}
-                    </Button>
+                    </Btn>
                   </>
                 );
               }}

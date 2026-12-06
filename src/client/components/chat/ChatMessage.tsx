@@ -1,23 +1,21 @@
 import { type UIMessage } from "ai";
 import { useState } from "react";
 import {
-  AlertTriangle,
-  Check,
-  ChevronRight,
-  Pencil,
-  Undo2,
-} from "lucide-react";
-import { CopyButton } from "@/client/components/CopyButton";
+  WarningIcon,
+  CheckIcon,
+  CaretRightIcon,
+  CopyIcon,
+  PencilSimpleIcon,
+  ArrowUUpLeftIcon,
+} from "@phosphor-icons/react";
 import { Markdown } from "@/client/components/Markdown";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
+import { Spinner } from "@/client/components/optic";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/client/components/ui/collapsible";
-import { Spinner } from "@/client/components/ui/spinner";
-import { Textarea } from "@/client/components/ui/textarea";
+import { useCopy } from "@/client/hooks/useCopy";
 import { useLocale } from "@/client/lib/i18n";
 
 // Turn a tool part type ("tool-get_serp_results") into a readable label
@@ -81,40 +79,39 @@ function MessageActions({
   onStartEdit?: () => void;
 }) {
   const { t } = useLocale();
+  const { copied, copy } = useCopy();
   return (
-    <div
-      className={`flex gap-0.5 text-muted-foreground reveal-on-hover ${
-        message.role === "user" ? "justify-end" : ""
-      }`}
-    >
-      <CopyButton
-        value={messageText(message)}
-        successMessage={t("sam.message_copied")}
-        label={t("sam.copy_message")}
-        variant="ghost"
-        size="icon-xs"
-      />
+    <div className="o-sam-acts">
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm o-icon-btn"
+        aria-label={t("sam.copy_message")}
+        title={t("ui.copy_button.copy")}
+        onClick={() => void copy(messageText(message), t("sam.message_copied"))}
+      >
+        {copied ? <CheckIcon aria-hidden /> : <CopyIcon aria-hidden />}
+      </button>
       {onStartEdit ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-sm o-icon-btn"
           aria-label={t("sam.edit_message")}
           title={t("sam.edit_and_resend")}
           onClick={onStartEdit}
         >
-          <Pencil />
-        </Button>
+          <PencilSimpleIcon aria-hidden />
+        </button>
       ) : null}
       {onUndo ? (
-        <Button
-          variant="ghost"
-          size="icon-xs"
+        <button
+          type="button"
+          className="o-btn o-btn-quiet o-sm o-icon-btn"
           aria-label={t("sam.undo_from_message")}
           title={t("sam.undo_title")}
           onClick={onUndo}
         >
-          <Undo2 />
-        </Button>
+          <ArrowUUpLeftIcon aria-hidden />
+        </button>
       ) : null}
     </div>
   );
@@ -133,29 +130,25 @@ function ReasoningBlock({
   const { t } = useLocale();
   // Persisted parts can keep a stale state:"streaming" (interrupted or
   // multi-segment turns), so only trust it while the message is actually
-  // being generated — otherwise finished replies show hanging spinners.
+  // being generated; otherwise finished replies show hanging spinners.
   const isStreaming = live && part.state === "streaming";
   return (
-    <Collapsible className="text-muted-foreground">
-      <CollapsibleTrigger className="group inline-flex items-center gap-1.5 rounded-sm text-xs outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
-        {isStreaming ? (
-          <Spinner className="size-3" />
-        ) : (
-          <ChevronRight className="size-3 transition-transform group-data-panel-open:rotate-90" />
-        )}
+    <Collapsible className="o-sam-think">
+      <CollapsibleTrigger className="o-sam-think-trigger">
+        {isStreaming ? <Spinner size="xs" /> : <CaretRightIcon aria-hidden />}
         <span>
           {isStreaming ? t("sam.thinking") : t("sam.thought_process")}
         </span>
       </CollapsibleTrigger>
-      <CollapsibleContent className="mt-1.5 whitespace-pre-wrap border-l-2 border-border pl-3 text-xs">
+      <CollapsibleContent className="o-sam-think-body">
         {part.text}
       </CollapsibleContent>
     </Collapsible>
   );
 }
 
-// A small inline badge for one tool call, rendered in document order inside the
-// assistant bubble so the sequence of work stays visible after it completes.
+// A small inline chip for one tool call, rendered in document order inside the
+// assistant message so the sequence of work stays visible after it completes.
 function ToolBadge({
   part,
   live,
@@ -175,20 +168,36 @@ function ToolBadge({
   const state = "state" in part ? part.state : undefined;
   const isDone = state === "output-available";
   // A "running" part in a message that is no longer being generated never
-  // finished — the turn was interrupted. Show it as failed, not spinning.
+  // finished: the turn was interrupted. Show it as failed, not spinning.
   const isError = state === "output-error" || (!isDone && !live);
   const isRunning = !isError && !isDone;
   return (
-    <Badge
-      variant={isError ? "destructive" : "secondary"}
-      className="h-6 px-2.5 font-normal"
+    <span
+      className="o-sam-tool"
+      data-state={isRunning ? "running" : isError ? "error" : "done"}
     >
-      {isRunning ? <Spinner /> : isError ? <AlertTriangle /> : <Check />}
+      {isRunning ? (
+        <Spinner size="xs" />
+      ) : isError ? (
+        <WarningIcon aria-hidden />
+      ) : (
+        <CheckIcon aria-hidden />
+      )}
       {isRunning ? `${runningText}…` : doneText}
-    </Badge>
+    </span>
   );
 }
 
+/**
+ * One chat message. User turns are a raised glass bubble on the right;
+ * assistant turns render each part (reasoning, markdown text, tool chips) in
+ * document order, flush with the column.
+ *
+ * Every settled message gets a hover copy button. User messages additionally
+ * get undo (rewind the conversation to before this message) and edit (rewind,
+ * then resend the edited text) when the chat passes the handlers; both need
+ * server support, so chats opt in.
+ */
 export function ChatMessage({
   message,
   streaming,
@@ -196,6 +205,8 @@ export function ChatMessage({
   onEdit,
 }: {
   message: UIMessage;
+  /** True while this message is still being generated: reasoning spinners
+   * stay live and the hover actions (copy) are held back until it settles. */
   streaming?: boolean;
   onUndo?: () => void;
   onEdit?: (newText: string) => void;
@@ -212,10 +223,10 @@ export function ChatMessage({
         if (text && text !== messageText(message)) onEdit(text);
       };
       return (
-        <div className="flex flex-col items-end gap-1.5 pl-8 sm:pl-16">
-          <Textarea
-            className="max-h-36 max-w-xl"
-            rows={Math.min(6, Math.max(2, draft.split("\n").length))}
+        <div className="o-sam-msg o-user o-sam-editing">
+          <textarea
+            className="o-textarea"
+            aria-label={t("sam.edit_message")}
             value={draft}
             autoFocus
             onChange={(event) => setDraft(event.target.value)}
@@ -227,29 +238,31 @@ export function ChatMessage({
               if (event.key === "Escape") setEditing(false);
             }}
           />
-          <div className="flex gap-1.5">
-            <Button variant="ghost" size="xs" onClick={() => setEditing(false)}>
+          <div className="o-sam-edit-acts">
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm"
+              onClick={() => setEditing(false)}
+            >
               {t("common.cancel")}
-            </Button>
-            <Button size="xs" onClick={submit}>
+            </button>
+            <button
+              type="button"
+              className="o-btn o-btn-primary o-sm"
+              onClick={submit}
+            >
               {t("sam.save_and_resend")}
-            </Button>
+            </button>
           </div>
         </div>
       );
     }
     return (
-      <div className="group flex flex-col gap-1">
-        <div className="flex justify-end pl-8 sm:pl-16">
-          <div className="rounded-xl rounded-br-sm bg-primary px-4 py-2.5 text-sm text-primary-foreground">
-            {message.parts.map((part, index) =>
-              part.type === "text" ? (
-                <span key={index} className="whitespace-pre-wrap">
-                  {part.text}
-                </span>
-              ) : null,
-            )}
-          </div>
+      <div className="o-sam-msg o-user">
+        <div className="o-sam-bubble">
+          {message.parts.map((part, index) =>
+            part.type === "text" ? <span key={index}>{part.text}</span> : null,
+          )}
         </div>
         <MessageActions
           message={message}
@@ -268,8 +281,8 @@ export function ChatMessage({
   }
 
   return (
-    <div className="group flex flex-col gap-1">
-      <div className="min-w-0 space-y-2 text-sm">
+    <div className="o-sam-msg o-assistant">
+      <div className="o-sam-parts">
         {message.parts.map((part, index) => {
           if (part.type === "reasoning") {
             return part.text.trim() ? (
@@ -282,7 +295,9 @@ export function ChatMessage({
           }
           if (part.type === "text") {
             return part.text.trim() ? (
-              <Markdown key={index}>{part.text}</Markdown>
+              <Markdown key={index} className="o-sam-md">
+                {part.text}
+              </Markdown>
             ) : null;
           }
           if (part.type.startsWith("tool-")) {

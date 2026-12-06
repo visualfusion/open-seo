@@ -1,6 +1,5 @@
-"use client";
-import { useLocale } from "@/client/lib/i18n";
 /* eslint-disable max-lines -- stock shadcn Sidebar from the official CLI */
+"use client";
 
 import * as React from "react";
 import { mergeProps } from "@base-ui/react/merge-props";
@@ -25,7 +24,8 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/client/components/ui/tooltip";
-import { PanelLeftIcon } from "lucide-react";
+import { SidebarSimpleIcon } from "@phosphor-icons/react";
+import { useLocale } from "@/client/lib/i18n";
 
 const SIDEBAR_COOKIE_NAME = "sidebar_state";
 const SIDEBAR_COOKIE_MAX_AGE = 60 * 60 * 24 * 7;
@@ -167,8 +167,8 @@ function Sidebar({
   variant?: "sidebar" | "floating" | "inset";
   collapsible?: "offcanvas" | "icon" | "none";
 }) {
-  const { t } = useLocale();
   const { isMobile, state, openMobile, setOpenMobile } = useSidebar();
+  const { t } = useLocale();
 
   if (collapsible === "none") {
     return (
@@ -193,7 +193,7 @@ function Sidebar({
           data-sidebar="sidebar"
           data-slot="sidebar"
           data-mobile="true"
-          className="w-(--sidebar-width) bg-sidebar p-0 pt-[env(safe-area-inset-top,0px)] text-sidebar-foreground [&_[data-slot=sheet-close]]:top-[calc(--spacing(3)+env(safe-area-inset-top,0px))]"
+          className="w-(--sidebar-width) bg-sidebar p-0 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] text-sidebar-foreground"
           style={
             {
               "--sidebar-width": SIDEBAR_WIDTH_MOBILE,
@@ -265,8 +265,8 @@ function SidebarTrigger({
   onClick,
   ...props
 }: React.ComponentProps<typeof Button>) {
-  const { t } = useLocale();
   const { toggleSidebar } = useSidebar();
+  const { t } = useLocale();
 
   return (
     <Button
@@ -281,15 +281,15 @@ function SidebarTrigger({
       }}
       {...props}
     >
-      <PanelLeftIcon />
+      <SidebarSimpleIcon />
       <span className="sr-only">{t("ui.details.toggle_sidebar")}</span>
     </Button>
   );
 }
 
 function SidebarRail({ className, ...props }: React.ComponentProps<"button">) {
-  const { t } = useLocale();
   const { toggleSidebar } = useSidebar();
+  const { t } = useLocale();
 
   return (
     <button

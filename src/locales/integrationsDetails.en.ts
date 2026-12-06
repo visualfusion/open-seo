@@ -97,4 +97,32 @@ export const integrationsDetailsEn = {
   couldn_t_check_this_umami_connection:
     "Couldn't check this project's Umami connection.",
   enter_the_umami_username: "Enter the Umami username.",
+  gsc_name: "Search Console",
+  ga4_name: "Google Analytics",
+  remove_account_desc:
+    "This removes the account’s {name} connection from OpenSEO. You can reconnect it anytime.",
+  status_connection_expired: "Connection expired",
+  status_gsc_api_disabled: "Search Console API isn't enabled",
+  status_could_not_load: "Couldn't load properties",
+  status_no_websites: "No websites found",
+  status_no_properties: "No properties found",
+  change_google_account_arrow: "Change Google account ↗",
+  reconnect_btn: "Reconnect",
+  remove_btn: "Remove",
+  connect_title: "Connect {title}",
+  ask_admin_change_connection:
+    "Ask an organization owner or admin to change this project’s connection.",
+  disconnect_confirm_title: "Disconnect {name}?",
+  disconnect_confirm_button: "Disconnect",
+  disconnect_confirm_desc:
+    "This project stops showing {name} data. Your Google account stays linked, so you can choose the property again any time.",
+  status_connected: "Connected",
+  open_setup_guide: "Open setup guide",
+  save_property: "Save property",
+  saving: "Saving…",
+  setup_guide_no_arrow: "Setup guide",
+  use_different_account_arrow: "Use a different Google account ↗",
+  gsc_title: "Google Search Console",
+  gsc_pitch_title: "See how people find you on Google",
+  ga4_pitch_title: "See your organic traffic and conversions",
 };

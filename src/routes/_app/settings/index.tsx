@@ -1,18 +1,19 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
+import { MonitorIcon, MoonIcon, SunIcon } from "@phosphor-icons/react";
+import { btnClass, Seg } from "@/client/components/optic";
 import { ApiKeySettings } from "@/client/features/settings/ApiKeySettings";
-import { SectionHeader } from "@/client/components/PageHeader";
-import { Button } from "@/client/components/ui/button";
-import { ThemePreferenceRadio } from "@/client/components/ThemePreferenceMenuItems";
-import { LanguagePreferenceRadio } from "@/client/components/LanguagePreferenceMenuItems";
 import { DistanceUnitSetting } from "@/client/features/settings/DistanceUnitSetting";
-import { useLocale } from "@/client/lib/i18n";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { ImportFromSelfHosted } from "@/client/features/every-app/ImportFromSelfHosted";
 import { MoveToEveryAppSettings } from "@/client/features/every-app/MoveToEveryAppSettings";
 import { DeleteAccountSettings } from "@/client/features/settings/DeleteAccountSettings";
 import { McpConnectionsSettings } from "@/client/features/settings/McpConnectionsSettings";
 import { PrivacySettings } from "@/client/features/settings/PrivacySettings";
+import { Row, Section } from "@/client/features/settings/optic/layout";
+import { LanguagePreferenceRadio } from "@/client/components/LanguagePreferenceMenuItems";
+import { useLocale } from "@/client/lib/i18n";
+import { type ThemePreference, useThemePreference } from "@/client/lib/theme";
 import {
   isEveryAppClientAuthMode,
   isHostedClientAuthMode,
@@ -25,31 +26,25 @@ export const Route = createFileRoute("/_app/settings/")({
 });
 
 function PersonalSettings() {
-  const isHosted = isHostedClientAuthMode();
   const { t } = useLocale();
-
+  const isHosted = isHostedClientAuthMode();
   // API keys need Better Auth accounts (hosted or the standalone Docker
   // edition); the analytics choices only exist on hosted.
   const hasAccounts = usesBetterAuthClient();
   return (
-    <div className="space-y-10">
-      <section className="space-y-3">
-        <SectionHeader title={t("settings.appearance")} />
-        <div className="flex items-center justify-between gap-6">
-          <span className="text-sm">{t("settings.theme")}</span>
-          <ThemePreferenceRadio />
-        </div>
-        <div className="flex items-center justify-between gap-6">
-          <div>
-            <span className="text-sm">{t("settings.language")}</span>
-            <p className="text-xs text-muted-foreground">
-              {t("settings.language_desc")}
-            </p>
-          </div>
+    <>
+      <Section title={t("settings.appearance")}>
+        <Row label={t("settings.theme")}>
+          <ThemeSeg />
+        </Row>
+        <Row
+          label={t("settings.language")}
+          description={t("settings.language_desc")}
+        >
           <LanguagePreferenceRadio showLabels />
-        </div>
+        </Row>
         <DistanceUnitSetting />
-      </section>
+      </Section>
 
       {isEveryAppClientAuthMode() ? <EveryAppSettings /> : null}
 
@@ -64,48 +59,65 @@ function PersonalSettings() {
       {isHosted ? (
         <PrivacySettings />
       ) : (
-        <section className="space-y-3">
-          <SectionHeader title={t("settings.about")} />
-          <div className="flex items-center justify-between gap-6">
-            <span className="text-sm">{t("settings.version")}</span>
-            <span className="font-mono text-sm text-muted-foreground">
-              v{version}
-            </span>
-          </div>
-        </section>
+        <Section title="About">
+          <Row label="Version">
+            <span className="o-ws-faint o-tnum">v{version}</span>
+          </Row>
+        </Section>
       )}
 
       {isHosted ? <DeleteAccountSettings /> : null}
-    </div>
+    </>
+  );
+}
+
+const THEME_OPTIONS: {
+  value: ThemePreference;
+  label: string;
+  Icon: typeof SunIcon;
+}[] = [
+  { value: "system", label: "System", Icon: MonitorIcon },
+  { value: "light", label: "Light", Icon: SunIcon },
+  { value: "dark", label: "Dark", Icon: MoonIcon },
+];
+
+function ThemeSeg() {
+  const { themePreference, setThemePreference } = useThemePreference();
+  return (
+    <Seg
+      label="Theme"
+      value={themePreference}
+      onChange={setThemePreference}
+      options={THEME_OPTIONS.map(({ value, label, Icon }) => ({
+        value,
+        label: (
+          <span className="o-ws-seg-opt">
+            <Icon aria-hidden />
+            {label}
+          </span>
+        ),
+      }))}
+    />
   );
 }
 
 // Behind an Every App gateway, which owns the account, the team and the AI
 // connections: say so, link back, and take a move from a self-hosted install.
 function EveryAppSettings() {
-  const { t } = useLocale();
   const { data: account } = useQuery(everyAppAccountQueryOptions());
   return (
-    <section className="space-y-3">
-      <SectionHeader title={t("settings.every_app.title")} />
-      <div className="space-y-6">
-        <div className="flex items-start justify-between gap-6">
-          <p className="text-sm text-muted-foreground">
-            {t("settings.every_app.description")}
-          </p>
-          {account?.gatewayUrl ? (
-            <Button
-              size="sm"
-              variant="outline"
-              nativeButton={false}
-              render={<a href={account.gatewayUrl} />}
-            >
-              {t("settings.every_app.open_button")}
-            </Button>
-          ) : null}
-        </div>
-        <ImportFromSelfHosted />
-      </div>
-    </section>
+    <Section title="Every App">
+      <Row
+        label="Account and team"
+        description="Your account, teammates and AI connections are managed on Every App."
+      >
+        {account?.gatewayUrl ? (
+          <a className={btnClass("secondary", "sm")} href={account.gatewayUrl}>
+            Open Every App
+          </a>
+        ) : null}
+      </Row>
+      <ImportFromSelfHosted />
+    </Section>
   );
 }

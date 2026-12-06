@@ -1,18 +1,10 @@
 import { useMutation } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { ConfirmAction } from "@/client/components/optic";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { transferOwnership } from "@/serverFunctions/organization";
 import { useLocale } from "@/client/lib/i18n";
+import { transferOwnership } from "@/serverFunctions/organization";
 
 // NOT_FOUND: the member left. FORBIDDEN: the caller is no longer the owner
 // (another tab). CONFLICT: a row changed mid-transfer.
@@ -58,38 +50,16 @@ export function TransferOwnershipModal({
   });
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !transferMutation.isPending) onClose();
-      }}
+    <ConfirmAction
+      tone="default"
+      title={t("team.transfer_modal.title")}
+      confirmLabel={t("team.transfer_modal.submit")}
+      pending={transferMutation.isPending}
+      onClose={onClose}
+      onConfirm={() => transferMutation.mutate()}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>{t("team.transfer_modal.title")}</DialogTitle>
-          <DialogDescription>
-            {t("team.transfer_modal.description_1", { name: displayName })}
-          </DialogDescription>
-          <DialogDescription>
-            {t("team.transfer_modal.description_2")}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            onClick={onClose}
-            disabled={transferMutation.isPending}
-          >
-            {t("team.transfer_modal.cancel")}
-          </Button>
-          <Button
-            onClick={() => transferMutation.mutate()}
-            pending={transferMutation.isPending}
-          >
-            {t("team.transfer_modal.submit")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <p>{t("team.transfer_modal.description_1", { name: displayName })}</p>
+      <p>{t("team.transfer_modal.description_2")}</p>
+    </ConfirmAction>
   );
 }

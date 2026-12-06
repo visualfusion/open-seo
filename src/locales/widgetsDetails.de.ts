@@ -61,4 +61,31 @@ export const widgetsDetailsDe = {
   loading_openseo_results: "OpenSEO-Ergebnisse werden geladen…",
   could_not_read_these_to_run:
     "Diese Ergebnisse konnten nicht gelesen werden. Bitte deinen Assistenten, das OpenSEO-Tool erneut auszuführen.",
+  could_not_read_results_refresh:
+    "Ergebnisse konnten nicht gelesen werden. Bitte zum erneuten Laden aktualisieren.",
+  refresh: "Aktualisieren",
+  no_rank_trackers_yet: "Noch keine Rank-Tracker vorhanden.",
+  checked_relative: " · Geprüft {time}",
+  rank_tracker: "Rank-Tracker",
+  connect_google_search_console: "Google Search Console verbinden",
+  setup_instructions: "Einrichtungsanleitung",
+  result: "Ergebnis",
+  save_keywords: "Keywords speichern",
+  failed_paren: " (fehlgeschlagen)",
+  could_not_load_widget:
+    "Widget konnte nicht geladen werden. Aktualisiere die Seite, um es erneut zu versuchen.",
+  could_not_refresh_gsc:
+    "Search-Console-Daten konnten nicht aktualisiert werden.",
+  request_failed: "OpenSEO-Anfrage fehlgeschlagen.",
+  could_not_read_result: "OpenSEO-Ergebnis konnte nicht gelesen werden.",
+  request_cancelled: "Die Anfrage wurde abgebrochen.",
+  client_not_ready:
+    "Die Client-Verbindung ist noch nicht bereit. Bitte versuche es erneut.",
+  invalid_link: "OpenSEO hat einen ungültigen Link zurückgegeben.",
+  link_open_failed:
+    "Der Link konnte nicht geöffnet werden. Versuche den OpenSEO-Link erneut.",
+  conversation_update_failed:
+    "Die Konversation konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+  selection_sent: "Auswahl an die Konversation gesendet.",
+  could_not_save_keywords: "Keywords konnten nicht gespeichert werden.",
 };

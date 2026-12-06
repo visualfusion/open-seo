@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useApp, type App } from "@modelcontextprotocol/ext-apps/react";
+import { getTranslation } from "@/client/lib/i18n";
 import { safeHttpUrl } from "@/shared/safe-url";
 import {
   widgetSnapshotSchema,
@@ -22,7 +23,9 @@ function readSnapshot(
   context: WidgetContext,
 ): WidgetSnapshot {
   if (result.isError)
-    throw new Error(resultText(result) || "OpenSEO request failed.");
+    throw new Error(
+      resultText(result) || getTranslation("widgets.details.request_failed"),
+    );
   return {
     context,
     data: widgetSnapshotSchema.shape.data.parse(result.structuredContent),
@@ -47,19 +50,22 @@ export function useMcpHost(): WidgetHost {
         setNotice(undefined);
         try {
           if (result.isError)
-            throw new Error(resultText(result) || "OpenSEO request failed.");
+            throw new Error(
+              resultText(result) ||
+                getTranslation("widgets.details.request_failed"),
+            );
           setSnapshot(widgetSnapshotSchema.parse(result._meta?.openSeoWidget));
           setHostError(undefined);
         } catch (cause) {
           setHostError(
             cause instanceof Error
               ? cause.message
-              : "Could not read the OpenSEO result.",
+              : getTranslation("widgets.details.could_not_read_result"),
           );
         }
       });
       host.addEventListener("toolcancelled", () =>
-        setHostError("The request was cancelled."),
+        setHostError(getTranslation("widgets.details.request_cancelled")),
       );
       host.addEventListener("hostcontextchanged", (context) =>
         theme(context.theme),
@@ -75,7 +81,7 @@ export function useMcpHost(): WidgetHost {
   const action = useMutation({
     mutationFn: async (run: (host: App) => Promise<void>) => {
       if (!app || !isConnected)
-        throw new Error("The client connection is not ready. Try again.");
+        throw new Error(getTranslation("widgets.details.client_not_ready"));
       setNotice(undefined);
       await run(app);
     },
@@ -92,7 +98,8 @@ export function useMcpHost(): WidgetHost {
         // Preserve the current table and navigation when a GSC refresh fails.
         if (snapshot?.data.ok === true && next.data.ok === false)
           throw new Error(
-            next.text || "Could not refresh Search Console data.",
+            next.text ||
+              getTranslation("widgets.details.could_not_refresh_gsc"),
           );
         setSnapshot(next);
         setHostError(undefined);
@@ -104,12 +111,10 @@ export function useMcpHost(): WidgetHost {
     action.mutate(async (host) => {
       // MCP Apps use the host to open links, with SafeExternalLink's validator.
       const url = safeHttpUrl(href);
-      if (!url) throw new Error("OpenSEO returned an invalid link.");
+      if (!url) throw new Error(getTranslation("widgets.details.invalid_link"));
       const result = await host.openLink({ url });
       if (result.isError)
-        throw new Error(
-          "The link could not be opened. Try the OpenSEO link again.",
-        );
+        throw new Error(getTranslation("widgets.details.link_open_failed"));
     });
 
   const ask = (prompt: string, context: unknown) =>
@@ -124,8 +129,10 @@ export function useMcpHost(): WidgetHost {
         ],
       });
       if (result.isError)
-        throw new Error("The conversation could not be updated. Try again.");
-      setNotice("Selection sent to the conversation.");
+        throw new Error(
+          getTranslation("widgets.details.conversation_update_failed"),
+        );
+      setNotice(getTranslation("widgets.details.selection_sent"));
     });
 
   const saveKeywords = (
@@ -139,7 +146,10 @@ export function useMcpHost(): WidgetHost {
         arguments: { projectId, keywords },
       });
       if (result.isError)
-        throw new Error(resultText(result) || "Could not save keywords.");
+        throw new Error(
+          resultText(result) ||
+            getTranslation("widgets.details.could_not_save_keywords"),
+        );
       onSaved();
     });
 

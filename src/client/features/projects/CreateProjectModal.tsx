@@ -5,15 +5,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
-import { FieldDescription } from "@/client/components/ui/field";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   getLastProjectId,
   setLastProjectId,
@@ -34,6 +26,17 @@ import { useLocale } from "@/client/lib/i18n";
 
 export function CreateProjectModal({ onClose }: { onClose: () => void }) {
   const { t } = useLocale();
+  const createProjectSchema = z.object({
+    name: z.string().trim().min(1, t("projects.create.name_required")),
+    domain: z.string(),
+    market: z.object({ locationCode: z.number(), languageCode: z.string() }),
+  });
+  const serverFieldErrors: Record<string, Record<string, string>> = {
+    VALIDATION_ERROR: { domain: t("projects.create.domain_validation_error") },
+    CONFLICT: {
+      name: t("projects.create.conflict_error"),
+    },
+  };
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   // A new project starts in the market of the project the user is working in.
@@ -41,19 +44,6 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
   const currentProject = projects.data?.find(
     (project) => project.id === getLastProjectId(),
   );
-
-  const createProjectSchema = z.object({
-    name: z.string().trim().min(1, t("projects.create.name_required")),
-    domain: z.string(),
-    market: z.object({ locationCode: z.number(), languageCode: z.string() }),
-  });
-
-  const serverFieldErrors: Record<string, Record<string, string>> = {
-    VALIDATION_ERROR: { domain: t("projects.create.domain_validation_error") },
-    CONFLICT: {
-      name: t("projects.create.conflict_error"),
-    },
-  };
 
   const createMutation = useMutation({
     mutationFn: (values: z.infer<typeof createProjectSchema>) =>
@@ -113,19 +103,14 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
   });
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !createMutation.isPending) onClose();
-      }}
+    <GlassDialog
+      title={t("projects.create.title")}
+      busy={createMutation.isPending}
+      onClose={onClose}
     >
-      <DialogContent showCloseButton={false} className="sm:max-w-md">
-        <form.AppForm>
-          <form.Form className="flex flex-col gap-4">
-            <DialogHeader>
-              <DialogTitle>{t("projects.create.title")}</DialogTitle>
-            </DialogHeader>
-
+      <form.AppForm>
+        <form.Form>
+          <div className="o-ws-fields">
             <form.AppField name="name">
               {(field) => (
                 <field.TextField
@@ -133,34 +118,34 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   placeholder={t("projects.create.name_placeholder")}
                   maxLength={120}
                   required
+                  autoFocus
                 />
               )}
             </form.AppField>
 
-            <p className="text-sm text-muted-foreground">
-              {isEveryAppClientAuthMode()
-                ? t("projects.create.scan_notice_everyapp")
-                : t("projects.create.scan_notice")}
-            </p>
             <form.AppField name="domain">
               {(field) => (
                 <field.TextField
                   label={
                     <>
-                      {t("projects.create.domain")}{" "}
-                      <span className="font-normal text-muted-foreground">
-                        {t("projects.create.optional")}
+                      {t("projects.create.website")}
+                      <span className="o-ws-opt">
+                        {t("projects.create.optional_badge")}
                       </span>
                     </>
                   }
-                  description={t("projects.create.domain_description")}
+                  description={
+                    isEveryAppClientAuthMode()
+                      ? t("projects.create.scan_notice_everyapp")
+                      : t("projects.create.scan_notice")
+                  }
                   placeholder={t("projects.create.domain_placeholder")}
                   maxLength={255}
                 />
               )}
             </form.AppField>
 
-            <div className="flex flex-col gap-2">
+            <div className="o-ws-market-field">
               <form.Field name="market">
                 {(field) => (
                   <ProjectMarketFields
@@ -169,27 +154,30 @@ export function CreateProjectModal({ onClose }: { onClose: () => void }) {
                   />
                 )}
               </form.Field>
-              <FieldDescription>
+              <p className="o-ws-hint">
                 {t("projects.create.market_description")}
-              </FieldDescription>
+              </p>
             </div>
+          </div>
 
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={onClose}
-                disabled={createMutation.isPending}
-              >
-                {t("projects.create.cancel")}
-              </Button>
-              <form.SubmitButton>
-                {t("projects.create.submit")}
-              </form.SubmitButton>
-            </DialogFooter>
-          </form.Form>
-        </form.AppForm>
-      </DialogContent>
-    </Dialog>
+          <div className="o-dialog-actions">
+            <Btn
+              variant="quiet"
+              onClick={onClose}
+              disabled={createMutation.isPending}
+            >
+              {t("projects.create.cancel")}
+            </Btn>
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(isSubmitting) => (
+                <Btn type="submit" variant="primary" pending={isSubmitting}>
+                  {t("projects.create.submit")}
+                </Btn>
+              )}
+            </form.Subscribe>
+          </div>
+        </form.Form>
+      </form.AppForm>
+    </GlassDialog>
   );
 }

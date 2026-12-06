@@ -6,6 +6,7 @@ import {
   setAiVisibilitySchedule,
 } from "@/serverFunctions/ai-visibility";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import type { AiRun, AiTrackerState } from "@/shared/ai-visibility";
 import type { TrackerSetupReviewData } from "./TrackerSetupReview";
 
@@ -16,6 +17,7 @@ export function useTrackerSetupSave({
   projectId: string;
   onSaved: (state: AiTrackerState, run?: AiRun) => void;
 }) {
+  const { t } = useLocale();
   return useMutation({
     mutationFn: async ({
       accepted,
@@ -47,7 +49,7 @@ export function useTrackerSetupSave({
       onSaved(result.state, result.run);
       if (result.scheduleError)
         toast.error(
-          `${result.state.tracker?.enabled ? "Weekly tracking is on, but the first check couldn't start." : "Prompts saved. We couldn't start weekly tracking."} ${getStandardErrorMessage(result.scheduleError)}`,
+          `${result.state.tracker?.enabled ? t("ai_visibility.details.save_schedule_weekly_started_failed") : t("ai_visibility.details.save_schedule_prompts_saved_failed")} ${getStandardErrorMessage(result.scheduleError)}`,
         );
     },
   });

@@ -1,43 +1,30 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { everyAppAccountQueryOptions } from "@/client/features/every-app/everyAppAccountQueries";
 import { z } from "zod";
-import {
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@/client/components/ui/tabs";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
-import { PageHeader } from "@/client/components/PageHeader";
-import { ArrowUpRight, Info } from "lucide-react";
+import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import { getClientAuthMode } from "@/lib/auth-mode";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   agentUpdatePrompt,
   getAgentSetupPrompt,
 } from "@/client/features/ai-mcp/agentSetupPrompt";
-import { CopyButton } from "@/client/components/CopyButton";
 import { AgentList } from "@/client/features/ai-mcp/AgentList";
-import { useLocale } from "@/client/lib/i18n";
+import { CopyButton } from "@/client/components/optic";
+import {
+  NavSeg,
+  navLinkActive,
+  Note,
+  Row,
+  Section,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 import { pageHead } from "@/client/lib/pageHead";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 
 const DOCS_URL = "https://openseo.so/docs/agent-setup";
 
 const COACH_DOCS_URL = "https://openseo.so/docs/skills/seo-coach";
-const LINK_CLASS =
-  "text-foreground underline decoration-foreground/25 underline-offset-4 hover:decoration-foreground";
-const MUTED_LINK_CLASS =
-  "inline-flex items-center gap-1 text-sm text-muted-foreground underline decoration-foreground/25 underline-offset-4 hover:text-foreground";
-
 const SKILL_NAMES = [
   "seo-coach",
   "seo-project-setup",
@@ -59,7 +46,7 @@ const aiSearchSchema = z.object({
 });
 
 export const Route = createFileRoute("/_app/ai")({
-  head: () => pageHead("Agent setup"),
+  head: () => pageHead(getTranslation("ai.title")),
   validateSearch: aiSearchSchema,
   component: AiPage,
 });
@@ -67,186 +54,195 @@ export const Route = createFileRoute("/_app/ai")({
 const everyApp = getClientAuthMode() === "everyapp";
 
 function AiPage() {
+  const { t } = useLocale();
   const { tab = "setup" } = Route.useSearch();
-  const navigate = Route.useNavigate();
+
+  return (
+    <WorkspacePage
+      title={t("ai.title")}
+      description={t("ai.description")}
+      nav={
+        <NavSeg label={t("ui.details.agent_setup_sections")}>
+          <Link
+            to="/ai"
+            search={{}}
+            replace
+            activeOptions={{ exact: true, includeSearch: true }}
+            activeProps={navLinkActive}
+          >
+            {t("ai.tabs.setup")}
+          </Link>
+          <Link
+            to="/ai"
+            search={{ tab: "skills" }}
+            replace
+            activeOptions={{ exact: true, includeSearch: true }}
+            activeProps={navLinkActive}
+          >
+            {t("ai.tabs.skills")}
+          </Link>
+        </NavSeg>
+      }
+    >
+      {tab === "skills" ? (
+        <SkillsList />
+      ) : everyApp ? (
+        <EveryAppAgentSetup />
+      ) : (
+        <AgentSetup />
+      )}
+    </WorkspacePage>
+  );
+}
+
+function CoachTip() {
+  const { t } = useLocale();
+  return (
+    <p className="o-ws-foot-note">
+      {t("ai.setup.coach_hint_prefix")}
+      <a
+        href={COACH_DOCS_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="o-ws-link"
+      >
+        {t("ai.setup.coach_hint_link")}
+      </a>
+      {t("ai.setup.coach_hint_suffix")}
+    </p>
+  );
+}
+
+function AgentSetup() {
   const { t } = useLocale();
   const origin = window.location.origin;
   const mcpUrl = `${origin}/mcp`;
   const prompt = getAgentSetupPrompt(origin);
-
   return (
-    <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl">
-        <PageHeader title={t("ai.title")} description={t("ai.description")} />
+    <>
+      <Section
+        title={t("ui.details.connect_your_agent")}
+        description={t("ai.setup.description")}
+        footer={<CoachTip />}
+      >
+        <div className="o-ws-agent-setup">
+          <AgentList />
+          <div className="o-ws-agent-actions">
+            <CopyButton
+              variant="primary"
+              size="lg"
+              value={prompt}
+              label={t("ai.setup.copy_button")}
+              successMessage={t("ai.setup.copy_success")}
+              onCopy={() => captureClientEvent("mcp:setup_prompt_copy")}
+            />
+            <a
+              href={`${DOCS_URL}#set-up-your-agent`}
+              target="_blank"
+              rel="noreferrer"
+              className="o-btn o-btn-quiet"
+            >
+              {t("ai.setup.instructions")}
+              <ArrowUpRightIcon aria-hidden />
+            </a>
+          </div>
+        </div>
+      </Section>
 
-        <Tabs
-          value={tab}
-          onValueChange={(value) =>
-            void navigate({
-              search: { tab: value === "skills" ? "skills" : undefined },
-              replace: true,
-            })
-          }
-          className="mt-8"
-        >
-          <TabsList variant="line">
-            <TabsTrigger value="setup">{t("ai.tabs.setup")}</TabsTrigger>
-            <TabsTrigger value="skills">{t("ai.tabs.skills")}</TabsTrigger>
-          </TabsList>
-          <TabsContent value="setup">
-            {everyApp ? (
-              <EveryAppAgentSetup />
-            ) : (
-              <>
-                <div className="mt-6 space-y-5">
-                  <Card size="lg">
-                    <CardHeader>
-                      <CardTitle>
-                        <h2>{t("ai.setup.title")}</h2>
-                      </CardTitle>
-                      <CardDescription>
-                        {t("ai.setup.description")}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      <AgentList />
-                      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3">
-                        <CopyButton
-                          variant="default"
-                          size="lg"
-                          value={prompt}
-                          label={t("ai.setup.copy_button")}
-                          successMessage={t("ai.setup.copy_success")}
-                          onCopy={() =>
-                            captureClientEvent("mcp:setup_prompt_copy")
-                          }
-                        />
-                        <a
-                          href={`${DOCS_URL}#set-up-your-agent`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={MUTED_LINK_CLASS}
-                        >
-                          {t("ai.setup.instructions")}
-                          <ArrowUpRight className="size-3.5" />
-                        </a>
-                      </div>
-                    </CardContent>
-                    <CardFooter className="text-muted-foreground">
-                      <p>
-                        {t("ai.setup.coach_hint_prefix")}
-                        <a
-                          href={COACH_DOCS_URL}
-                          target="_blank"
-                          rel="noreferrer"
-                          className={LINK_CLASS}
-                        >
-                          {t("ai.setup.coach_hint_link")}
-                        </a>
-                        {t("ai.setup.coach_hint_suffix")}
-                      </p>
-                    </CardFooter>
-                  </Card>
+      <Section
+        title={t("ai.update.title")}
+        description={t("ai.update.description")}
+      >
+        <div className="o-ws-agent-actions o-ws-agent-update">
+          <CopyButton
+            size="md"
+            value={agentUpdatePrompt}
+            label={t("ai.update.copy_button")}
+            successMessage={t("ai.update.copy_success")}
+            onCopy={() => captureClientEvent("mcp:update_prompt_copy")}
+          />
+          <a
+            href={`${DOCS_URL}#update-your-skills`}
+            target="_blank"
+            rel="noreferrer"
+            className="o-btn o-btn-quiet"
+          >
+            {t("ai.update.instructions")}
+            <ArrowUpRightIcon aria-hidden />
+          </a>
+        </div>
+      </Section>
 
-                  <Card size="lg">
-                    <CardHeader>
-                      <CardTitle>
-                        <h2>{t("ai.update.title")}</h2>
-                      </CardTitle>
-                      <CardDescription>
-                        {t("ai.update.description")}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-3">
-                      <CopyButton
-                        variant="default"
-                        size="lg"
-                        value={agentUpdatePrompt}
-                        label={t("ai.update.copy_button")}
-                        successMessage={t("ai.update.copy_success")}
-                        onCopy={() =>
-                          captureClientEvent("mcp:update_prompt_copy")
-                        }
-                      />
-                      <a
-                        href={`${DOCS_URL}#update-your-skills`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={MUTED_LINK_CLASS}
-                      >
-                        {t("ai.update.instructions")}
-                        <ArrowUpRight className="size-3.5" />
-                      </a>
-                    </CardContent>
-                  </Card>
-                </div>
+      <Section title={t("ui.details.connection_details")}>
+        <Row label={t("ui.details.mcp_server_url")}>
+          <div className="o-ws-url">
+            <code>{mcpUrl}</code>
+            <CopyButton
+              value={mcpUrl}
+              successMessage={t("ai.mcp_url_copied")}
+              label={t("ui.details.copy_mcp_url")}
+              variant="quiet"
+              iconOnly
+              onCopy={() => captureClientEvent("mcp:setup_url_copy")}
+            />
+          </div>
+        </Row>
+        {getClientAuthMode() === "cloudflare_access" ? (
+          <div className="o-ws-row-note">
+            <Note>
+              {t("ai.cloudflare_alert")}{" "}
+              <a
+                href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#through-cloudflare-access"
+                target="_blank"
+                rel="noreferrer"
+              >
+                {t("ai.cloudflare_guide")}
+              </a>
+            </Note>
+          </div>
+        ) : null}
+      </Section>
+    </>
+  );
+}
 
-                {getClientAuthMode() === "cloudflare_access" ? (
-                  <Alert className="mt-8">
-                    <Info />
-                    <AlertDescription>
-                      {t("ai.cloudflare_alert")}{" "}
-                      <a
-                        href="https://github.com/every-app/open-seo/blob/main/docs/SELF_HOSTING_CLOUDFLARE_OPERATIONS.md#through-cloudflare-access"
-                        target="_blank"
-                        rel="noreferrer"
-                        className="font-medium"
-                      >
-                        {t("ai.cloudflare_guide")}
-                      </a>
-                    </AlertDescription>
-                  </Alert>
-                ) : null}
-
-                <div className="mt-10 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-border pt-5 text-xs text-muted-foreground">
-                  <span>
-                    {t("ai.mcp_url_label")}{" "}
-                    <code className="font-mono text-foreground/80">
-                      {mcpUrl}
-                    </code>
-                  </span>
-                  <CopyButton
-                    value={mcpUrl}
-                    successMessage={t("ai.mcp_url_copied")}
-                    onCopy={() => captureClientEvent("mcp:setup_url_copy")}
-                  />
-                </div>
-              </>
-            )}
-          </TabsContent>
-          <TabsContent value="skills">
-            <section className="mt-6">
-              <p className="text-sm text-muted-foreground">
-                {everyApp
-                  ? "Install them with npx skills add every-app/open-seo."
-                  : t("ai.skills.intro")}{" "}
-                {t("ai.details.run_one_by_name_full_report")}
-              </p>
-              <ul className="mt-5 space-y-3 text-sm sm:space-y-2">
-                {SKILL_NAMES.map((name) => (
-                  <li
-                    key={name}
-                    className="flex flex-col gap-0.5 sm:flex-row sm:gap-3"
-                  >
-                    <a
-                      href={`https://openseo.so/docs/skills/${name}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`shrink-0 font-mono text-[13px] sm:w-48 ${LINK_CLASS}`}
-                    >
-                      /{name}
-                    </a>
-                    <span className="text-muted-foreground">
-                      {t(`ai.skills.${name}`)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </TabsContent>
-        </Tabs>
-      </div>
-    </div>
+function SkillsList() {
+  const { t } = useLocale();
+  return (
+    <Section
+      title={t("ai.tabs.skills")}
+      count={SKILL_NAMES.length}
+      description={
+        <>
+          {everyApp ? (
+            <>
+              {t("ui.details.install_them_with")}{" "}
+              <code>npx skills add every-app/open-seo</code>.
+            </>
+          ) : (
+            t("ui.details.the_setup_prompt_installs_these")
+          )}{" "}
+          {t("ai.details.run_one_by_name_full_report")}
+        </>
+      }
+      flush
+    >
+      <ul className="o-ws-skills">
+        {SKILL_NAMES.map((name) => (
+          <li key={name}>
+            <a
+              href={`https://openseo.so/docs/skills/${name}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <code>/{name}</code>
+              <span>{t(`ai.skills.${name}`)}</span>
+              <ArrowUpRightIcon aria-hidden />
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -261,58 +257,45 @@ function EveryAppAgentSetup() {
   const { t } = useLocale();
   const gatewayUrl = useQuery(everyAppAccountQueryOptions()).data?.gatewayUrl;
   return (
-    <div className="mt-6 space-y-5">
-      <Card size="lg">
-        <CardHeader>
-          <CardTitle>
-            <h2>{t("ai.details.connect_your_agent_to_every_app")}</h2>
-          </CardTitle>
-          <CardDescription>
-            {t("ai.details.every_app_has_one_and_it")}
-          </CardDescription>
-        </CardHeader>
+    <>
+      <Section
+        title={t("ai.details.connect_your_agent_to_every_app")}
+        description={t("ai.details.every_app_has_one_and_it")}
+      >
         {gatewayUrl ? (
-          <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <code className="font-mono text-sm">{gatewayUrl}/mcp</code>
-            <CopyButton
-              value={`${gatewayUrl}/mcp`}
-              successMessage="MCP URL copied"
-            />
-          </CardContent>
+          <Row label={t("ui.details.mcp_server_url")}>
+            <div className="o-ws-url">
+              <code>{gatewayUrl}/mcp</code>
+              <CopyButton
+                value={`${gatewayUrl}/mcp`}
+                successMessage={t("ai.mcp_url_copied")}
+                label={t("ui.details.copy_mcp_url")}
+                variant="quiet"
+                iconOnly
+              />
+            </div>
+          </Row>
         ) : null}
-      </Card>
+      </Section>
 
-      <Card size="lg">
-        <CardHeader>
-          <CardTitle>
-            <h2>{t("ai.details.install_the_seo_skills")}</h2>
-          </CardTitle>
-          <CardDescription>
-            {t("ai.details.run_this_in_a_s_skills")}
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <code className="font-mono text-sm">{EVERY_APP_SKILLS_COMMAND}</code>
-          <CopyButton
-            value={EVERY_APP_SKILLS_COMMAND}
-            successMessage="Command copied"
-          />
-        </CardContent>
-        <CardFooter className="text-muted-foreground">
-          <p>
-            {t("ai.details.once_connected_ask_your_agent_to_use")}{" "}
-            <a
-              href={COACH_DOCS_URL}
-              target="_blank"
-              rel="noreferrer"
-              className={LINK_CLASS}
-            >
-              {t("ai.setup.coach_hint_link")}
-            </a>{" "}
-            {t("ai.details.to_help_you_choose_do_next")}
-          </p>
-        </CardFooter>
-      </Card>
-    </div>
+      <Section
+        title={t("ai.details.install_the_seo_skills")}
+        description={t("ai.details.run_this_in_a_s_skills")}
+        footer={<CoachTip />}
+      >
+        <Row label={t("ui.details.command")}>
+          <div className="o-ws-url">
+            <code>{EVERY_APP_SKILLS_COMMAND}</code>
+            <CopyButton
+              value={EVERY_APP_SKILLS_COMMAND}
+              successMessage={t("sam.help.command_copied")}
+              label={t("sam.help.copy_command")}
+              variant="quiet"
+              iconOnly
+            />
+          </div>
+        </Row>
+      </Section>
+    </>
   );
 }

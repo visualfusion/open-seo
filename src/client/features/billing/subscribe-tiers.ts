@@ -1,11 +1,11 @@
 import {
-  AGENCY_PLAN_OFFER,
+  MAX_PLAN_OFFER,
   BASE_PLAN_OFFER,
   PRO_PLAN_OFFER,
   type PlanOffer,
 } from "@/client/features/billing/plan-offers";
 import {
-  AUTUMN_AGENCY_ANNUAL_PLAN_ID,
+  AUTUMN_MAX_ANNUAL_PLAN_ID,
   AUTUMN_PAID_ANNUAL_PLAN_ID,
   AUTUMN_PRO_ANNUAL_PLAN_ID,
   type CheckoutPlanId,
@@ -36,10 +36,10 @@ export const TIERS = {
       "billing.details.tier_feature_support",
     ],
   },
-  agency: {
-    offer: AGENCY_PLAN_OFFER,
-    annual: { planId: AUTUMN_AGENCY_ANNUAL_PLAN_ID, priceUsd: 1000 },
-    description: "billing.details.tier_agency_description",
+  max: {
+    offer: MAX_PLAN_OFFER,
+    annual: { planId: AUTUMN_MAX_ANNUAL_PLAN_ID, priceUsd: 1000 },
+    description: "billing.details.tier_max_description",
     features: [
       "billing.details.tier_feature_pro",
       "billing.details.tier_feature_bonus",

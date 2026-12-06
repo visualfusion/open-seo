@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { getTranslation } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { LOCATIONS } from "@/client/features/keywords/utils";
 import { formatLocationLabel } from "@/shared/keyword-locations";
@@ -180,7 +181,8 @@ export function useKeywordResearchData(
       displayedLocationCode,
       request.locationName
         ? formatLocationLabel(request.locationName)
-        : LOCATIONS[displayedLocationCode] || "Unknown",
+        : LOCATIONS[displayedLocationCode] ||
+            getTranslation("keywords.intents.unknown.label"),
       request.locationName,
     );
   }, [
@@ -196,7 +198,10 @@ export function useKeywordResearchData(
   const rows = hasSearched ? (researchQuery.data?.rows ?? []) : [];
   const researchError =
     hasSearched && researchQuery.isError
-      ? getStandardErrorMessage(researchQuery.error, "Research failed.")
+      ? getStandardErrorMessage(
+          researchQuery.error,
+          getTranslation("keywords.optic.research_failed"),
+        )
       : null;
 
   return {

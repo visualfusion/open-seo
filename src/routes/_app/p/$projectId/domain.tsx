@@ -11,6 +11,7 @@ import {
 import { getDomainRouteState } from "@/client/features/domain/domainRouteState";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { pageHead } from "@/client/lib/pageHead";
+import { getTranslation } from "@/client/lib/i18n";
 
 const DEFAULT_DOMAIN_SEARCH = {
   domain: "",
@@ -40,7 +41,7 @@ const DEFAULT_DOMAIN_SEARCH = {
 } as const;
 
 export const Route = createFileRoute("/_app/p/$projectId/domain")({
-  head: () => pageHead("Domain Overview"),
+  head: () => pageHead(getTranslation("nav.domain")),
   validateSearch: domainSearchSchema,
   search: {
     middlewares: [stripSearchParams(DEFAULT_DOMAIN_SEARCH)],

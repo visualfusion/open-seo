@@ -1,36 +1,34 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
-import { ChevronRight, CircleCheck, CircleX, Download } from "lucide-react";
+import { useId } from "react";
+import { Link } from "@tanstack/react-router";
+import {
+  CaretRightIcon,
+  CheckCircleIcon,
+  XCircleIcon,
+  DownloadSimpleIcon,
+  ArrowClockwiseIcon,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { revalidateLogic } from "@tanstack/react-form";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { CardShell } from "@/client/components/CardShell";
-import { QueryError } from "@/client/components/QueryState";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import { CopyButton } from "@/client/components/CopyButton";
-import { Button } from "@/client/components/ui/button";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/client/components/ui/collapsible";
-import { useLocale, getTranslation } from "@/client/lib/i18n";
 import {
   checkIndexNowKeyFiles,
   getIndexNowSetup,
   setUpIndexNow,
   submitIndexNowUrls,
 } from "@/serverFunctions/indexnow";
-
-const urlsSchema = z.object({
-  urls: z
-    .string()
-    .refine(
-      (value) => splitUrls(value).length > 0,
-      getTranslation("settings.indexnow.urls_required"),
-    ),
-});
+import { Step } from "@/client/features/every-app/Step";
+import { getFieldError } from "@/client/lib/forms";
+import { Btn, btnClass, CopyButton } from "@/client/components/optic";
+import { useLocale } from "@/client/lib/i18n";
+import { LoadError, Row, Section } from "./optic/layout";
 
 function splitUrls(value: string) {
   return value
@@ -63,7 +61,17 @@ function downloadKeyFile(key: string) {
  */
 export function IndexNowSettings({ projectId }: { projectId: string }) {
   const { t } = useLocale();
+  const urlsSchema = z.object({
+    urls: z
+      .string()
+      .refine(
+        (value) => splitUrls(value).length > 0,
+        t("settings.indexnow.urls_required"),
+      ),
+  });
+  const agentPrompt = t("settings.indexnow.agent_prompt");
   const queryClient = useQueryClient();
+  const urlsId = useId();
   const setupQueryKey = ["indexnow-setup", projectId];
   const setupQuery = useQuery({
     queryKey: setupQueryKey,
@@ -125,103 +133,144 @@ export function IndexNowSettings({ projectId }: { projectId: string }) {
     },
   });
 
+  const description = t("settings.indexnow.description");
+
   if (setupQuery.isError) {
     return (
-      <section id="indexnow" className="scroll-mt-6">
-        <CardShell title={t("settings.indexnow.title")}>
-          <QueryError
-            error={setupQuery.error}
-            fallback={t("settings.indexnow.error_loading")}
-            onRetry={() => void setupQuery.refetch()}
-            isRetrying={setupQuery.isFetching}
-          />
-        </CardShell>
-      </section>
+      <Section
+        id="indexnow"
+        title={t("settings.indexnow.title")}
+        description={description}
+      >
+        <LoadError
+          error={setupQuery.error}
+          fallback={t("settings.indexnow.error_loading")}
+          onRetry={() => void setupQuery.refetch()}
+          retrying={setupQuery.isFetching}
+        />
+      </Section>
     );
   }
   if (!setupQuery.data) return null;
   const { domain, key } = setupQuery.data;
-  const agentPrompt = t("settings.indexnow.agent_prompt");
 
   return (
-    <section id="indexnow" className="scroll-mt-6">
-      <CardShell title={t("settings.indexnow.title")}>
-        <div className="flex flex-1 flex-col gap-4 text-sm">
-          <p className="text-muted-foreground">
-            {t("settings.indexnow.description")}
-          </p>
-          {!domain ? (
-            <p className="text-muted-foreground">
-              {t("settings.indexnow.add_website_hint")}
-            </p>
-          ) : !key ? (
-            <div className="mt-auto flex justify-end">
-              <Button
-                variant="outline"
-                size="sm"
-                pending={setUpMutation.isPending}
-                onClick={() => setUpMutation.mutate()}
-              >
-                {t("settings.indexnow.setup_button")}
-              </Button>
-            </div>
-          ) : (
-            <ol className="space-y-5">
-              <KeyFileStep
-                domain={domain}
-                indexNowKey={key}
-                hosts={keyFilesQuery.data?.hosts}
-                isChecking={keyFilesQuery.isFetching}
-                onCheck={() => void keyFilesQuery.refetch()}
-              />
-              <Step number={2} title={t("settings.indexnow.step2_title")}>
-                <p className="text-muted-foreground">
-                  {t("settings.indexnow.step2_desc")}
-                </p>
-                <form.AppForm>
-                  <form.Form className="space-y-3">
-                    <form.AppField name="urls">
-                      {(field) => (
-                        <field.TextareaField
-                          label={
-                            <span className="text-xs font-normal text-muted-foreground">
-                              {t("settings.indexnow.urls_label")}
-                            </span>
+    <Section
+      id="indexnow"
+      title={t("settings.indexnow.title")}
+      description={description}
+    >
+      {!domain ? (
+        <Row label={t("settings.details.add_website_first")}>
+          <Link
+            to="/p/$projectId/settings"
+            params={{ projectId }}
+            className={btnClass("secondary", "sm")}
+          >
+            {t("settings.details.general_settings")}
+          </Link>
+        </Row>
+      ) : !key ? (
+        <Row
+          label={t("settings.indexnow.setup_button")}
+          description={t("settings.details.creates_key_desc", { domain })}
+        >
+          <Btn
+            size="sm"
+            pending={setUpMutation.isPending}
+            onClick={() => setUpMutation.mutate()}
+          >
+            {t("settings.indexnow.setup_button")}
+          </Btn>
+        </Row>
+      ) : (
+        <ol className="o-ws-steps o-ws-indexnow">
+          <KeyFileStep
+            domain={domain}
+            indexNowKey={key}
+            hosts={keyFilesQuery.data?.hosts}
+            isChecking={keyFilesQuery.isFetching}
+            onCheck={() => void keyFilesQuery.refetch()}
+          />
+          <Step title={t("settings.indexnow.step2_title")}>
+            <p>{t("settings.indexnow.step2_desc")}</p>
+            <form.AppForm>
+              <form.Form className="o-ws-indexnow-form">
+                <form.Field name="urls">
+                  {(field) => {
+                    const error = getFieldError(field.state.meta.errors);
+                    return (
+                      <div className="o-ws-stack">
+                        <label htmlFor={urlsId} className="o-ws-faint">
+                          {t("settings.details.urls_one_per_line")}
+                        </label>
+                        <textarea
+                          id={urlsId}
+                          data-slot="textarea"
+                          className="o-ws-mono"
+                          name={field.name}
+                          rows={4}
+                          value={field.state.value}
+                          onChange={(event) =>
+                            field.handleChange(event.target.value)
                           }
+                          onBlur={field.handleBlur}
                           placeholder={`https://${domain}/new-page`}
-                          className="min-h-28 font-mono text-xs"
+                          aria-invalid={error ? true : undefined}
+                          aria-describedby={
+                            error ? `${urlsId}-error` : undefined
+                          }
                         />
-                      )}
-                    </form.AppField>
-                    <form.SubmitButton>
+                        {error ? (
+                          <p
+                            id={`${urlsId}-error`}
+                            className="o-ws-hint o-ws-error"
+                            role="alert"
+                          >
+                            {error}
+                          </p>
+                        ) : null}
+                      </div>
+                    );
+                  }}
+                </form.Field>
+                <form.Subscribe selector={(state) => state.isSubmitting}>
+                  {(isSubmitting) => (
+                    <Btn
+                      type="submit"
+                      variant="primary"
+                      size="sm"
+                      className="o-ws-fit"
+                      pending={isSubmitting}
+                    >
                       {t("settings.indexnow.submit")}
-                    </form.SubmitButton>
-                  </form.Form>
-                </form.AppForm>
-                <div className="space-y-1 rounded-md bg-muted/50 p-3 text-muted-foreground">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span>
-                      {t("settings.indexnow.agent_hint")}{" "}
-                      <span className="text-foreground">"{agentPrompt}"</span>
-                    </span>
-                    <CopyButton
-                      value={agentPrompt}
-                      successMessage={t("settings.indexnow.agent_copy_success")}
-                      size="icon-xs"
-                      variant="ghost"
-                      label={t("settings.indexnow.agent_copy_label")}
-                    />
-                  </div>
-                  <p className="text-xs">
-                    {t("settings.indexnow.agent_subhint")}
-                  </p>
-                </div>
-              </Step>
-            </ol>
-          )}
-        </div>
-      </CardShell>
-    </section>
+                    </Btn>
+                  )}
+                </form.Subscribe>
+              </form.Form>
+            </form.AppForm>
+            <div className="o-ws-agent-tip">
+              <div>
+                <p>
+                  {t("settings.indexnow.agent_hint")}{" "}
+                  <span className="o-ws-quote">“{agentPrompt}”</span>
+                </p>
+                <p className="o-ws-faint">
+                  {t("settings.indexnow.agent_subhint")}
+                </p>
+              </div>
+              <CopyButton
+                value={agentPrompt}
+                successMessage={t("settings.indexnow.agent_copy_success")}
+                label={t("settings.indexnow.agent_copy_label")}
+                variant="quiet"
+                iconOnly
+              />
+            </div>
+          </Step>
+        </ol>
+      )}
+    </Section>
   );
 }
 
@@ -251,7 +300,7 @@ function KeyFileStep({
 
   return (
     <Step
-      number={1}
+      done={verified}
       title={
         verified
           ? t("settings.indexnow.step1_title_verified")
@@ -260,55 +309,47 @@ function KeyFileStep({
     >
       {verified ? null : (
         <>
-          <Button
-            variant="outline"
+          <Btn
             size="sm"
-            className="w-fit"
+            className="o-ws-fit"
+            icon={<DownloadSimpleIcon aria-hidden />}
             onClick={() => downloadKeyFile(indexNowKey)}
           >
-            <Download className="size-4" />
             {t("settings.indexnow.download_key_file")}
-          </Button>
-          <p className="text-muted-foreground">
-            {t("settings.indexnow.key_file_location")}
-          </p>
+          </Btn>
+          <p>{t("settings.indexnow.key_file_location")}</p>
         </>
       )}
-      <ul className="space-y-1">
+      <ul className="o-ws-keyfiles">
         {shown.map((host) => (
-          <li
-            key={host.host}
-            className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
-          >
+          <li key={host.host}>
             <SafeExternalLink
               url={`https://${host.host}/${indexNowKey}.txt`}
               label={`https://${host.host}/${indexNowKey}.txt`}
-              className="inline-flex items-center gap-1 font-mono text-xs break-all text-foreground underline underline-offset-2"
+              className="o-ws-ext o-ws-mono"
             />
             {host.status ? <KeyFileStatus status={host.status} /> : null}
           </li>
         ))}
       </ul>
-      <Button
-        variant="outline"
-        size="xs"
-        className="w-fit"
+      <Btn
+        size="sm"
+        variant="quiet"
+        className="o-ws-fit o-ws-tight"
+        icon={<ArrowClockwiseIcon aria-hidden />}
         pending={isChecking}
         onClick={onCheck}
       >
         {t("settings.indexnow.check_again")}
-      </Button>
+      </Btn>
       {verified ? null : (
         <Collapsible>
-          <CollapsibleTrigger className="group inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
-            <ChevronRight
-              className="size-3.5 transition-transform group-data-[panel-open]:rotate-90"
-              aria-hidden
-            />
+          <CollapsibleTrigger className="o-ws-disclose">
+            <CaretRightIcon aria-hidden />
             {t("settings.indexnow.how_to_add_title")}
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+            <ul className="o-ws-bullets o-ws-disclosed">
               <li>{t("settings.indexnow.how_to_add_code")}</li>
               <li>{t("settings.indexnow.how_to_add_wordpress")}</li>
               <li>{t("settings.indexnow.how_to_add_cloudflare")}</li>
@@ -327,35 +368,15 @@ function KeyFileStatus({ status }: { status: KeyFileHost["status"] }) {
     status === "missing" ||
     status === "wrong_content" ||
     status === "redirects";
-  const Icon = status === "found" ? CircleCheck : problem ? CircleX : undefined;
+  const Icon =
+    status === "found" ? CheckCircleIcon : problem ? XCircleIcon : undefined;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs ${status === "found" ? "text-success" : problem ? "text-destructive" : "text-muted-foreground"}`}
+      className="o-ws-keystatus"
+      data-tone={status === "found" ? "ok" : problem ? "bad" : undefined}
     >
-      {Icon ? <Icon className="size-3.5" aria-hidden /> : null}
+      {Icon ? <Icon aria-hidden /> : null}
       {t(`settings.indexnow.status.${status}`)}
     </span>
-  );
-}
-
-function Step({
-  number,
-  title,
-  children,
-}: {
-  number: number;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <li className="flex gap-3">
-      <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium">
-        {number}
-      </span>
-      <div className="min-w-0 flex-1 space-y-2 pt-0.5">
-        <p className="font-medium">{title}</p>
-        {children}
-      </div>
-    </li>
   );
 }

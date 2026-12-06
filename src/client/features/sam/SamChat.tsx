@@ -1,16 +1,15 @@
 import { Link } from "@tanstack/react-router";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
-import { Brain } from "lucide-react";
-import { QueryError } from "@/client/components/QueryState";
-import { StatusScreen } from "@/client/components/StatusScreen";
-import { Button } from "@/client/components/ui/button";
+import { BrainIcon, ChatCenteredSlashIcon } from "@phosphor-icons/react";
+import { Panel, SectionMessage, Spinner } from "@/client/components/optic";
+import { useLocale } from "@/client/lib/i18n";
 import { useSamAccess } from "./useSamAccess";
 import { useSamSessions } from "./useSamSessions";
 import { optInToSamBeta, useSamBetaOptIn } from "./samBetaOptIn";
 import { SamBetaGate } from "./SamBetaGate";
 import { SamSetupGate } from "./SamSetupGate";
-import { SamConversation } from "./SamConversation";
-import { useLocale } from "@/client/lib/i18n";
+import { SAM_DEV_SLOT, SamConversation } from "./SamConversation";
+import { SamError, SamPending, SamScreen } from "./SamScreens";
 
 /**
  * The SAM route's content: the active conversation, full-width. The chat
@@ -95,27 +94,22 @@ export function SamChat({
   }, [isMissing, recheckedSessionId, activeSessionId, refetchSessions]);
 
   if (!optedIn) {
-    return (
-      <StatusScreen>
-        <SamBetaGate onContinue={optInToSamBeta} />
-      </StatusScreen>
-    );
+    return <SamBetaGate onContinue={optInToSamBeta} />;
   }
 
   if (access.status === "checking") {
-    return <StatusScreen pending />;
+    return <SamPending label={t("sam.checking_ai_setup")} />;
   }
 
   if (access.status === "error") {
     return (
-      <StatusScreen>
-        <QueryError
-          error={access.error}
-          fallback={t("sam.setup_status_error")}
-          onRetry={access.onRetry}
-          isRetrying={access.isRetrying}
-        />
-      </StatusScreen>
+      <SamError
+        title={t("sam.check_ai_setup_error")}
+        error={access.error}
+        fallback={t("sam.setup_status_error")}
+        onRetry={access.onRetry}
+        retrying={access.isRetrying}
+      />
     );
   }
 
@@ -123,38 +117,39 @@ export function SamChat({
   // instructions instead of letting a chat fail mid-stream (self-hosted only).
   if (access.status === "setup") {
     return (
-      <StatusScreen size="lg">
-        <SamSetupGate
-          errorMessage={access.errorMessage}
-          isRefetching={access.isRefetching}
-          onRetry={access.onRetry}
-        />
-      </StatusScreen>
+      <SamSetupGate
+        errorMessage={access.errorMessage}
+        isRefetching={access.isRefetching}
+        onRetry={access.onRetry}
+      />
     );
   }
 
   if (!activeSessionId) {
     // Sessions are loading or a fresh chat is being created; the effect above
     // redirects into it. Either request can fail, and neither retries itself.
-    const loadFailed = sessionsQuery.isError && !sessionsQuery.data;
-    return (
-      <StatusScreen pending={!loadFailed && !createError}>
-        {loadFailed ? (
-          <QueryError
-            error={sessionsQuery.error}
-            fallback={t("sam.load_chats_error")}
-            onRetry={() => void sessionsQuery.refetch()}
-            isRetrying={sessionsQuery.isFetching}
-          />
-        ) : createError ? (
-          <QueryError
-            error={createError}
-            fallback={t("sam.start_chat_error")}
-            onRetry={startChat}
-          />
-        ) : null}
-      </StatusScreen>
-    );
+    if (sessionsQuery.isError && !sessionsQuery.data) {
+      return (
+        <SamError
+          title={t("sam.could_not_load_chats")}
+          error={sessionsQuery.error}
+          fallback={t("sam.load_chats_error")}
+          onRetry={() => void sessionsQuery.refetch()}
+          retrying={sessionsQuery.isFetching}
+        />
+      );
+    }
+    if (createError) {
+      return (
+        <SamError
+          title={t("sam.could_not_start_chat")}
+          error={createError}
+          fallback={t("sam.start_chat_error")}
+          onRetry={startChat}
+        />
+      );
+    }
+    return <SamPending label={t("sam.opening_chat")} />;
   }
 
   // Never open a chat the list has not confirmed. Wait for the list and the
@@ -164,51 +159,74 @@ export function SamChat({
       sessionsQuery.data !== undefined &&
       recheckedSessionId === activeSessionId;
     if (sessionsQuery.isFetching || (!confirmed && !sessionsQuery.isError)) {
-      return <StatusScreen pending />;
+      return <SamPending label={t("sam.opening_chat")} />;
     }
     if (sessionsQuery.isError) {
       return (
-        <StatusScreen>
-          <QueryError
-            error={sessionsQuery.error}
-            fallback={t("sam.load_chats_error")}
-            onRetry={() => void refetchSessions()}
-          />
-        </StatusScreen>
+        <SamError
+          title={t("sam.could_not_load_chats")}
+          error={sessionsQuery.error}
+          fallback={t("sam.load_chats_error")}
+          onRetry={() => void refetchSessions()}
+        />
       );
     }
     return (
-      <StatusScreen description={t("sam.chat_missing_desc")}>
-        <Button onClick={() => goToSession()}>
-          {t("sam.go_to_latest_chat")}
-        </Button>
-      </StatusScreen>
+      <SamScreen>
+        <Panel>
+          <SectionMessage
+            icon={ChatCenteredSlashIcon}
+            title={t("sam.chat_missing_title")}
+            actions={
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={() => goToSession()}
+              >
+                {t("sam.go_to_latest_chat")}
+              </button>
+            }
+          >
+            {t("sam.chat_missing_short")}
+          </SectionMessage>
+        </Panel>
+      </SamScreen>
     );
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      {/* Session title + the shortest path to inspect or correct the shared
-          memory SAM reads and writes during the conversation. */}
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-3.5">
-        <span className="truncate text-sm font-medium text-foreground/80">
-          {activeSession.title}
-        </span>
-        <Link
-          to="/p/$projectId/context"
-          params={{ projectId }}
-          className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <Brain className="size-3.5" />
-          {t("sam.project_memory")}
-        </Link>
-      </div>
-      <div className="flex min-h-0 flex-1">
+    <div className="o-area-reports">
+      <div className="o-page o-sam">
+        {/* Session title, and the shortest path to inspect or correct the
+            shared memory SAM reads and writes during the conversation. */}
+        <header className="o-head o-sam-head">
+          <h1 title={activeSession.title}>{activeSession.title}</h1>
+          <span className="o-grow" />
+          {/* The conversation puts its dev-only tools here. */}
+          {import.meta.env.DEV ? (
+            <span id={SAM_DEV_SLOT} className="o-sam-devslot" />
+          ) : null}
+          <Link
+            className="o-btn o-btn-quiet o-sm"
+            to="/p/$projectId/context"
+            params={{ projectId }}
+          >
+            <BrainIcon aria-hidden />
+            {t("sam.project_memory")}
+          </Link>
+        </header>
         {/* useAgentChat suspends while it fetches the session's history; this
             boundary keeps that suspension inside the chat panel instead of
-            letting it bubble up and swap out the whole shell — which read as
+            letting it bubble up and swap out the whole shell, which read as
             a full page refresh on every session switch. */}
-        <Suspense fallback={<StatusScreen pending />}>
+        <Suspense
+          fallback={
+            <div className="o-sam-wait o-sam-fill" role="status">
+              <Spinner />
+              <span>{t("sam.loading_conversation")}</span>
+            </div>
+          }
+        >
           <SamConversation
             key={activeSessionId}
             projectId={projectId}

@@ -3,19 +3,36 @@ import { useAgent } from "agents/react";
 // variant skips the client->server transcript sync Think doesn't support.
 import { useAgentChat } from "@cloudflare/think/react";
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { findLast } from "remeda";
 import { toast } from "sonner";
 import { ChatComposer } from "@/client/features/sam/ChatComposer";
 import { invalidateSamSessions } from "@/client/features/sam/samQueries";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { ErrorState } from "@/client/components/ErrorState";
-import { Button } from "@/client/components/ui/button";
+import {
+  WarningIcon,
+  CaretRightIcon,
+  ChatCenteredIcon,
+  ArrowClockwiseIcon,
+  SparkleIcon,
+} from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 import {
   ChatMessage,
   messageHasVisibleContent,
 } from "@/client/components/chat/ChatMessage";
 import { useStickToBottom } from "@/client/components/chat/useStickToBottom";
 import { useLocale } from "@/client/lib/i18n";
+
+/** Where the conversation puts its dev-only tools, in the chat's head. */
+export const SAM_DEV_SLOT = "sam-dev-tools";
+
+const SUGGESTION_KEYS = [
+  "sam.suggestions.q1",
+  "sam.suggestions.q2",
+  "sam.suggestions.q3",
+  "sam.suggestions.q4",
+];
 
 export function SamConversation({
   projectId,
@@ -25,12 +42,6 @@ export function SamConversation({
   sessionId: string;
 }) {
   const { t } = useLocale();
-  const suggestions = [
-    t("sam.suggestions.q1"),
-    t("sam.suggestions.q2"),
-    t("sam.suggestions.q3"),
-    t("sam.suggestions.q4"),
-  ];
   // The conversation lives in the SamChatAgent Durable Object, keyed by the
   // session id. The WebSocket is authorized in the Worker (src/server.ts) before
   // it reaches the DO; billing gates come back as normal assistant messages.
@@ -154,6 +165,11 @@ export function SamConversation({
     }
   }, [isBusy, projectId]);
 
+  const [devSlot, setDevSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (import.meta.env.DEV) setDevSlot(document.getElementById(SAM_DEV_SLOT));
+  }, []);
+
   const lastMessage = messages[messages.length - 1];
   const showTyping =
     isBusy &&
@@ -162,31 +178,33 @@ export function SamConversation({
   const showSuggestions = messages.length === 0 && !isBusy;
 
   return (
-    <div className="relative flex min-w-0 flex-1 flex-col">
-      {import.meta.env.DEV ? (
-        // Dev-only escape hatch: wipes this session's persisted transcript on
-        // the server (Think's cf_agent_chat_clear), for testing fresh-session
-        // behavior without creating a new chat.
-        <Button
-          variant="ghost"
-          size="xs"
-          className="absolute top-2 right-3 z-10 text-muted-foreground"
-          onClick={() => clearHistory()}
-        >
-          {t("sam.clear_history_dev")}
-        </Button>
-      ) : null}
-      <div
-        ref={scrollRef}
-        onScroll={onScroll}
-        className="flex-1 overflow-y-auto px-5 py-6"
-      >
-        <div className="mx-auto max-w-2xl space-y-6">
+    <div className="o-sam-body">
+      <div ref={scrollRef} onScroll={onScroll} className="o-sam-scroll">
+        <div className="o-sam-col">
+          {devSlot
+            ? // Dev-only escape hatch, in the chat's head: wipes this session's
+              // persisted transcript on the server (Think's
+              // cf_agent_chat_clear), for testing fresh-session behavior
+              // without creating a new chat.
+              createPortal(
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm"
+                  onClick={() => clearHistory()}
+                >
+                  {t("sam.clear_history_dev")}
+                </button>,
+                devSlot,
+              )
+            : null}
+
           {messages.length === 0 ? (
-            <div className="space-y-2 text-sm text-foreground/80">
-              <p>{t("sam.intro_p1")}</p>
-              <p>{t("sam.intro_p2")}</p>
-            </div>
+            <Welcome
+              suggestions={
+                showSuggestions ? SUGGESTION_KEYS.map((key) => t(key)) : []
+              }
+              onPick={(question) => sendText(question, "suggestion")}
+            />
           ) : null}
 
           {messages.map((message, index) => (
@@ -212,68 +230,65 @@ export function SamConversation({
           ))}
 
           {showTyping ? (
-            <div className="flex items-center gap-2 pt-1 text-muted-foreground">
-              <span className="flex items-center gap-1.5">
-                <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-current" />
-              </span>
+            <div
+              className="o-sam-typing"
+              role="status"
+              aria-label={t("sam.sam_is_replying")}
+            >
+              <i />
+              <i />
+              <i />
             </div>
           ) : null}
 
           {isRecovering ? (
-            <p className="text-xs text-muted-foreground">
+            <p className="o-sam-note" role="status">
+              <Spinner size="xs" />
               {t("sam.saving_cut_off")}
             </p>
           ) : null}
 
           {status === "error" ? (
-            <ErrorState
-              variant="inline"
-              message={t("sam.stopped_error")}
-              onRetry={lastUserMessage ? retryLast : undefined}
-              isRetrying={isBusy}
-            />
-          ) : null}
-
-          {showSuggestions ? (
-            <div className="flex flex-wrap gap-2">
-              {suggestions.map((question) => (
-                <Button
-                  key={question}
-                  variant="outline"
-                  size="sm"
-                  className="rounded-full text-xs text-muted-foreground"
-                  onClick={() => sendText(question, "suggestion")}
+            <div className="o-error-strip o-sam-strip" role="alert">
+              <WarningIcon aria-hidden />
+              <span>{t("sam.stopped_error")}</span>
+              {lastUserMessage ? (
+                <button
+                  type="button"
+                  className="o-btn o-btn-secondary o-sm"
+                  disabled={isBusy}
+                  onClick={retryLast}
                 >
-                  {question}
-                </Button>
-              ))}
+                  {isBusy ? (
+                    <Spinner size="xs" />
+                  ) : (
+                    <ArrowClockwiseIcon aria-hidden />
+                  )}
+                  {t("ui.error_boundary.try_again")}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
       </div>
 
-      <div className="flex-shrink-0 border-t border-border px-5 py-3">
-        <div className="mx-auto w-full max-w-2xl">
+      <div className="o-sam-foot">
+        <div className="o-sam-col">
           {connectionError ? (
-            <div className="mb-2">
-              <ErrorState
-                variant="inline"
-                message={t("sam.lost_connection")}
-                action={
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => agent.reconnect()}
-                  >
-                    {t("sam.reconnect")}
-                  </Button>
-                }
-              />
+            <div className="o-error-strip o-sam-strip" role="alert">
+              <WarningIcon aria-hidden />
+              <span>{t("sam.lost_connection")}</span>
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={() => agent.reconnect()}
+              >
+                {t("sam.reconnect")}
+              </button>
             </div>
           ) : isReconnecting ? (
-            <p className="mb-2 text-xs text-muted-foreground">
+            <p className="o-sam-note" role="status">
+              <Spinner size="xs" />
               {t("sam.reconnecting")}
             </p>
           ) : null}
@@ -285,5 +300,53 @@ export function SamConversation({
         </div>
       </div>
     </div>
+  );
+}
+
+/** The empty conversation: who SAM is, and questions worth starting with. */
+function Welcome({
+  suggestions,
+  onPick,
+}: {
+  suggestions: string[];
+  onPick: (question: string) => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <section
+      className="o-panel o-thick o-cast o-sam-welcome"
+      aria-labelledby="sam-hello"
+    >
+      <div className="o-sam-hello">
+        <span className="o-sam-avatar" aria-hidden>
+          <SparkleIcon />
+        </span>
+        <div>
+          <h2 id="sam-hello">{t("sam.hey_im_sam")}</h2>
+          <p>{t("sam.intro_body")}</p>
+        </div>
+      </div>
+      {suggestions.length > 0 ? (
+        <>
+          <ul className="o-tiles o-sam-tries">
+            {suggestions.map((question) => (
+              <li key={question}>
+                <button
+                  type="button"
+                  className="o-tile o-sam-suggest"
+                  onClick={() => onPick(question)}
+                >
+                  <ChatCenteredIcon aria-hidden />
+                  <span className="o-tile-main">
+                    <b>{question}</b>
+                  </span>
+                  <CaretRightIcon className="o-chev" aria-hidden />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+    </section>
   );
 }

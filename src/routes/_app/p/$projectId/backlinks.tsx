@@ -6,9 +6,10 @@ import {
 } from "@/types/schemas/backlinks";
 import { defaultScopeForInput } from "@/shared/researchScope";
 import { pageHead } from "@/client/lib/pageHead";
+import { getTranslation } from "@/client/lib/i18n";
 
 export const Route = createFileRoute("/_app/p/$projectId/backlinks")({
-  head: () => pageHead("Backlinks"),
+  head: () => pageHead(getTranslation("nav.backlinks")),
   validateSearch: backlinksSearchSchema,
   component: BacklinksRoute,
 });

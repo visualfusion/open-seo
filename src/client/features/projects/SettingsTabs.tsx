@@ -1,33 +1,26 @@
-import { NavTab, NavTabs } from "@/client/components/NavTabs";
+import { Link } from "@tanstack/react-router";
+import { NavSeg, navLinkActive } from "@/client/features/settings/optic/layout";
 import { useLocale } from "@/client/lib/i18n";
 
 export function SettingsTabs({ projectId }: { projectId: string }) {
   const { t } = useLocale();
-
-  const tabs = [
-    {
-      to: "/p/$projectId/settings" as const,
-      label: t("project_settings.tabs.general"),
-      exact: true,
-    },
-    {
-      to: "/p/$projectId/settings/integrations" as const,
-      label: t("project_settings.tabs.integrations"),
-    },
-  ];
-
   return (
-    <NavTabs label={t("project_settings.sections")}>
-      {tabs.map((tab) => (
-        <NavTab
-          key={tab.to}
-          to={tab.to}
-          params={{ projectId }}
-          activeOptions={{ exact: tab.exact ?? false }}
-        >
-          {tab.label}
-        </NavTab>
-      ))}
-    </NavTabs>
+    <NavSeg label={t("project_settings.sections")}>
+      <Link
+        to="/p/$projectId/settings"
+        params={{ projectId }}
+        activeOptions={{ exact: true }}
+        activeProps={navLinkActive}
+      >
+        {t("project_settings.tabs.general")}
+      </Link>
+      <Link
+        to="/p/$projectId/settings/integrations"
+        params={{ projectId }}
+        activeProps={navLinkActive}
+      >
+        {t("project_settings.tabs.integrations")}
+      </Link>
+    </NavSeg>
   );
 }

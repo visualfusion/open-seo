@@ -2,6 +2,7 @@ export const umamiDe = {
   card_title: "Umami",
   organic_traffic: "Organischer Traffic",
   last_28_days: "Letzte 28 Tage",
+  vs_previous_28_days: "gegenüber den vorherigen 28 Tagen",
   manage: "Verwalten",
   status_connected: "Verbunden",
   status_not_connected: "Nicht verbunden",

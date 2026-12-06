@@ -1,6 +1,6 @@
-import { getTranslation } from "@/client/lib/i18n";
-import { ArrowDown, ArrowUp } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon } from "@phosphor-icons/react";
 import { HelpLabel } from "@/client/components/HelpLabel";
+import { useLocale } from "@/client/lib/i18n";
 
 type SortableColumn = {
   getIsSorted: () => false | "asc" | "desc";
@@ -23,6 +23,7 @@ export function SortableHeader({
   align?: "left" | "right";
   className?: string;
 }) {
+  const { t } = useLocale();
   const sorted = column.getIsSorted();
   const content = (
     <button
@@ -30,16 +31,14 @@ export function SortableHeader({
       className={`inline-flex items-center gap-1 font-medium transition-colors hover:text-foreground ${className ?? ""}`}
       onClick={column.getToggleSortingHandler()}
       title={title}
-      aria-label={getTranslation("ui.details.sort_by_value", undefined, {
-        v1: label,
-      })}
+      aria-label={t("ui.details.sort_by_value", { v1: label })}
       aria-pressed={!!sorted}
     >
       {helpText ? <HelpLabel label={label} helpText={helpText} /> : label}
       {sorted === "asc" ? (
-        <ArrowUp className="size-3 shrink-0" />
+        <ArrowUpIcon className="size-3 shrink-0" />
       ) : sorted === "desc" ? (
-        <ArrowDown className="size-3 shrink-0" />
+        <ArrowDownIcon className="size-3 shrink-0" />
       ) : null}
     </button>
   );

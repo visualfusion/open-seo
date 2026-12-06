@@ -1,8 +1,19 @@
-import { getTranslation, useLocale } from "@/client/lib/i18n";
+import { useId } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { revalidateLogic } from "@tanstack/react-form";
 import { z } from "zod";
+import { useFieldContext } from "@/client/components/form/formContext";
 import { useAppForm } from "@/client/components/form/useAppForm";
+import { Btn } from "@/client/components/optic";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldLabel,
+} from "@/client/components/ui/field";
+import { Textarea } from "@/client/components/ui/textarea";
+import { getFieldError } from "@/client/lib/forms";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { saveUmamiInstance } from "@/serverFunctions/umami";
 import {
   MAX_UMAMI_CUSTOM_HEADERS,
@@ -66,6 +77,45 @@ const loginSchema = z
     (value) => value.authType === "api_key" || value.username.length > 0,
     { path: ["username"], message: "Enter the Umami username." },
   );
+
+function HeadersTextareaField({
+  label,
+  description,
+  placeholder,
+}: {
+  label: string;
+  description: string;
+  placeholder: string;
+}) {
+  const field = useFieldContext<string>();
+  const id = useId();
+  const error = getFieldError(field.state.meta.errors);
+  const descriptionId = `${id}-description`;
+  const errorId = error ? `${id}-error` : undefined;
+  const describedBy = [descriptionId, errorId].filter(Boolean).join(" ");
+
+  return (
+    <Field data-invalid={error ? true : undefined}>
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Textarea
+        id={id}
+        name={field.name}
+        value={field.state.value}
+        onBlur={field.handleBlur}
+        onChange={(event) => field.handleChange(event.target.value)}
+        placeholder={placeholder}
+        className="font-mono"
+        autoComplete="off"
+        data-ph-mask
+        rows={3}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={describedBy}
+      />
+      <FieldDescription id={descriptionId}>{description}</FieldDescription>
+      {error ? <FieldError id={errorId}>{error}</FieldError> : null}
+    </Field>
+  );
+}
 
 /**
  * Adds an Umami login for the organization. The server signs in and lists
@@ -191,19 +241,26 @@ export function UmamiLoginForm({
           )}
         </form.Subscribe>
         <form.AppField name="headers">
-          {(field) => (
-            <field.TextareaField
+          {() => (
+            <HeadersTextareaField
               label={t("umami.headers_label")}
               description={t("umami.headers_help")}
               placeholder={t("umami.headers_placeholder")}
-              className="font-mono"
-              autoComplete="off"
-              data-ph-mask
-              rows={3}
             />
           )}
         </form.AppField>
-        <form.SubmitButton>{t("umami.submit")}</form.SubmitButton>
+        <form.Subscribe selector={(state) => state.isSubmitting}>
+          {(isSubmitting) => (
+            <Btn
+              type="submit"
+              variant="primary"
+              size="sm"
+              pending={isSubmitting}
+            >
+              {isSubmitting ? t("umami.signing_in") : t("umami.submit")}
+            </Btn>
+          )}
+        </form.Subscribe>
       </form.Form>
     </form.AppForm>
   );

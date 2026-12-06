@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { z } from "zod";
+import { getTranslation } from "@/client/lib/i18n";
 import { embedDataPath } from "@/shared/embeds";
 import {
   widgetSnapshotSchema,
@@ -25,7 +26,7 @@ async function fetchSnapshot(
   if (!response.ok)
     throw new Error(
       errorSchema.safeParse(body).data?.error ??
-        "Couldn't load this widget. Refresh to try again.",
+        getTranslation("widgets.details.could_not_load_widget"),
     );
   return widgetSnapshotSchema.parse(body);
 }
@@ -48,7 +49,9 @@ export function useEmbedHost(
       const next = await fetchSnapshot(token, context);
       // Keep the current Search Console table when a later call fails.
       if (shown?.data.ok === true && next.data.ok === false)
-        throw new Error(next.text || "Could not refresh Search Console data.");
+        throw new Error(
+          next.text || getTranslation("widgets.details.could_not_refresh_gsc"),
+        );
       return next;
     },
     onSuccess: setSnapshot,

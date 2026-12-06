@@ -16,19 +16,17 @@ import type { KeywordResearchDisplayRow } from "@/client/features/keywords/group
 import { formatLocationLabel } from "@/shared/keyword-locations";
 
 /** Local exports name the area the volume, CPC, and competition cover. */
-function keywordResearchHeaders(locationName?: string) {
+export function getKeywordResearchHeaders(locationName?: string) {
   const scope = locationName ? ` (${formatLocationLabel(locationName)})` : "";
   return [
-    "Keyword",
-    `Volume${scope}`,
-    `CPC${scope}`,
-    `Competition${scope}`,
-    "Score",
-    "Intent",
+    getTranslation("keywords.results.table.columns.keyword"),
+    `${getTranslation("keywords.results.table.columns.volume")}${scope}`,
+    `${getTranslation("keywords.results.table.columns.cpc")}${scope}`,
+    `${getTranslation("keywords.overview.competition")}${scope}`,
+    getTranslation("keywords.results.table.columns.score"),
+    getTranslation("keywords.results.table.columns.intent"),
   ];
 }
-
-export const KEYWORD_RESEARCH_HEADERS = keywordResearchHeaders();
 
 function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
   return [
@@ -40,6 +38,8 @@ function keywordResearchExportRow(row: KeywordResearchRow): CsvValue[] {
     row.intent,
   ];
 }
+
+type KeywordExportFormat = "csv" | "excel" | "sheets";
 
 type SaveExportActionParams = {
   selectedRows: Set<string>;
@@ -162,7 +162,7 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
   };
 
   const exportKeywords = (
-    format: "csv" | "sheets",
+    format: KeywordExportFormat,
     exportedRows: KeywordResearchRow[],
     scope?: "selection",
   ) => {
@@ -170,8 +170,9 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     void exportRows({
       format,
       feature: "keyword_research",
-      headers: keywordResearchHeaders(input.locationName),
-      rows: format === "csv" ? formatCentsForCsv(tableRows) : tableRows,
+      headers: getKeywordResearchHeaders(input.locationName),
+      // CSV and the Excel copy of it show cents; Sheets keeps raw numbers.
+      rows: format === "sheets" ? tableRows : formatCentsForCsv(tableRows),
       filename: "keyword-research",
       scope,
     });
@@ -181,9 +182,9 @@ export function useSaveAndExportActions(params: SaveExportActionParams) {
     handleSaveKeywords,
     confirmSave,
     selectedKeywordRows,
-    exportAll: (format: "csv" | "sheets") =>
+    exportAll: (format: KeywordExportFormat) =>
       exportKeywords(format, filteredRows),
-    exportSelection: (format: "csv" | "sheets") =>
+    exportSelection: (format: KeywordExportFormat) =>
       exportKeywords(format, selectedKeywordRows, "selection"),
   };
 }

@@ -1,4 +1,5 @@
 import type { CsvValue } from "@/client/lib/csv";
+import { getTranslation } from "@/client/lib/i18n";
 import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
 
@@ -15,12 +16,12 @@ export function buildBrandLookupExport(
   if (tab === "pages") {
     return {
       headers: [
-        "URL",
-        "Domain",
-        "Platform",
-        "Source mentions",
-        "Source AI search volume",
-        "Fetched-sample prompt examples",
+        getTranslation("brand_lookup.details.export_col_url"),
+        getTranslation("brand_lookup.details.export_col_domain"),
+        getTranslation("brand_lookup.details.export_col_platform"),
+        getTranslation("brand_lookup.details.export_col_source_mentions"),
+        getTranslation("brand_lookup.details.export_col_source_vol"),
+        getTranslation("brand_lookup.details.export_col_prompt_examples"),
       ],
       rows: sortedPages.map((row) => [
         row.url,
@@ -34,11 +35,11 @@ export function buildBrandLookupExport(
   }
   return {
     headers: [
-      "Query",
-      "Platform",
-      "AI search volume",
-      "First seen",
-      "Last seen",
+      getTranslation("brand_lookup.details.export_col_query"),
+      getTranslation("brand_lookup.details.export_col_platform"),
+      getTranslation("brand_lookup.details.export_col_ai_vol"),
+      getTranslation("brand_lookup.details.export_col_first_seen"),
+      getTranslation("brand_lookup.details.export_col_last_seen"),
     ],
     rows: sortedQueries.map((row) => [
       row.question,

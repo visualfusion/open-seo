@@ -1,8 +1,10 @@
 import { useEffect, useRef } from "react";
-import { Star } from "lucide-react";
-import { RadioGroup, RadioGroupItem } from "@/client/components/ui/radio-group";
-import type { lookupLocalBusiness } from "@/serverFunctions/local-seo";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
+import { StarIcon } from "@phosphor-icons/react";
+import { fmtInt } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
+import type { lookupLocalBusiness } from "@/serverFunctions/local-seo";
 
 export type Listing = Awaited<ReturnType<typeof lookupLocalBusiness>>[number];
 
@@ -17,7 +19,7 @@ export function LocalListingChoices({
   selected: number;
   onSelectedChange: (index: number) => void;
 }) {
-  const { locale, t } = useLocale();
+  const { t } = useLocale();
   const list = useRef<HTMLDivElement>(null);
   // A pin picked on the map brings its listing into view.
   useEffect(() => {
@@ -26,53 +28,44 @@ export function LocalListingChoices({
       ?.scrollIntoView({ block: "nearest" });
   }, [selected]);
   return (
-    <div className="space-y-2">
-      <p className="text-sm text-muted-foreground">
-        {t("local_seo.listings_choices.match_count", {
-          count: listings.length,
-        })}
-      </p>
-      <RadioGroup
-        ref={list}
-        aria-label={t("local_seo.listings_choices.aria_label")}
-        value={selected}
-        onValueChange={(value) => onSelectedChange(Number(value))}
-        className="max-h-80 overflow-y-auto"
-      >
-        {listings.map((listing, index) => (
-          <label
-            key={listing.business.cid ?? listing.business.placeId ?? index}
-            data-index={index}
-            className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 transition-colors hover:bg-muted/50 has-data-checked:border-primary has-data-checked:bg-primary/5"
-          >
-            <RadioGroupItem value={index} className="mt-0.5" />
-            <div className="min-w-0 space-y-0.5">
-              <p className="text-sm font-medium">
-                <span className="text-muted-foreground">{index + 1}.</span>{" "}
-                {listing.business.title}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {listing.business.address ??
-                  t("local_seo.listings_choices.no_public_address")}
-              </p>
-              <p className="flex items-center gap-1 text-xs text-muted-foreground">
-                {listing.rating != null && (
-                  <>
-                    <Star className="size-3 fill-current" />
-                    {listing.rating} ·{" "}
-                    {(listing.reviews ?? 0).toLocaleString(
-                      locale === "de" ? "de-DE" : "en-US",
-                    )}{" "}
-                    {t("local_seo.listings_choices.reviews")}
-                    {listing.category && " · "}
-                  </>
-                )}
-                {listing.category}
-              </p>
-            </div>
-          </label>
-        ))}
-      </RadioGroup>
-    </div>
+    <RadioGroup
+      ref={list}
+      aria-label={t("local_seo.listings_choices.aria_label")}
+      value={selected}
+      onValueChange={(value) => onSelectedChange(Number(value))}
+      className="o-ls-listings"
+    >
+      {listings.map((listing, index) => (
+        <Radio.Root
+          key={listing.business.cid ?? listing.business.placeId ?? index}
+          value={index}
+          data-index={index}
+          className="o-ls-listing"
+        >
+          <span className="o-ls-listing-n" aria-hidden>
+            {index + 1}
+          </span>
+          <span className="o-ls-listing-main">
+            <b>{listing.business.title}</b>
+            <small>
+              {listing.business.address ??
+                t("local_seo.listings_choices.no_public_address")}
+            </small>
+            {listing.rating != null || listing.category ? (
+              <small className="o-ls-listing-meta">
+                {listing.rating != null ? (
+                  <span className="o-ls-rating-inline">
+                    <StarIcon aria-hidden />
+                    {listing.rating.toFixed(1)}
+                    <span>({fmtInt(listing.reviews ?? 0)})</span>
+                  </span>
+                ) : null}
+                {listing.category ? <span>{listing.category}</span> : null}
+              </small>
+            ) : null}
+          </span>
+        </Radio.Root>
+      ))}
+    </RadioGroup>
   );
 }

@@ -5,35 +5,35 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { useState } from "react";
+import { UserPlusIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { SectionHeader } from "@/client/components/PageHeader";
-import { PermissionHint } from "@/client/components/PermissionHint";
-import { QueryError } from "@/client/components/QueryState";
-import { SkeletonCard } from "@/client/components/SkeletonPresets";
-import { Button } from "@/client/components/ui/button";
+import { Btn, ConfirmAction, DataGrid } from "@/client/components/optic";
 import {
-  Table,
-  TableBody,
-  TableCard,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
+  GhostRows,
+  LoadError,
+  Note,
+  Section,
+} from "@/client/features/settings/optic/layout";
+import { EditAccessModal } from "@/client/features/team/EditAccessModal";
 import {
   InviteTeammateModal,
   announceInvitation,
   inviteErrorMessage,
 } from "@/client/features/team/InviteTeammateModal";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
+import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import {
-  InvitationRow,
-  MemberRow,
+  InvitationMenu,
+  MemberMenu,
+  teamColumns,
+  type Invitation,
   type Member,
+  type TeamRow,
 } from "@/client/features/team/TeamTableRows";
 import { TransferOwnershipModal } from "@/client/features/team/TransferOwnershipModal";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { authClient, useSession } from "@/lib/auth-client";
 import { useLocale } from "@/client/lib/i18n";
+import { authClient, useSession } from "@/lib/auth-client";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { getTeam, sendTeamInvitation } from "@/serverFunctions/organization";
 
@@ -52,11 +52,14 @@ function usePendingVariables(mutationKey: string[]) {
 
 // The Organization tab of account settings: who has access to the active org.
 export function TeamSettings() {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { data: session } = useSession();
   const queryClient = useQueryClient();
   const [isInviteOpen, setIsInviteOpen] = useState(false);
   const [transferTarget, setTransferTarget] = useState<Member | null>(null);
+  const [accessTarget, setAccessTarget] = useState<Member | null>(null);
+  const [removeTarget, setRemoveTarget] = useState<Member | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<Invitation | null>(null);
 
   const orgContextQuery = useQuery(organizationContextQueryOptions());
 
@@ -71,11 +74,24 @@ export function TeamSettings() {
       queryKey: ["organization-team", orgContextQuery.data?.organizationId],
     });
 
+  const projectsQuery = useQuery(projectsQueryOptions());
+  const projectNames = new Map(
+    (projectsQuery.data ?? []).map((project) => [project.id, project.name]),
+  );
+
   // Same server call as inviting: for an already-pending address it re-mails
-  // the same link with a refreshed expiry.
+  // the same link with a refreshed expiry and the same access.
   const resendMutation = useMutation({
     mutationKey: RESEND_KEY,
-    mutationFn: (email: string) => sendTeamInvitation({ data: { email } }),
+    mutationFn: (invitationId: string) => {
+      const invitation = pendingInvitations.find(
+        (pending) => pending.id === invitationId,
+      );
+      if (!invitation) throw new Error(t("team.invite_not_pending"));
+      return sendTeamInvitation({
+        data: { email: invitation.email, projectIds: invitation.projectIds },
+      });
+    },
     onSuccess: (result) => {
       captureClientEvent("team:invitation_resend");
       announceInvitation(result, t("team.table.invitation_resent"));
@@ -93,7 +109,7 @@ export function TeamSettings() {
         memberIdOrEmail: memberId,
       });
       if (result.error) {
-        throw new Error(result.error.message || "Failed to remove the member");
+        throw new Error(result.error.message || t("team.remove_member_err"));
       }
     },
     onSuccess: () => {
@@ -111,7 +127,7 @@ export function TeamSettings() {
       });
       if (result.error) {
         throw new Error(
-          result.error.message || "Failed to cancel the invitation",
+          result.error.message || t("team.cancel_invitation_err"),
         );
       }
     },
@@ -136,82 +152,123 @@ export function TeamSettings() {
   const pendingInvitations = teamQuery.data?.pendingInvitations ?? [];
 
   // The team query waits on the org context, so a failed context would
-  // otherwise leave the team spinner up for good. A failed refetch keeps the
-  // loaded table, with the error above it.
+  // otherwise leave the team ghosts up for good. A failed refetch keeps the
+  // loaded list, with the error above it.
   const failedQuery = [orgContextQuery, teamQuery].find(
     (query) => query.isError,
   );
   const loadError = failedQuery ? (
-    <QueryError
+    <LoadError
       error={failedQuery.error}
       fallback={t("team.error_loading")}
       onRetry={() => void failedQuery.refetch()}
-      isRetrying={failedQuery.isFetching}
+      retrying={failedQuery.isFetching}
     />
   ) : null;
-  if (failedQuery && failedQuery.data === undefined) return loadError;
+
+  const rows: TeamRow[] = [
+    ...members.map((member) => ({
+      kind: "member" as const,
+      id: member.id,
+      member,
+      isSelf: member.userId === session?.user?.id,
+    })),
+    ...pendingInvitations.map((invitation) => ({
+      kind: "invitation" as const,
+      id: invitation.id,
+      invitation,
+    })),
+  ];
 
   return (
-    <section className="space-y-3">
-      <SectionHeader
-        title={t("team.title")}
-        action={
-          canManageTeam ? (
-            <Button size="sm" onClick={() => setIsInviteOpen(true)}>
-              {t("team.invite_button")}
-            </Button>
-          ) : null
-        }
-      />
-      <p className="text-sm text-muted-foreground">{t("team.description")}</p>
+    <Section
+      title={t("team.title")}
+      count={teamQuery.data ? rows.length : undefined}
+      flush
+      className="o-ws-team"
+      actions={
+        canManageTeam ? (
+          <Btn
+            variant="primary"
+            size="sm"
+            icon={<UserPlusIcon aria-hidden />}
+            onClick={() => setIsInviteOpen(true)}
+          >
+            {t("team.invite_button")}
+          </Btn>
+        ) : null
+      }
+    >
       {orgContextQuery.isSuccess && !canManageTeam ? (
-        <PermissionHint action={t("team.permission_hint")} />
+        <Note>{t("team.ask_admin_note")}</Note>
       ) : null}
       {loadError}
 
-      {teamQuery.isPending ? (
-        <SkeletonCard />
+      {failedQuery &&
+      failedQuery.data === undefined ? null : teamQuery.isPending ? (
+        <GhostRows rows={3} label={t("team.loading_team")} />
       ) : (
-        <TableCard>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("team.table.member")}</TableHead>
-                <TableHead>{t("team.table.role")}</TableHead>
-                <TableHead>{t("team.table.status")}</TableHead>
-                <TableHead className="w-10" />
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {members.map((member) => (
-                <MemberRow
-                  key={member.id}
-                  member={member}
-                  isSelf={member.userId === session?.user?.id}
-                  canManageTeam={canManageTeam}
-                  isOwner={isOwner}
-                  isRemoving={pendingRemovals.includes(member.id)}
-                  onRemove={() => removeMemberMutation.mutate(member.id)}
-                  onTransferOwnership={() => setTransferTarget(member)}
-                />
-              ))}
-              {pendingInvitations.map((invitation) => (
-                <InvitationRow
-                  key={invitation.id}
-                  invitation={invitation}
-                  canManageTeam={canManageTeam}
-                  isResending={pendingResends.includes(invitation.email)}
-                  isCanceling={pendingCancels.includes(invitation.id)}
-                  onResend={() => resendMutation.mutate(invitation.email)}
-                  onCancel={() =>
-                    cancelInvitationMutation.mutate(invitation.id)
-                  }
-                />
-              ))}
-            </TableBody>
-          </Table>
-        </TableCard>
+        <DataGrid
+          label={t("team.title")}
+          columns={teamColumns(projectNames, t, locale)}
+          rows={rows}
+          getRowId={(row) => row.id}
+          actionsWidth="48px"
+          actionsVisible
+          rowActions={(row) =>
+            row.kind === "member" ? (
+              <MemberMenu
+                member={row.member}
+                isSelf={row.isSelf}
+                canManageTeam={canManageTeam}
+                isOwner={isOwner}
+                isRemoving={pendingRemovals.includes(row.member.id)}
+                onRemove={() => setRemoveTarget(row.member)}
+                onEditAccess={() => setAccessTarget(row.member)}
+                onTransferOwnership={() => setTransferTarget(row.member)}
+              />
+            ) : canManageTeam ? (
+              <InvitationMenu
+                invitation={row.invitation}
+                isResending={pendingResends.includes(row.invitation.id)}
+                isCanceling={pendingCancels.includes(row.invitation.id)}
+                onResend={() => resendMutation.mutate(row.invitation.id)}
+                onCancel={() => setCancelTarget(row.invitation)}
+              />
+            ) : null
+          }
+        />
       )}
+
+      {removeTarget ? (
+        <ConfirmAction
+          title={t("team.table.remove_confirm_title", {
+            email: removeTarget.user.email,
+          })}
+          confirmLabel={t("team.table.remove_member")}
+          onClose={() => setRemoveTarget(null)}
+          onConfirm={() => {
+            setRemoveTarget(null);
+            removeMemberMutation.mutate(removeTarget.id);
+          }}
+        >
+          {t("team.table.remove_confirm_desc")}
+        </ConfirmAction>
+      ) : null}
+
+      {cancelTarget ? (
+        <ConfirmAction
+          title={t("team.cancel_confirm_title", { email: cancelTarget.email })}
+          confirmLabel={t("team.table.cancel_invitation")}
+          onClose={() => setCancelTarget(null)}
+          onConfirm={() => {
+            setCancelTarget(null);
+            cancelInvitationMutation.mutate(cancelTarget.id);
+          }}
+        >
+          {t("team.cancel_confirm_desc")}
+        </ConfirmAction>
+      ) : null}
 
       {transferTarget ? (
         <TransferOwnershipModal
@@ -228,12 +285,20 @@ export function TeamSettings() {
         />
       ) : null}
 
+      {accessTarget ? (
+        <EditAccessModal
+          member={accessTarget}
+          onClose={() => setAccessTarget(null)}
+          onSaved={() => void refreshTeam()}
+        />
+      ) : null}
+
       {isInviteOpen ? (
         <InviteTeammateModal
           onClose={() => setIsInviteOpen(false)}
           onInvited={() => void refreshTeam()}
         />
       ) : null}
-    </section>
+    </Section>
   );
 }

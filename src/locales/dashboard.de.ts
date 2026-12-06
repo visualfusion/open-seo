@@ -81,6 +81,10 @@ export const dashboardDe = {
       "Prüfe auf defekte Links, fehlende Tags und Indexierungsprobleme.",
     mcp_title: "KI-Agenten verbinden",
     mcp_desc: "Nutze OpenSEO direkt in Claude oder deinem bevorzugten Agenten.",
+    skills_title: "OpenSEO-Skills ausprobieren",
+    skills_desc: "Gib deinem Agenten wiederverwendbare SEO-Workflows.",
+    dismiss: "Ausblenden",
+    skip_short: "Überspringen",
     team_desc: "Teile Projekte und Analysen mit deinem Team.",
     project_title: "Mehrere Websites verwalten?",
     project_desc:

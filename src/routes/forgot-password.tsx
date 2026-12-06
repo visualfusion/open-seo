@@ -1,12 +1,12 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getFormError } from "@/client/lib/forms";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { authClient } from "@/lib/auth-client";
@@ -23,7 +23,7 @@ const forgotPasswordSchema = z.object({
 });
 
 export const Route = createFileRoute("/forgot-password")({
-  head: () => pageHead("Forgot password"),
+  head: () => pageHead(getTranslation("auth.forgot_password.title")),
   validateSearch: authRedirectSearchSchema,
   component: ForgotPasswordPage,
 });
@@ -104,11 +104,11 @@ function ForgotPasswordPage() {
                       : t("auth.forgot_password.helper_unavailable")
               }
               footer={
-                <p className="text-sm">
+                <p>
                   <Link
                     to="/sign-in"
                     search={getSignInSearch(redirectTo)}
-                    className="text-muted-foreground hover:text-foreground transition-colors"
+                    className="o-auth-link o-auth-link-quiet"
                   >
                     {t("auth.common.back_to_sign_in")}
                   </Link>
@@ -116,13 +116,11 @@ function ForgotPasswordPage() {
               }
             >
               {isSuccess ? (
-                <Alert variant="success">
-                  <AlertDescription>
-                    {t("auth.forgot_password.sent_desc", {
-                      email: submittedEmail,
-                    })}
-                  </AlertDescription>
-                </Alert>
+                <Note tone="ok">
+                  {t("auth.details.forgot_password_sent_desc_spam", {
+                    email: submittedEmail,
+                  })}
+                </Note>
               ) : (
                 <form.AppForm>
                   <form.Form className="space-y-4">
@@ -140,13 +138,11 @@ function ForgotPasswordPage() {
                     </form.AppField>
 
                     {errorMessage ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>{errorMessage}</AlertDescription>
-                      </Alert>
+                      <Note tone="bad">{errorMessage}</Note>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
+                      size="lg"
                       className="w-full"
                       pending={isSubmitting}
                       disabled={!isHostedMode}
@@ -154,7 +150,7 @@ function ForgotPasswordPage() {
                       {isSubmitting
                         ? t("auth.forgot_password.submitting")
                         : t("auth.forgot_password.submit")}
-                    </Button>
+                    </Btn>
                   </form.Form>
                 </form.AppForm>
               )}

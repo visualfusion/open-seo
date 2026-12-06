@@ -1,203 +1,241 @@
-import {
-  createColumnHelper,
-  type ColumnDef,
-  type OnChangeFn,
-  type RowSelectionState,
-  type SortingState,
-} from "@tanstack/react-table";
-import { useMemo, type ReactNode } from "react";
-import {
-  DataTable,
-  makeSelectionColumn,
-  useDataTable,
-  useSelectionAnchor,
-} from "@/client/components/table/DataTable";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import { ScoreBadge } from "@/client/components/table/ScoreBadge";
-import { IntentBadge } from "@/client/features/keywords/components";
-import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
+import { Link } from "@tanstack/react-router";
+import { CopyIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/client/lib/i18n";
-import { TagChip } from "./TagChip";
 import {
-  formatSavedKeywordDate,
-  formatSavedKeywordNumber,
-} from "./savedKeywordsUtils";
+  copyLines,
+  DataGrid,
+  Difficulty,
+  fmtDecimal,
+  fmtInt,
+  fmtMoney,
+  IntentLabel,
+  type GridColumn,
+  type GridSort,
+} from "@/client/components/optic";
+import type { SavedKeywordRow } from "@/types/keywords";
+import { TagChip } from "./TagChip";
+import { formatFetchedDate, toKeywordIntent } from "./savedKeywordsUtils";
 
-const columnHelper = createColumnHelper<SavedKeywordRow>();
+/** Tags a row shows before folding the rest into "+N". */
+const ROW_TAG_LIMIT = 2;
 
-const RIGHT_ALIGNED = {
-  headerClassName: "text-right",
-  cellClassName: "text-right tabular-nums",
-} as const;
+const nil = <span className="o-nil">–</span>;
 
 export function SavedKeywordsTable({
+  projectId,
   rows,
-  rowSelection,
-  sorting,
-  isLoading,
-  hasActiveFilters,
-  onClearFilters,
-  onRowSelectionChange,
-  onSortingChange,
-  toolbar,
-  footer,
+  sort,
+  onSort,
+  selected,
+  onSelect,
+  selectedTagIds,
+  onToggleTag,
+  showTags,
+  compact,
 }: {
+  projectId: string;
   rows: SavedKeywordRow[];
-  rowSelection: RowSelectionState;
-  sorting: SortingState;
-  isLoading: boolean;
-  hasActiveFilters: boolean;
-  onClearFilters: () => void;
-  onRowSelectionChange: OnChangeFn<RowSelectionState>;
-  onSortingChange: OnChangeFn<SortingState>;
-  toolbar: ReactNode;
-  footer: ReactNode;
+  sort: GridSort | undefined;
+  onSort: (field: string) => void;
+  selected: Set<string>;
+  onSelect: (next: Set<string>) => void;
+  selectedTagIds: string[];
+  onToggleTag: (tagId: string) => void;
+  /** The project has tags, so the Tags column earns its place. */
+  showTags: boolean;
+  /** Narrow screens: no hover actions. */
+  compact: boolean;
 }) {
-  const { t } = useLocale();
-  const selectAnchorRef = useSelectionAnchor();
-  const columns = useMemo<ColumnDef<SavedKeywordRow>[]>(
-    () => [
-      makeSelectionColumn<SavedKeywordRow>(selectAnchorRef),
-      columnHelper.accessor("keyword", {
-        header: ({ column }) => (
-          <SortableHeader column={column} label={t("ranks.keyword")} />
-        ),
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
-        ),
-      }),
-      columnHelper.accessor("searchVolume", {
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label={t("ranks.search_volume")}
-            align="right"
-          />
-        ),
-        cell: ({ getValue }) => formatSavedKeywordNumber(getValue()),
-        meta: RIGHT_ALIGNED,
-      }),
-      columnHelper.accessor("cpc", {
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label={t("ranks.cpc")}
-            align="right"
-          />
-        ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
-        },
-        meta: RIGHT_ALIGNED,
-      }),
-      columnHelper.accessor("competition", {
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label={t("saved_keywords.details.competition")}
-            helpText={t("keywords.results.table.columns.competition_help")}
-            align="right"
-          />
-        ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : value.toFixed(2);
-        },
-        meta: RIGHT_ALIGNED,
-      }),
-      columnHelper.accessor("keywordDifficulty", {
-        header: ({ column }) => (
-          <SortableHeader
-            column={column}
-            label={t("ranks.kd")}
-            helpText={t("ranks.tooltips.kd")}
-            align="right"
-          />
-        ),
-        cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
-        meta: { headerClassName: "text-right", cellClassName: "text-right" },
-      }),
-      columnHelper.accessor("intent", {
-        header: () => "Intent",
-        cell: ({ getValue }) => (
-          <IntentBadge intent={normalizeIntent(getValue())} />
-        ),
-        enableSorting: false,
-      }),
-      columnHelper.display({
-        id: "tags",
-        header: () => "Tags",
-        cell: ({ row }) => <TagList tags={row.original.tags} />,
-        enableSorting: false,
-        meta: { cellClassName: "min-w-40 max-w-64" },
-      }),
-      columnHelper.accessor("fetchedAt", {
-        header: ({ column }) => (
-          <SortableHeader column={column} label={t("ranks.last_checked")} />
-        ),
-        cell: ({ getValue }) => (
-          <span className="text-xs text-muted-foreground">
-            {formatSavedKeywordDate(getValue())}
+  const { locale, t } = useLocale();
+  const columns: GridColumn<SavedKeywordRow>[] = [
+    {
+      id: "keyword",
+      header: t("keywords.results.table.columns.keyword"),
+      width: "minmax(120px, 340px)",
+      sortable: true,
+      cell: (row) => (
+        <span className="o-kw" title={row.keyword}>
+          <span>{row.keyword}</span>
+        </span>
+      ),
+    },
+    {
+      id: "searchVolume",
+      header: t("keywords.results.table.columns.volume"),
+      width: compact ? "72px" : "88px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.avg_monthly_searches"),
+      cell: (row) =>
+        row.searchVolume == null ? nil : fmtInt(row.searchVolume),
+    },
+    {
+      id: "keywordDifficulty",
+      header: compact
+        ? t("saved_keywords.optic.kd_short")
+        : t("keywords.results.filters.difficulty"),
+      width: compact ? "64px" : "108px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.kd_help"),
+      cell: (row) => <Difficulty value={row.keywordDifficulty} />,
+    },
+    {
+      id: "cpc",
+      header: t("keywords.results.table.columns.cpc"),
+      width: "76px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.cpc_help"),
+      hideBelow: 820,
+      cell: (row) => (row.cpc == null ? nil : fmtMoney(row.cpc)),
+    },
+    {
+      id: "competition",
+      header: t("keywords.overview.competition"),
+      width: "108px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.competition_help"),
+      hideBelow: 1240,
+      cell: (row) =>
+        row.competition == null ? nil : fmtDecimal(row.competition),
+    },
+    {
+      id: "intent",
+      header: t("keywords.results.table.columns.intent"),
+      width: "124px",
+      hideBelow: 960,
+      cell: (row) => {
+        const intent = toKeywordIntent(row.intent);
+        return intent === "unknown" ? nil : <IntentLabel intent={intent} />;
+      },
+    },
+    {
+      id: "fetchedAt",
+      header: t("saved_keywords.optic.updated_col"),
+      width: "84px",
+      align: "end",
+      sortable: true,
+      help: t("saved_keywords.optic.updated_help"),
+      hideBelow: 1080,
+      cell: (row) =>
+        row.fetchedAt == null ? (
+          <span
+            className="o-nil"
+            title={t("saved_keywords.optic.not_fetched_yet")}
+          >
+            –
+          </span>
+        ) : (
+          <span
+            className="o-sk-date"
+            title={new Date(row.fetchedAt).toLocaleString()}
+          >
+            {formatFetchedDate(row.fetchedAt, new Date(), locale)}
           </span>
         ),
-      }),
-    ],
-    [selectAnchorRef, t],
-  );
-  const table = useDataTable({
-    data: rows,
-    columns,
-    state: { rowSelection, sorting },
-    onRowSelectionChange,
-    onSortingChange,
-    getRowId: (row) => row.id,
-    enableRowSelection: true,
-    manualSorting: true,
-    // The server sorts by one column, so there is always exactly one sort:
-    // a click flips its direction and shift+click does not add a second.
-    enableSortingRemoval: false,
-    enableMultiSort: false,
-  });
+    },
+    {
+      id: "tags",
+      header: t("saved_keywords.optic.tags_col"),
+      width: "minmax(150px, 1fr)",
+      hideBelow: 600,
+      cell: (row) => (
+        <RowTags
+          tags={row.tags}
+          selectedTagIds={selectedTagIds}
+          onToggleTag={onToggleTag}
+        />
+      ),
+    },
+  ];
 
   return (
-    <DataTable
-      table={table}
-      isLoading={isLoading}
-      isFiltered={hasActiveFilters}
-      onClearFilters={onClearFilters}
-      empty={{
-        title: t("saved_keywords.no_keywords"),
-        description: t("saved_keywords.no_keywords_desc"),
-      }}
-      toolbar={toolbar}
-      footer={footer}
+    <DataGrid
+      label={t("saved_keywords.title")}
+      columns={showTags ? columns : columns.filter((c) => c.id !== "tags")}
+      rows={rows}
+      getRowId={(row) => row.id}
+      sort={sort}
+      onSort={onSort}
+      selection={{ selected, onChange: onSelect }}
+      actionsWidth="72px"
+      rowActions={
+        compact
+          ? undefined
+          : (row) => (
+              <>
+                <Link
+                  to="/p/$projectId/keywords"
+                  params={{ projectId }}
+                  search={{ q: row.keyword, loc: row.locationCode }}
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={t("keywords.optic.research_aria", {
+                    keyword: row.keyword,
+                  })}
+                  title={t("keywords.optic.research_keyword")}
+                  tabIndex={-1}
+                >
+                  <MagnifyingGlassIcon aria-hidden />
+                </Link>
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={t("keywords.optic.copy_aria", {
+                    keyword: row.keyword,
+                  })}
+                  title={t("keywords.optic.copy_keyword")}
+                  tabIndex={-1}
+                  onClick={() => void copyLines([row.keyword])}
+                >
+                  <CopyIcon aria-hidden />
+                </button>
+              </>
+            )
+      }
     />
   );
 }
 
-function normalizeIntent(value: string | null): KeywordIntent {
-  switch (value) {
-    case "informational":
-    case "commercial":
-    case "transactional":
-    case "navigational":
-    case "unknown":
-      return value;
-    default:
-      return "unknown";
-  }
-}
-
-function TagList({ tags }: { tags: SavedKeywordRow["tags"] }) {
-  if (tags.length === 0) {
-    return <span className="text-muted-foreground">-</span>;
-  }
+function RowTags({
+  tags,
+  selectedTagIds,
+  onToggleTag,
+}: {
+  tags: SavedKeywordRow["tags"];
+  selectedTagIds: string[];
+  onToggleTag: (tagId: string) => void;
+}) {
+  if (tags.length === 0) return null;
+  const shown = tags.slice(0, ROW_TAG_LIMIT);
+  const title = (from: number) =>
+    tags
+      .slice(from)
+      .map((tag) => tag.name)
+      .join(", ");
+  // Two counts: a narrow cell shows one tag, so its "+N" counts one more.
+  // The stylesheet picks one with a container query on the cell.
   return (
-    <div className="flex flex-wrap gap-1">
-      {tags.map((tag) => (
-        <TagChip key={tag.id} tag={tag} size="xs" />
+    <span className="o-sk-tags">
+      {shown.map((tag) => (
+        <TagChip
+          key={tag.id}
+          tag={tag}
+          pressed={selectedTagIds.includes(tag.id)}
+          onClick={() => onToggleTag(tag.id)}
+        />
       ))}
-    </div>
+      {tags.length > ROW_TAG_LIMIT ? (
+        <span className="o-sk-more o-sk-more-wide" title={title(ROW_TAG_LIMIT)}>
+          +{tags.length - ROW_TAG_LIMIT}
+        </span>
+      ) : null}
+      {tags.length > 1 ? (
+        <span className="o-sk-more o-sk-more-narrow" title={title(1)}>
+          +{tags.length - 1}
+        </span>
+      ) : null}
+    </span>
   );
 }

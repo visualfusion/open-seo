@@ -1,183 +1,138 @@
-import { useMemo } from "react";
-import { useLocale } from "@/client/lib/i18n";
+import type { ReactNode } from "react";
 import {
-  createColumnHelper,
-  type ColumnDef,
-  type RowSelectionState,
-} from "@tanstack/react-table";
-import {
-  DataTable,
-  makeSelectionColumn,
-  type DataTableFrameProps,
-  useDataTable,
-  useSelectionAnchor,
-} from "@/client/components/table/DataTable";
-import { ExternalUrlCell } from "@/client/components/table/url";
-import { ScoreBadge } from "@/client/components/table/ScoreBadge";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
-import {
-  domainSortColumn,
-  formatNumber,
-  formatRounded,
-} from "@/client/features/domain/utils";
+  DataGrid,
+  Difficulty,
+  fmtInt,
+  fmtMoney,
+  type GridColumn,
+} from "@/client/components/optic";
 import type {
   DomainSortMode,
   KeywordRow,
   SortOrder,
 } from "@/client/features/domain/types";
+import { toSortMode } from "@/client/features/domain/utils";
+import { useLocale } from "@/client/lib/i18n";
+import { ResultUrl } from "./ResultUrl";
 
-type Props = DataTableFrameProps & {
+type Props = {
+  /** Hostname, for resolving relative result URLs. */
   domain: string;
   rows: KeywordRow[];
-  selectedKeywords: Set<string>;
-  visibleKeywords: string[];
   sortMode: DomainSortMode;
-  currentSortOrder: SortOrder;
-  onSortClick: (sort: DomainSortMode) => void;
-  onToggleKeyword: (keyword: string) => void;
+  sortOrder: SortOrder;
+  onSort: (sort: DomainSortMode) => void;
+  selection?: {
+    selected: Set<string>;
+    onChange: (next: Set<string>) => void;
+  };
+  rowActions?: (row: KeywordRow) => ReactNode;
 };
 
-const keywordColumnHelper = createColumnHelper<KeywordRow>();
-
+/**
+ * The keywords a site ranks for: where it ranks, the visits that brings, and
+ * the page that ranks. Traffic leads, because it's what the page is about.
+ */
 export function DomainKeywordsTable({
   domain,
   rows,
-  selectedKeywords,
-  visibleKeywords,
   sortMode,
-  currentSortOrder,
-  onSortClick,
-  onToggleKeyword,
-  ...frame
+  sortOrder,
+  onSort,
+  selection,
+  rowActions,
 }: Props) {
   const { t } = useLocale();
-  const selectAnchorRef = useSelectionAnchor();
-  const rowSelection = useMemo<RowSelectionState>(
-    () =>
-      Object.fromEntries(
-        [...selectedKeywords].map((keyword) => [keyword, true]),
-      ) as RowSelectionState,
-    [selectedKeywords],
-  );
-  const columns = useMemo<ColumnDef<KeywordRow>[]>(
-    () => [
-      makeSelectionColumn<KeywordRow>(selectAnchorRef),
-      keywordColumnHelper.accessor("keyword", {
-        header: () => t("domain.keywords_table.keyword"),
-        cell: ({ getValue }) => (
-          <span className="font-medium">{getValue()}</span>
-        ),
-      }),
-      keywordColumnHelper.accessor("position", {
-        header: () => (
-          <SortableHeader
-            label={t("domain.keywords_table.rank")}
-            column={domainSortColumn(
-              sortMode === "rank",
-              currentSortOrder,
-              () => onSortClick("rank"),
-            )}
-          />
-        ),
-        cell: ({ getValue }) => getValue() ?? "-",
-      }),
-      keywordColumnHelper.accessor("searchVolume", {
-        header: () => (
-          <SortableHeader
-            label={t("domain.keywords_table.volume")}
-            column={domainSortColumn(
-              sortMode === "volume",
-              currentSortOrder,
-              () => onSortClick("volume"),
-            )}
-          />
-        ),
-        cell: ({ getValue }) => formatNumber(getValue()),
-      }),
-      keywordColumnHelper.accessor("traffic", {
-        header: () => (
-          <SortableHeader
-            label={t("domain.keywords_table.traffic")}
-            column={domainSortColumn(
-              sortMode === "traffic",
-              currentSortOrder,
-              () => onSortClick("traffic"),
-            )}
-          />
-        ),
-        cell: ({ getValue }) => formatRounded(getValue()),
-      }),
-      keywordColumnHelper.accessor("cpc", {
-        header: () => (
-          <SortableHeader
-            label={t("domain.keywords_table.cpc")}
-            helpText={t("domain.keywords_table.cpc_help")}
-            column={domainSortColumn(sortMode === "cpc", currentSortOrder, () =>
-              onSortClick("cpc"),
-            )}
-          />
-        ),
-        cell: ({ getValue }) => {
-          const value = getValue();
-          return value == null ? "-" : `$${value.toFixed(2)}`;
-        },
-      }),
-      keywordColumnHelper.display({
-        id: "url",
-        header: () => t("domain.keywords_table.url"),
-        cell: ({ row }) => (
-          <ExternalUrlCell
-            value={row.original.url || row.original.relativeUrl}
-            label={row.original.relativeUrl ?? row.original.url ?? ""}
-            baseDomain={domain}
-          />
-        ),
-        meta: {
-          cellClassName: "max-w-[260px] truncate",
-        },
-      }),
-      keywordColumnHelper.accessor("keywordDifficulty", {
-        header: () => (
-          <SortableHeader
-            label={t("domain.keywords_table.score")}
-            helpText={t("domain.keywords_table.score_help")}
-            column={domainSortColumn(
-              sortMode === "score",
-              currentSortOrder,
-              () => onSortClick("score"),
-            )}
-          />
-        ),
-        cell: ({ getValue }) => <ScoreBadge value={getValue()} />,
-      }),
-    ],
-    [currentSortOrder, domain, onSortClick, selectAnchorRef, sortMode, t],
-  );
-  const table = useDataTable({
-    data: rows,
-    columns,
-    state: { rowSelection },
-    onRowSelectionChange: (updater) => {
-      const next =
-        typeof updater === "function" ? updater(rowSelection) : updater;
-      const selected = Object.entries(next)
-        .filter(([, value]) => value)
-        .map(([keyword]) => keyword);
-      for (const keyword of visibleKeywords) {
-        const shouldBeSelected = selected.includes(keyword);
-        if (selectedKeywords.has(keyword) !== shouldBeSelected) {
-          onToggleKeyword(keyword);
-        }
-      }
+  const columns: GridColumn<KeywordRow>[] = [
+    {
+      id: "keyword",
+      header: t("domain.keywords_table.keyword"),
+      width: "minmax(180px, 1.5fr)",
+      cell: (row) => (
+        <span className="o-kw" title={row.keyword}>
+          <span>{row.keyword}</span>
+        </span>
+      ),
     },
-    getRowId: (row) => row.keyword,
-    enableRowSelection: true,
-  });
+    {
+      id: "rank",
+      header: t("domain.keywords_table.rank"),
+      width: "72px",
+      align: "end",
+      sortable: true,
+      cell: (row) => nil(row.position, String(row.position)),
+    },
+    {
+      id: "traffic",
+      header: t("domain.keywords_table.traffic"),
+      width: "92px",
+      align: "end",
+      sortable: true,
+      help: t("domain.optic.traffic_help"),
+      cell: (row) => nil(row.traffic, fmtInt(Math.round(row.traffic ?? 0))),
+    },
+    {
+      id: "volume",
+      header: t("domain.keywords_table.volume"),
+      width: "96px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.avg_monthly_searches"),
+      hideBelow: 640,
+      cell: (row) => nil(row.searchVolume, fmtInt(row.searchVolume)),
+    },
+    {
+      id: "score",
+      header: t("keywords.results.filters.difficulty"),
+      width: "112px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.kd_help"),
+      hideBelow: 760,
+      cell: (row) => <Difficulty value={row.keywordDifficulty} />,
+    },
+    {
+      id: "cpc",
+      header: t("domain.keywords_table.cpc"),
+      width: "84px",
+      align: "end",
+      sortable: true,
+      help: t("keywords.optic.cpc_help"),
+      hideBelow: 900,
+      cell: (row) => nil(row.cpc, fmtMoney(row.cpc)),
+    },
+    {
+      id: "url",
+      header: t("domain.optic.ranking_page"),
+      width: "minmax(140px, 1fr)",
+      hideBelow: 560,
+      cell: (row) => (
+        <ResultUrl
+          value={row.url || row.relativeUrl}
+          label={row.relativeUrl ?? row.url ?? ""}
+          domain={domain}
+        />
+      ),
+    },
+  ];
+
   return (
-    <DataTable
-      table={table}
-      empty={{ title: t("domain.keywords_table.empty_title") }}
-      {...frame}
+    <DataGrid
+      label={t("domain.optic.top_keywords")}
+      columns={columns}
+      rows={rows}
+      getRowId={(row) => row.keyword}
+      sort={{ field: sortMode, dir: sortOrder }}
+      onSort={(field) => {
+        const mode = toSortMode(field);
+        if (mode) onSort(mode);
+      }}
+      selection={selection}
+      rowActions={rowActions}
     />
   );
+}
+
+function nil(value: number | null, text: string) {
+  return value == null ? <span className="o-nil">–</span> : text;
 }

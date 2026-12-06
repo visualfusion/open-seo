@@ -1,7 +1,7 @@
-import { useLocale } from "@/client/lib/i18n";
 import { Link, rootRouteId, useMatch, useRouter } from "@tanstack/react-router";
 import type { ErrorComponentProps } from "@tanstack/react-router";
 import * as React from "react";
+import { useLocale } from "@/client/lib/i18n";
 import { shouldCaptureAppErrorCode } from "@/shared/error-codes";
 import {
   getErrorCode,
@@ -9,8 +9,8 @@ import {
 } from "@/client/lib/error-messages";
 import { AuthErrorCard } from "@/client/components/AuthErrorCard";
 import { captureClientError } from "@/client/lib/posthog";
-import { Button } from "@/client/components/ui/button";
-import { Card, CardContent, CardFooter } from "@/client/components/ui/card";
+import { Btn, btnClass } from "@/client/components/optic";
+import { StatusCard } from "@/client/components/StatusCard";
 
 export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   const { t } = useLocale();
@@ -40,48 +40,40 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
 
   const genericError = (
     <div className="flex min-w-0 flex-1 items-center justify-center p-4">
-      <Card className="w-full max-w-md">
-        <CardContent className="text-center text-destructive">
-          {message}
-        </CardContent>
-        <CardFooter className="flex flex-wrap justify-center gap-2">
-          <Button
-            onClick={() => {
-              void router.invalidate();
-            }}
-            size="sm"
-          >
-            {t("ui.details.try_again")}
-          </Button>
-          {isRoot ? (
-            <Button
-              nativeButton={false}
-              render={<Link to="/" />}
+      <StatusCard
+        centered
+        actions={
+          <>
+            <Btn
               size="sm"
-              variant="outline"
+              variant="primary"
+              onClick={() => {
+                void router.invalidate();
+              }}
             >
-              {t("ui.details.home")}
-            </Button>
-          ) : (
-            <Button
-              nativeButton={false}
-              render={
-                <Link
-                  to="/"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    window.history.back();
-                  }}
-                />
-              }
-              size="sm"
-              variant="outline"
-            >
-              {t("ui.details.go_back")}
-            </Button>
-          )}
-        </CardFooter>
-      </Card>
+              {t("ui.details.try_again")}
+            </Btn>
+            {isRoot ? (
+              <Link to="/" className={btnClass("secondary", "sm")}>
+                {t("ui.details.home")}
+              </Link>
+            ) : (
+              <Link
+                to="/"
+                className={btnClass("secondary", "sm")}
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.history.back();
+                }}
+              >
+                {t("ui.details.go_back")}
+              </Link>
+            )}
+          </>
+        }
+      >
+        <p className="o-status-error">{message}</p>
+      </StatusCard>
     </div>
   );
 

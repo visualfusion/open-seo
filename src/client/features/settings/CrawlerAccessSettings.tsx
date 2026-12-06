@@ -1,7 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { TrashIcon } from "@phosphor-icons/react";
 import { useState } from "react";
 import { toast } from "sonner";
+import {
+  Btn,
+  ConfirmAction,
+  DataGrid,
+  type GridColumn,
+} from "@/client/components/optic";
 import {
   CrawlerAccessForm,
   crawlerCredentialsQueryKey,
@@ -11,26 +17,13 @@ import {
   listCrawlerCredentials,
 } from "@/serverFunctions/crawlerAccess";
 import { isCrawlerAccessExpired } from "@/shared/crawler-access";
-import { Button } from "@/client/components/ui/button";
-import { useLocale } from "@/client/lib/i18n";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import {
-  Card,
-  CardAction,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { getCurrentLocale, useLocale } from "@/client/lib/i18n";
+import { LoadError, Section } from "./optic/layout";
 
-const formatDate = (value: string) => new Date(value).toLocaleDateString();
+const formatDate = (value: string) =>
+  new Date(value).toLocaleDateString(getCurrentLocale());
+
+type Credential = Awaited<ReturnType<typeof listCrawlerCredentials>>[number];
 
 /**
  * Shopify crawler-access signatures saved on this project. The audit crawler
@@ -41,6 +34,55 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
   const [isAdding, setIsAdding] = useState(false);
+  const [removing, setRemoving] = useState<Credential | null>(null);
+  const columns: GridColumn<Credential>[] = [
+    {
+      id: "host",
+      header: t("settings.crawler_access.table.domain"),
+      width: "minmax(180px, 1fr)",
+      cell: (credential) => (
+        <span className="o-ws-mono">{credential.host}</span>
+      ),
+    },
+    {
+      id: "type",
+      header: t("settings.crawler_access.table.type"),
+      width: "150px",
+      hideBelow: 560,
+      cell: () => (
+        <span className="o-ws-muted">
+          {t("settings.crawler_access.table.type_shopify")}
+        </span>
+      ),
+    },
+    {
+      id: "added",
+      header: t("settings.crawler_access.table.added"),
+      width: "110px",
+      hideBelow: 640,
+      cell: (credential) => (
+        <span className="o-ws-muted">{formatDate(credential.createdAt)}</span>
+      ),
+    },
+    {
+      id: "expires",
+      header: t("settings.crawler_access.table.expires"),
+      width: "150px",
+      cell: (credential) =>
+        isCrawlerAccessExpired(credential.expiresAt) ? (
+          <span className="o-ws-status" data-tone="bad">
+            {t("settings.crawler_access.table.expired")}
+            {credential.expiresAt ? ` ${formatDate(credential.expiresAt)}` : ""}
+          </span>
+        ) : (
+          <span className="o-ws-muted">
+            {credential.expiresAt
+              ? formatDate(credential.expiresAt)
+              : t("settings.crawler_access.table.unknown")}
+          </span>
+        ),
+    },
+  ];
 
   const credentialsQuery = useQuery({
     queryKey: crawlerCredentialsQueryKey,
@@ -54,116 +96,85 @@ export function CrawlerAccessSettings({ projectId }: { projectId: string }) {
       await queryClient.invalidateQueries({
         queryKey: crawlerCredentialsQueryKey,
       });
+      setRemoving(null);
       toast.success(t("settings.crawler_access.table.remove_success"));
     },
   });
 
   const credentials = credentialsQuery.data ?? [];
+  const hasBody =
+    isAdding || credentialsQuery.isError || credentials.length > 0;
 
   return (
-    <Card size="lg">
-      <CardHeader className={isAdding ? "border-b" : undefined}>
-        <CardTitle>
-          <h2 className="leading-tight">
-            {t("settings.crawler_access.title")}
-          </h2>
-        </CardTitle>
-        <CardAction className="self-center">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsAdding((value) => !value)}
-          >
-            {isAdding
-              ? t("settings.crawler_access.cancel")
-              : t("settings.crawler_access.connect")}
-          </Button>
-        </CardAction>
-      </CardHeader>
-      {isAdding ? (
-        <CardContent className="space-y-4">
-          <p className="text-muted-foreground">
-            {t("settings.crawler_access.desc")}
-          </p>
-          <CrawlerAccessForm
-            projectId={projectId}
-            initialHost=""
-            onSaved={() => setIsAdding(false)}
-          />
-        </CardContent>
-      ) : null}
-      {credentialsQuery.isError || credentials.length > 0 ? (
-        <CardContent>
-          {credentialsQuery.isError ? (
-            <p className="text-sm text-destructive">
-              {t("settings.crawler_access.error_loading")}
-            </p>
-          ) : credentials.length > 0 ? (
-            <TableCard>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>
-                      {t("settings.crawler_access.table.domain")}
-                    </TableHead>
-                    <TableHead>
-                      {t("settings.crawler_access.table.type")}
-                    </TableHead>
-                    <TableHead>
-                      {t("settings.crawler_access.table.added")}
-                    </TableHead>
-                    <TableHead>
-                      {t("settings.crawler_access.table.expires")}
-                    </TableHead>
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {credentials.map((credential) => (
-                    <TableRow key={credential.id}>
-                      <TableCell className="font-mono">
-                        {credential.host}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {t("settings.crawler_access.table.type_shopify")}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {formatDate(credential.createdAt)}
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {credential.expiresAt
-                          ? formatDate(credential.expiresAt)
-                          : t("settings.crawler_access.table.unknown")}
-                        {isCrawlerAccessExpired(credential.expiresAt) && (
-                          <span className="ml-2 text-destructive">
-                            {t("settings.crawler_access.table.expired")}
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          aria-label={t(
-                            "settings.crawler_access.table.remove_label",
-                            {
-                              host: credential.host,
-                            },
-                          )}
-                          disabled={deleteMutation.isPending}
-                          onClick={() => deleteMutation.mutate(credential.id)}
-                        >
-                          <Trash2 className="size-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
+    <Section
+      title={t("settings.crawler_access.title")}
+      description={t("settings.details.shopify_desc_short")}
+      actions={
+        <Btn size="sm" onClick={() => setIsAdding((value) => !value)}>
+          {isAdding
+            ? t("settings.crawler_access.cancel")
+            : t("settings.crawler_access.connect")}
+        </Btn>
+      }
+      flush
+    >
+      {hasBody ? (
+        <>
+          {isAdding ? (
+            <div className="o-ws-shopify-form">
+              <p className="o-ws-muted">{t("settings.crawler_access.desc")}</p>
+              <CrawlerAccessForm
+                projectId={projectId}
+                initialHost=""
+                onSaved={() => setIsAdding(false)}
+              />
+            </div>
           ) : null}
-        </CardContent>
+          {credentialsQuery.isError ? (
+            <LoadError
+              error={credentialsQuery.error}
+              fallback={t("settings.crawler_access.error_loading")}
+              onRetry={() => void credentialsQuery.refetch()}
+              retrying={credentialsQuery.isFetching}
+            />
+          ) : credentials.length > 0 ? (
+            <DataGrid
+              label={t("settings.details.shopify_table_label")}
+              columns={columns}
+              rows={credentials}
+              getRowId={(credential) => credential.id}
+              actionsWidth="48px"
+              rowActions={(credential) => (
+                <button
+                  type="button"
+                  className="o-btn o-btn-quiet o-sm o-icon-btn"
+                  aria-label={t("settings.crawler_access.table.remove_label", {
+                    host: credential.host,
+                  })}
+                  title={t("settings.details.remove_confirm_button")}
+                  disabled={deleteMutation.isPending}
+                  onClick={() => setRemoving(credential)}
+                >
+                  <TrashIcon aria-hidden />
+                </button>
+              )}
+            />
+          ) : null}
+        </>
       ) : null}
-    </Card>
+      {removing ? (
+        <ConfirmAction
+          title={t("settings.details.remove_confirm_title", {
+            host: removing.host,
+          })}
+          confirmLabel={t("settings.details.remove_confirm_button")}
+          pending={deleteMutation.isPending}
+          onClose={() => setRemoving(null)}
+          onConfirm={() => deleteMutation.mutate(removing.id)}
+        >
+          {t("settings.details.remove_confirm_desc", { host: removing.host })}
+        </ConfirmAction>
+      ) : null}
+    </Section>
   );
 }

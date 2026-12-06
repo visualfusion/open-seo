@@ -26,6 +26,7 @@ export const contextDe = {
     step_topics: "Themen und Prompts werden vorbereitet",
     step_counter: "Schritt {current} von {total}",
     duration_note: "Dies kann bis zu einer Minute dauern.",
+    duration_note_minutes: "Dies kann einige Minuten dauern.",
     review_title_complete: "Projekteinrichtung abschließen",
     review_title_competitors: "Marke und Mitbewerber bearbeiten",
     brand_name: "Markenname",

@@ -1,6 +1,5 @@
-import { useLocale } from "@/client/lib/i18n";
-import { Trash2 } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { TrashIcon } from "@phosphor-icons/react";
+import { Btn } from "@/client/components/optic";
 import {
   Select,
   SelectContent,
@@ -9,6 +8,7 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import { Skeleton } from "@/client/components/ui/skeleton";
+import { useLocale } from "@/client/lib/i18n";
 
 export type Website = { id: string; name: string; domain?: string | null };
 
@@ -37,7 +37,7 @@ export function UmamiWebsiteSelect({
   if (websites === null) return <Skeleton className="h-9 w-full" />;
   if (websites.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground">
+      <p className="text-sm text-(--o-ink-2)">
         {t("integrations.details.this_umami_login_can_any_websites")}
       </p>
     );
@@ -81,7 +81,7 @@ export function SavedUmamiLogins({
 }) {
   const { t } = useLocale();
   return (
-    <ul className="divide-y rounded-md border">
+    <ul className="divide-y divide-(--o-line) rounded-md border border-(--o-line)">
       {instances.map((instance) => (
         <li
           key={instance.id}
@@ -91,23 +91,23 @@ export function SavedUmamiLogins({
             {loginLabel(instance)}
           </span>
           <span className="flex shrink-0 items-center gap-1">
-            <Button
-              variant="outline"
+            <Btn
+              variant="secondary"
               size="sm"
               onClick={() => onChoose(instance.id)}
             >
               {t("integrations.details.choose_website")}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon-xs"
+            </Btn>
+            <Btn
+              variant="quiet"
+              size="sm"
+              className="px-1.5"
+              icon={<TrashIcon aria-hidden />}
               aria-label={t("integrations.details.remove_umami_login_value", {
                 v1: loginLabel(instance),
               })}
               onClick={() => onRemove(instance)}
-            >
-              <Trash2 className="size-4" />
-            </Button>
+            />
           </span>
         </li>
       ))}

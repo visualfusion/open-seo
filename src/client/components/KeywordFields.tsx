@@ -1,13 +1,13 @@
 import { useId, useState } from "react";
-import { Plus, X } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { PlusIcon, XIcon } from "@phosphor-icons/react";
+import { useLocale } from "@/client/lib/i18n";
+import { Btn } from "@/client/components/optic";
 import {
   Field,
   FieldDescription,
   FieldLabel,
 } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
-import { useLocale } from "@/client/lib/i18n";
 
 /** The keywords entered, without blank rows or repeats. */
 export function cleanKeywords(rows: string[]) {
@@ -41,7 +41,6 @@ export function KeywordFields({
   return (
     <Field>
       <FieldLabel htmlFor={`${id}-0`}>{label}</FieldLabel>
-      {description && <FieldDescription>{description}</FieldDescription>}
       {/* A long list scrolls here, so the buttons below stay in view. The
           padding leaves room for the focus ring. */}
       <div className="-m-1 max-h-[50vh] space-y-2 overflow-y-auto p-1">
@@ -49,7 +48,7 @@ export function KeywordFields({
           <div key={index} className="flex items-center gap-1">
             <Input
               id={`${id}-${index}`}
-              aria-label={`Keyword ${index + 1}`}
+              aria-label={t("ui.details.keyword_number", { n: index + 1 })}
               placeholder={placeholder}
               maxLength={maxLength}
               autoFocus={index === addedRow}
@@ -78,35 +77,37 @@ export function KeywordFields({
                 );
               }}
             />
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("local_seo.keywords_dialog.remove_keyword_aria", {
-                index: index + 1,
+            <Btn
+              variant="quiet"
+              size="sm"
+              className="o-icon-btn"
+              aria-label={t("ui.details.remove_keyword_number", {
+                n: index + 1,
               })}
               onClick={() =>
                 setRows(value.filter((_, position) => position !== index))
               }
             >
-              <X />
-            </Button>
+              <XIcon aria-hidden />
+            </Btn>
           </div>
         ))}
       </div>
-      <Button
-        type="button"
-        variant="ghost"
+      <Btn
+        variant="quiet"
         size="sm"
         className="self-start w-auto!"
         disabled={value.length >= max}
+        icon={<PlusIcon aria-hidden />}
         onClick={() => {
           setAddedRow(value.length);
           onChange([...value, ""]);
         }}
       >
-        <Plus /> {t("local_seo.keywords_dialog.add_keyword")}
-      </Button>
+        {t("ui.details.add_keyword")}
+      </Btn>
+      {/* Under the list, where the theme puts every field's hint. */}
+      {description && <FieldDescription>{description}</FieldDescription>}
     </Field>
   );
 }

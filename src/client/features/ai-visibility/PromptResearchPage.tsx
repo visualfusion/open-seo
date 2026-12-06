@@ -1,27 +1,25 @@
-import { useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Telescope } from "lucide-react";
+import {
+  CaretRightIcon,
+  InfoIcon,
+  MagnifyingGlassIcon,
+  BinocularsIcon,
+  XIcon,
+} from "@phosphor-icons/react";
+import {
+  PageFrame,
+  PageHead,
+  Panel,
+  SectionMessage,
+  usePageShortcuts,
+} from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
-import { EmptyState } from "@/client/components/EmptyState";
-import { BackLink, PageHeader } from "@/client/components/PageHeader";
-import { SearchCard, SearchInput } from "@/client/components/SearchCard";
-import {
-  SkeletonPageContent,
-  SkeletonTableRows,
-} from "@/client/components/SkeletonPresets";
-import { Button } from "@/client/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
 import { EditResearchKeywordsButton } from "./EditResearchKeywords";
 import { PromptResearchKeyword } from "./PromptResearchKeyword";
 import {
+  AiLoadFailed,
   AiQueryError,
   aiResearchKeywordsQueryOptions,
   useAiVisibilityTracker,
@@ -35,180 +33,226 @@ export function PromptResearchPage({
   keyword: string | undefined;
 }) {
   const { t } = useLocale();
+  const navigate = useNavigate();
   const trackerQuery = useAiVisibilityTracker(projectId);
   const state = trackerQuery.data;
-  if (trackerQuery.isPending) return <SkeletonPageContent />;
+  const inputRef = useRef<HTMLInputElement>(null);
+  usePageShortcuts({ "/": () => inputRef.current?.focus() });
+
+  const head = keyword ? (
+    <PageHead
+      title={t("ai_visibility.research_title")}
+      tabs={
+        <span className="o-chip av-kw-chip">
+          <span className="av-kw-chip-text" title={keyword}>
+            {keyword}
+          </span>
+          <button
+            type="button"
+            className="o-x"
+            aria-label={t("ai_visibility.details.close_keyword_show_all")}
+            onClick={() =>
+              void navigate({
+                to: "/p/$projectId/ai-visibility/research",
+                params: { projectId },
+              })
+            }
+          >
+            <XIcon aria-hidden />
+          </button>
+        </span>
+      }
+    />
+  ) : (
+    <PageHead
+      title={t("ai_visibility.research_title")}
+      description={t("ai_visibility.research_description")}
+    />
+  );
+  const band = state?.configured ? (
+    <KeywordSearch
+      key={`search:${keyword ?? ""}`}
+      projectId={projectId}
+      keyword={keyword}
+      inputRef={inputRef}
+    />
+  ) : null;
+
   if (trackerQuery.isError)
     return (
-      <AiQueryError
-        error={trackerQuery.error}
-        retry={() => {
-          void trackerQuery.refetch();
-        }}
+      <PageFrame head={head}>
+        <Panel>
+          <AiLoadFailed
+            title={t("ai_visibility.details.prompt_research_didnt_load")}
+            error={trackerQuery.error}
+            retry={() => void trackerQuery.refetch()}
+            retrying={trackerQuery.isFetching}
+          />
+        </Panel>
+      </PageFrame>
+    );
+  if (!state)
+    return (
+      <PageFrame head={head}>
+        <KeywordListGhost />
+      </PageFrame>
+    );
+  if (!state.configured)
+    return (
+      <PageFrame head={head}>
+        <Panel>
+          <SectionMessage
+            icon={BinocularsIcon}
+            title={t(
+              "ai_visibility.details.prompt_research_starts_with_a_tracker",
+            )}
+            actions={
+              <Link
+                to="/p/$projectId/ai-visibility"
+                params={{ projectId }}
+                className="o-btn o-btn-primary"
+              >
+                {t("ai_visibility.details.set_up_prompt_tracking")}
+              </Link>
+            }
+          />
+        </Panel>
+      </PageFrame>
+    );
+  if (keyword)
+    return (
+      <PromptResearchKeyword
+        key={keyword}
+        projectId={projectId}
+        state={state}
+        keyword={keyword}
+        head={head}
+        band={band}
       />
     );
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={t("ai_visibility.research_title")}
-        description={t("ai_visibility.research_description")}
-        backLink={
-          keyword && state?.configured ? (
-            <BackLink
-              to="/p/$projectId/ai-visibility/research"
-              params={{ projectId }}
-            >
-              {t("ai_visibility.relevant_keywords")}
-            </BackLink>
-          ) : undefined
-        }
-      />
-      {!state?.configured ? (
-        <EmptyState
-          icon={Telescope}
-          title={t(
-            "ai_visibility.details.prompt_research_starts_with_a_tracker",
-          )}
-          description={t(
-            "ai_visibility.details.set_up_prompt_tracking_your_topics",
-          )}
-          action={
-            <Button
-              size="sm"
-              nativeButton={false}
-              render={
-                <Link to="/p/$projectId/ai-visibility" params={{ projectId }} />
-              }
-            >
-              {t("ai_visibility.details.set_up_prompt_tracking")}
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          {/* A new keyword resets the draft. The prefix keeps this key apart
-              from its keyword-view sibling's. */}
-          <KeywordSearch
-            key={`search:${keyword ?? ""}`}
-            projectId={projectId}
-            keyword={keyword}
-          />
-          {keyword ? (
-            <PromptResearchKeyword
-              key={keyword}
-              projectId={projectId}
-              state={state}
-              keyword={keyword}
-            />
-          ) : (
-            <KeywordList projectId={projectId} />
-          )}
-        </>
-      )}
-    </div>
+    <PageFrame head={head} band={band}>
+      <KeywordList projectId={projectId} />
+    </PageFrame>
   );
 }
 
+/** Keywords worth researching: your tracked topics and the ones you saved. */
 function KeywordList({ projectId }: { projectId: string }) {
   const { t } = useLocale();
-  const navigate = useNavigate();
   const query = useQuery(aiResearchKeywordsQueryOptions(projectId));
+  const data = query.data;
+  let body: ReactNode;
+  if (query.isPending) body = <TileGhosts />;
+  else if (query.isError)
+    body = (
+      <div className="av-gap-top">
+        <AiQueryError
+          error={query.error}
+          retry={() => void query.refetch()}
+          retrying={query.isFetching}
+        />
+      </div>
+    );
+  else if (!query.data.keywords.length)
+    body = (
+      <p className="av-tiles-empty">
+        {t("ai_visibility.details.add_topics_or_keywords")}
+      </p>
+    );
+  else
+    body = (
+      <ul className="o-tiles av-tiles">
+        {query.data.keywords.map((keyword) => (
+          <li key={keyword}>
+            <Link
+              to="/p/$projectId/ai-visibility/research"
+              params={{ projectId }}
+              search={{ q: keyword }}
+              className="o-tile"
+            >
+              <MagnifyingGlassIcon aria-hidden />
+              <span className="o-tile-main">
+                <b>{keyword}</b>
+              </span>
+              {query.data.trackedTopics.includes(keyword) ? (
+                <span className="o-note">
+                  {t("ai_visibility.details.tracked_topic")}
+                </span>
+              ) : null}
+              <CaretRightIcon className="o-chev" aria-hidden />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    );
   return (
-    <div className="overflow-hidden rounded-lg border bg-card border-border">
-      <div className="flex items-center justify-between gap-3 border-b p-4 border-border">
-        <div>
-          <h2 className="font-medium">{t("ai_visibility.relevant_keywords")}</h2>
-          <p className="text-sm text-muted-foreground">
-            {t("ai_visibility.details.select_a_keyword_to_ask_ai")}
-          </p>
-        </div>
-        {query.data ? (
+    <Panel className="av-kw-panel" labelledBy="av-kw-title">
+      <div className="o-sub-head">
+        <h2 className="o-sub-title" id="av-kw-title">
+          {t("ai_visibility.details.your_keywords")}
+          {data ? <span className="o-hint">{data.keywords.length}</span> : null}
+        </h2>
+        {data ? (
           <EditResearchKeywordsButton
             projectId={projectId}
-            saved={query.data.keywords.filter(
-              (keyword) => !query.data.trackedTopics.includes(keyword),
+            saved={data.keywords.filter(
+              (keyword) => !data.trackedTopics.includes(keyword),
             )}
           />
         ) : null}
       </div>
-      {query.isPending ? (
-        <SkeletonTableRows rows={5} columns={1} className="p-4" />
-      ) : query.isError ? (
-        <AiQueryError
-          error={query.error}
-          retry={() => {
-            void query.refetch();
-          }}
-        />
-      ) : !query.data.keywords.length ? (
-        <p className="p-10 text-center text-sm text-muted-foreground">
-          {t("ai_visibility.details.add_topics_to_your_keyword_above")}
-        </p>
-      ) : (
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t("domain.keywords_table.keyword")}</TableHead>
-              <TableHead className="w-10">
-                <span className="sr-only">{t("reports.open")}</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {query.data.keywords.map((keyword) => (
-              // Any cell opens the keyword; the link keeps it keyboard reachable.
-              <TableRow
-                key={keyword}
-                className="cursor-pointer"
-                onClick={() =>
-                  void navigate({
-                    to: "/p/$projectId/ai-visibility/research",
-                    params: { projectId },
-                    search: { q: keyword },
-                  })
-                }
-              >
-                <TableCell>
-                  <Link
-                    to="/p/$projectId/ai-visibility/research"
-                    params={{ projectId }}
-                    search={{ q: keyword }}
-                    className="font-medium hover:underline"
-                    // The row navigates too; this keeps new-tab clicks to one tab.
-                    onClick={(event) => event.stopPropagation()}
-                  >
-                    {keyword}
-                  </Link>
-                </TableCell>
-                <TableCell>
-                  <ChevronRight className="size-4 text-muted-foreground" />
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
+      {body}
+    </Panel>
   );
 }
 
+function TileGhosts() {
+  return (
+    <ul className="o-tiles av-tiles" aria-hidden>
+      {[38, 30, 44, 26].map((width, index) => (
+        <li key={index} className="o-tile">
+          <span className="o-ghost" style={{ width: `${width}%` }} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function KeywordListGhost() {
+  return (
+    <Panel className="av-kw-panel">
+      <div className="o-sub-head">
+        <span className="o-ghost" style={{ width: 120 }} />
+      </div>
+      <TileGhosts />
+    </Panel>
+  );
+}
+
+/** The search bar: one keyword, researched on submit. */
 function KeywordSearch({
   projectId,
   keyword,
+  inputRef,
 }: {
   projectId: string;
   keyword: string | undefined;
+  inputRef: React.RefObject<HTMLInputElement | null>;
 }) {
   const { t } = useLocale();
   const navigate = useNavigate();
   const [draft, setDraft] = useState(keyword ?? "");
   const [error, setError] = useState<string | null>(null);
   return (
-    <SearchCard
+    <form
+      noValidate
+      role="search"
+      aria-label={t("ai_visibility.details.prompt_research_aria")}
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.trim()) {
-          setError("Enter a keyword.");
+          setError(t("ai_visibility.details.enter_a_keyword"));
           return;
         }
         void navigate({
@@ -217,33 +261,53 @@ function KeywordSearch({
           search: { q: draft.trim() },
         });
       }}
-      error={error}
-      errorId="ai-keyword-research-error"
-      secondRow={
+    >
+      <div
+        className="o-search o-lens o-thick o-cast av-search-bar"
+        data-glass="search"
+        data-invalid={error ? "" : undefined}
+      >
+        <label className="o-q">
+          <MagnifyingGlassIcon aria-hidden />
+          <input
+            ref={inputRef}
+            value={draft}
+            onChange={(event) => {
+              setDraft(event.target.value);
+              setError(null);
+            }}
+            placeholder={t("ai_visibility.details.enter_keyword_placeholder")}
+            aria-label={t("ai_visibility.details.keyword_label")}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={
+              error ? "ai-keyword-research-error" : "ai-keyword-research-cost"
+            }
+            maxLength={100}
+            autoComplete="off"
+            spellCheck={false}
+          />
+        </label>
+        <div className="o-search-tools">
+          <button type="submit" className="o-btn o-btn-primary">
+            {t("ai_visibility.details.research_action")}
+          </button>
+        </div>
+      </div>
+      {error ? (
         <p
-          id="ai-keyword-research-cost"
-          className="text-xs text-muted-foreground"
+          id="ai-keyword-research-error"
+          role="alert"
+          className="o-search-note o-bad"
         >
+          <InfoIcon aria-hidden />
+          {error}
+        </p>
+      ) : (
+        <p id="ai-keyword-research-cost" className="o-search-note">
+          <InfoIcon aria-hidden />
           {t("ai_visibility.details.about_0_25_in_credits_per_keyword")}
         </p>
-      }
-    >
-      <SearchInput
-        value={draft}
-        onChange={(event) => {
-          setDraft(event.target.value);
-          setError(null);
-        }}
-        placeholder={t("keywords.search_bar.placeholder")}
-        aria-label={t("domain.keywords_table.keyword")}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={
-          error
-            ? "ai-keyword-research-error ai-keyword-research-cost"
-            : "ai-keyword-research-cost"
-        }
-        maxLength={100}
-      />
-    </SearchCard>
+      )}
+    </form>
   );
 }

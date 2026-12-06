@@ -4,44 +4,33 @@ import type {
   BacklinksSearchState,
   BacklinksTabRows,
 } from "./backlinksPageTypes";
-import type { DomainRatings } from "./useAhrefsDomainRatings";
 
-/**
- * Builds the export table for the active tab. When `domainRatings` is loaded
- * (the user clicked "Ahrefs DR"), an Ahrefs DR column is included for the
- * Backlinks and Referring Domains tabs, matching the on-screen table.
- */
+/** Builds the export table for the active tab, matching the on-screen table. */
 export function buildBacklinksTabExport(args: {
   tab: BacklinksSearchState["tab"];
   rows: BacklinksTabRows;
-  domainRatings?: DomainRatings | null;
 }): { headers: string[]; rows: CsvValue[][] } {
-  const { tab, rows, domainRatings } = args;
-  const ratingFor = (domain: string | null | undefined): CsvValue => {
-    if (!domainRatings || !domain) return null;
-    return domainRatings[domain.replace(/^www\./, "")] ?? null;
-  };
+  const { tab, rows } = args;
 
   if (tab === "backlinks") {
     return {
       headers: [
-        "Domain",
-        "Source URL",
-        "Target URL",
-        "Anchor",
-        "Type",
-        "Dofollow",
-        "Rel Attributes",
-        "Domain Rank",
-        ...(domainRatings ? ["Ahrefs DR"] : []),
-        "Source Page Rank",
-        "Target Rank",
-        "Spam Score",
+        getTranslation("backlinks.optic.export_domain"),
+        getTranslation("backlinks.optic.export_source_url"),
+        getTranslation("backlinks.optic.export_target_url"),
+        getTranslation("backlinks.optic.export_anchor"),
+        getTranslation("backlinks.optic.export_type"),
+        getTranslation("backlinks.optic.export_dofollow"),
+        getTranslation("backlinks.optic.export_rel_attributes"),
+        getTranslation("backlinks.optic.export_domain_rank"),
+        getTranslation("backlinks.optic.export_source_page_rank"),
+        getTranslation("backlinks.optic.export_target_rank"),
+        getTranslation("backlinks.optic.export_spam_score"),
         getTranslation("backlinks.backlinks_table.first_seen"),
-        "Last Seen",
-        "Lost",
-        "Broken",
-        "Links Count",
+        getTranslation("backlinks.optic.export_last_seen"),
+        getTranslation("backlinks.optic.export_lost"),
+        getTranslation("backlinks.optic.export_broken"),
+        getTranslation("backlinks.optic.export_links_count"),
       ],
       rows: rows.backlinks.map((row) => [
         row.domainFrom,
@@ -52,7 +41,6 @@ export function buildBacklinksTabExport(args: {
         row.isDofollow,
         row.relAttributes.join(", "),
         row.domainFromRank,
-        ...(domainRatings ? [ratingFor(row.domainFrom)] : []),
         row.pageFromRank,
         row.rank,
         row.spamScore,
@@ -68,22 +56,20 @@ export function buildBacklinksTabExport(args: {
   if (tab === "domains") {
     return {
       headers: [
-        "Domain",
-        "Backlinks",
-        "Referring Pages",
-        "Rank",
-        ...(domainRatings ? ["Ahrefs DR"] : []),
-        "Spam Score",
+        getTranslation("backlinks.domains_table.domain"),
+        getTranslation("backlinks.domains_table.backlinks"),
+        getTranslation("backlinks.domains_table.referring_pages"),
+        getTranslation("backlinks.domains_table.rank"),
+        getTranslation("backlinks.optic.export_spam_score"),
         getTranslation("backlinks.backlinks_table.first_seen"),
-        "Broken Backlinks",
-        "Broken Pages",
+        getTranslation("backlinks.overview.stats.broken_backlinks"),
+        getTranslation("backlinks.overview.stats.broken_pages"),
       ],
       rows: rows.referringDomains.map((row) => [
         row.domain,
         row.backlinks,
         row.referringPages,
         row.rank,
-        ...(domainRatings ? [ratingFor(row.domain)] : []),
         row.spamScore,
         row.firstSeen,
         row.brokenBacklinks,
@@ -94,11 +80,11 @@ export function buildBacklinksTabExport(args: {
 
   return {
     headers: [
-      "Page",
-      "Backlinks",
-      "Referring Domains",
-      "Rank",
-      "Broken Backlinks",
+      getTranslation("backlinks.pages_table.page"),
+      getTranslation("backlinks.pages_table.backlinks"),
+      getTranslation("backlinks.pages_table.referring_domains"),
+      getTranslation("backlinks.pages_table.rank"),
+      getTranslation("backlinks.pages_table.broken_backlinks"),
     ],
     rows: rows.topPages.map((row) => [
       row.page,

@@ -1,19 +1,20 @@
 import { useQuery } from "@tanstack/react-query";
-import { Spinner } from "@/client/components/Spinner";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass, Spinner } from "@/client/components/optic";
 import { Link, createFileRoute, notFound } from "@tanstack/react-router";
 import { useState } from "react";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { clearLastProjectId } from "@/client/lib/active-project";
-import { useLocale } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/accept-invitation/$id")({
-  head: () => pageHead("Accept invitation"),
+  head: () =>
+    pageHead(getTranslation("auth.details.accept_invitation_page_title")),
   beforeLoad: () => {
     if (!usesBetterAuthClient()) {
       throw notFound();
@@ -23,13 +24,14 @@ export const Route = createFileRoute("/accept-invitation/$id")({
 });
 
 function AcceptInvitationPage() {
+  const { t } = useLocale();
   const { id } = Route.useParams();
   const { data: session, isPending: isSessionPending } = useSession();
 
   return (
     <AuthPageShell>
       {isSessionPending ? (
-        <Spinner />
+        <Spinner label={t("ui.details.loading")} />
       ) : session?.user ? (
         <InvitationCard invitationId={id} userEmail={session.user.email} />
       ) : (
@@ -48,26 +50,24 @@ function SignedOutInvitationCard({ invitationId }: { invitationId: string }) {
 
   return (
     <AuthPageCard title={t("auth.accept_invitation.youre_invited_title")}>
-      <p className="text-sm text-muted-foreground">
+      <p className="o-auth-text">
         {t("auth.accept_invitation.signed_out_desc")}
       </p>
-      <div className="space-y-2">
-        <Button
-          nativeButton={false}
-          render={<Link to="/sign-up" search={{ redirect }} />}
-          variant="secondary"
-          className="w-full"
+      <div className="flex flex-col gap-2">
+        <Link
+          to="/sign-up"
+          search={{ redirect }}
+          className={cn(btnClass("secondary", "lg"), "w-full")}
         >
-          {t("auth.sign_in.create_account")}
-        </Button>
-        <Button
-          nativeButton={false}
-          render={<Link to="/sign-in" search={{ redirect }} />}
-          variant="ghost"
-          className="w-full"
+          {t("auth.sign_up.submit")}
+        </Link>
+        <Link
+          to="/sign-in"
+          search={{ redirect }}
+          className={cn(btnClass("quiet", "lg"), "w-full")}
         >
-          {t("auth.sign_in.title")}
-        </Button>
+          {t("auth.sign_in.submit")}
+        </Link>
       </div>
     </AuthPageCard>
   );
@@ -128,6 +128,8 @@ function InvitationCard({
         })
         .catch(() => undefined);
       captureClientEvent("team:invitation_accept");
+      // Full navigation: every cached query in this tab, and the remembered
+      // project, belong to the old workspace.
       clearLastProjectId();
       window.location.assign("/");
     } catch {
@@ -162,7 +164,7 @@ function InvitationCard({
     return (
       <AuthPageCard title={t("auth.accept_invitation.checking_title")}>
         <div className="flex justify-center py-4">
-          <Spinner />
+          <Spinner label={t("ui.details.loading")} />
         </div>
       </AuthPageCard>
     );
@@ -171,35 +173,28 @@ function InvitationCard({
   if (invitationQuery.isError) {
     return (
       <AuthPageCard title={t("auth.accept_invitation.unavailable_title")}>
-        <p className="text-sm text-muted-foreground">
+        <p className="o-auth-text">
           {t("auth.accept_invitation.unavailable_desc_prefix")}
-          <span className="font-medium" data-ph-mask>
-            {userEmail}
-          </span>
-          .
+          <b data-ph-mask>{userEmail}</b>.
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="o-auth-text">
           {t("auth.accept_invitation.unavailable_desc_2")}
         </p>
-        <div className="space-y-2">
-          <Button
-            type="button"
-            variant="secondary"
+        <div className="flex flex-col gap-2">
+          <Btn
+            size="lg"
             className="w-full"
             onClick={() => {
+              // Signs out, then lands on sign-in with a redirect back to this
+              // invitation (staying signed in would bounce straight back here).
               signOutAndRedirect();
             }}
           >
             {t("auth.accept_invitation.use_different_account")}
-          </Button>
-          <Button
-            nativeButton={false}
-            render={<Link to="/" />}
-            variant="ghost"
-            className="w-full"
-          >
+          </Btn>
+          <Link to="/" className={cn(btnClass("quiet", "lg"), "w-full")}>
             {t("auth.accept_invitation.go_to_dashboard")}
-          </Button>
+          </Link>
         </div>
       </AuthPageCard>
     );
@@ -208,46 +203,30 @@ function InvitationCard({
   if (declined) {
     return (
       <AuthPageCard title={t("auth.accept_invitation.declined_title")}>
-        <p className="text-sm text-muted-foreground">
+        <p className="o-auth-text">
           {t("auth.accept_invitation.declined_desc_prefix")}
-          <span className="font-medium">
-            {invitationQuery.data.organizationName}
-          </span>
+          <b>{invitationQuery.data.organizationName}</b>
           {t("auth.accept_invitation.declined_desc_suffix")}
         </p>
-        <Button
-          nativeButton={false}
-          render={<Link to="/" />}
-          variant="ghost"
-          className="w-full"
-        >
+        <Link to="/" className={cn(btnClass("quiet", "lg"), "w-full")}>
           {t("auth.accept_invitation.go_to_dashboard")}
-        </Button>
+        </Link>
       </AuthPageCard>
     );
   }
 
   return (
     <AuthPageCard title={t("auth.accept_invitation.join_title")}>
-      <p className="text-sm text-muted-foreground">
-        <span className="font-medium" data-ph-mask>
-          {invitationQuery.data.inviterEmail}
-        </span>
+      <p className="o-auth-text">
+        <b data-ph-mask>{invitationQuery.data.inviterEmail}</b>
         {t("auth.accept_invitation.invited_desc_middle")}
-        <span className="font-medium">
-          {invitationQuery.data.organizationName}
-        </span>
+        <b>{invitationQuery.data.organizationName}</b>
         {t("auth.accept_invitation.invited_desc_suffix")}
       </p>
-      {actionError ? (
-        <Alert variant="destructive">
-          <AlertDescription>{actionError}</AlertDescription>
-        </Alert>
-      ) : null}
-      <div className="space-y-2">
-        <Button
-          type="button"
-          variant="secondary"
+      {actionError ? <Note tone="bad">{actionError}</Note> : null}
+      <div className="flex flex-col gap-2">
+        <Btn
+          size="lg"
           className="w-full"
           pending={pendingAction === "accept"}
           disabled={pendingAction !== null}
@@ -256,10 +235,10 @@ function InvitationCard({
           {pendingAction === "accept"
             ? t("auth.accept_invitation.joining")
             : t("auth.accept_invitation.accept")}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
+        </Btn>
+        <Btn
+          variant="quiet"
+          size="lg"
           className="w-full"
           pending={pendingAction === "decline"}
           disabled={pendingAction !== null}
@@ -268,7 +247,7 @@ function InvitationCard({
           {pendingAction === "decline"
             ? t("auth.accept_invitation.declining")
             : t("auth.accept_invitation.decline")}
-        </Button>
+        </Btn>
       </div>
     </AuthPageCard>
   );

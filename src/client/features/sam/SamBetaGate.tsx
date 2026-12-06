@@ -1,7 +1,6 @@
 import { Link } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
-import { GateCard } from "@/client/components/GateCard";
-import { Button } from "@/client/components/ui/button";
+import { SparkleIcon } from "@phosphor-icons/react";
+import { SamGate } from "./SamScreens";
 import { useLocale } from "@/client/lib/i18n";
 
 /**
@@ -13,25 +12,26 @@ import { useLocale } from "@/client/lib/i18n";
 export function SamBetaGate({ onContinue }: { onContinue: () => void }) {
   const { t } = useLocale();
   return (
-    <GateCard
-      icon={Sparkles}
+    <SamGate
+      icon={SparkleIcon}
       title={t("sam.beta_gate.title")}
-      description={
-        <>
-          <p>{t("sam.beta_gate.p1")}</p>
-          <p>{t("sam.beta_gate.p2")}</p>
-        </>
-      }
       actions={
         <>
-          <Button size="lg" nativeButton={false} render={<Link to="/ai" />}>
+          <Link className="o-btn o-btn-primary" to="/ai">
             {t("sam.beta_gate.setup_agent")}
-          </Button>
-          <Button size="lg" variant="ghost" onClick={onContinue}>
+          </Link>
+          <button
+            type="button"
+            className="o-btn o-btn-quiet"
+            onClick={onContinue}
+          >
             {t("sam.beta_gate.use_anyway")}
-          </Button>
+          </button>
         </>
       }
-    />
+    >
+      <p>{t("sam.beta_gate.p1")}</p>
+      <p>{t("sam.beta_gate.p2")}</p>
+    </SamGate>
   );
 }

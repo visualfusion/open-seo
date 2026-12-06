@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { LineChart } from "lucide-react";
+import { ChartLineIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
+import { Spinner } from "@/client/components/optic";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
 import { LOCATIONS } from "@/client/features/keywords/locations";
+import { useLocale } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import {
   addTrackingKeywords,
@@ -23,14 +25,15 @@ export function TrackRankingsMenu({
   projectId,
   queries,
   onAdded,
-  variant = "ghost",
+  trigger = "dock",
 }: {
   projectId: string;
   queries: string[];
   onAdded?: () => void;
-  /** Ghost in the bulk action bar; outline beside other outline buttons. */
-  variant?: "ghost" | "outline";
+  /** A quiet button in the selection dock, or a secondary one in the drawer. */
+  trigger?: "dock" | "button";
 }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
@@ -68,11 +71,19 @@ export function TrackRankingsMenu({
         queryKey: ["rankTrackingConfigSummaries", projectId],
       });
       const skipped = queries.length - result.added;
-      toast.success(
-        `Tracking ${result.added} new keyword${result.added === 1 ? "" : "s"}${skipped > 0 ? ` (${skipped} already tracked, too long, or over the limit)` : ""}`,
+      const baseMsg = t(
+        result.added === 1
+          ? "search_performance.optic.track_added_one"
+          : "search_performance.optic.track_added_many",
+        { count: result.added },
       );
+      const skippedMsg =
+        skipped > 0
+          ? t("search_performance.optic.track_skipped", { skipped })
+          : "";
+      toast.success(`${baseMsg}${skippedMsg}`);
       if (result.checkScheduledSoon) {
-        toast.info("The scheduled check within the hour covers these keywords");
+        toast.info(t("ranks.table_ext.scheduled_soon_toast"));
       }
       onAdded?.();
     },
@@ -81,12 +92,29 @@ export function TrackRankingsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant={variant} size="sm" pending={add.isPending} />}
+        disabled={add.isPending}
+        render={
+          <button
+            type="button"
+            className={
+              trigger === "dock"
+                ? "o-btn o-btn-quiet"
+                : "o-btn o-btn-secondary o-sm"
+            }
+          />
+        }
       >
-        {add.isPending ? null : <LineChart data-icon="inline-start" />}
-        Track rankings
+        {add.isPending ? <Spinner size="xs" /> : <ChartLineIcon aria-hidden />}
+        <span className={trigger === "dock" ? "o-t" : undefined}>
+          {t("search_performance.optic.track_rankings")}
+        </span>
       </DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="end" className="w-72">
+      <DropdownMenuContent
+        side="top"
+        align={trigger === "dock" ? "center" : "end"}
+        sideOffset={trigger === "dock" ? 12 : 8}
+        className="w-72 p-1.5"
+      >
         {configs.length === 0 ? (
           <DropdownMenuItem
             disabled={configsQuery.isLoading}
@@ -95,12 +123,15 @@ export function TrackRankingsMenu({
             }
           >
             {configsQuery.isLoading
-              ? "Loading rank trackers…"
-              : "Set up rank tracking first"}
+              ? t("search_performance.optic.loading_trackers")
+              : t("search_performance.optic.setup_rank_tracking_first")}
           </DropdownMenuItem>
         ) : (
-          <>
-            <DropdownMenuLabel>Add to rank tracker</DropdownMenuLabel>
+          // Base UI needs a label inside a group.
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>
+              {t("search_performance.optic.add_to_rank_tracker")}
+            </DropdownMenuLabel>
             {configs.map((config) => (
               <DropdownMenuItem
                 key={config.id}
@@ -115,7 +146,7 @@ export function TrackRankingsMenu({
                 </span>
               </DropdownMenuItem>
             ))}
-          </>
+          </DropdownMenuGroup>
         )}
       </DropdownMenuContent>
     </DropdownMenu>

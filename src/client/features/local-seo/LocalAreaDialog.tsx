@@ -1,23 +1,18 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { FormDialog } from "@/client/components/FormDialog";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { QueryError } from "@/client/components/QueryState";
-import { Button } from "@/client/components/ui/button";
+import { GlassDialog, Spinner } from "@/client/components/optic";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
 import { updateLocalArea } from "@/serverFunctions/local-seo";
-import { LocalCenterField } from "./LocalCenterField";
+import { AreaPicker, CenterField } from "./LocalFields";
 import type { LocalCenter } from "./LocalCenterMap";
-import {
-  LOCAL_AREAS,
-  localAreaItems,
-  localAreaOf,
-  type LocalArea,
-} from "./localAreas";
-import { useDistanceUnit } from "./useDistanceUnit";
+import { LOCAL_AREAS, localAreaOf, type LocalArea } from "./localAreas";
 
 export function LocalAreaDialog({
   projectId,
   tracker,
+  keywordCount,
   onClose,
 }: {
   projectId: string;
@@ -28,11 +23,11 @@ export function LocalAreaDialog({
     latitude: number;
     longitude: number;
   };
+  keywordCount: number;
   onClose: () => void;
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const queryClient = useQueryClient();
-  const unit = useDistanceUnit();
   const current = {
     area: localAreaOf(tracker),
     center: { latitude: tracker.latitude, longitude: tracker.longitude },
@@ -48,6 +43,8 @@ export function LocalAreaDialog({
           ...value.center,
         },
       }),
+    // The error shows inside the dialog.
+    meta: { errorToast: false },
     onSuccess: async () => {
       await queryClient.invalidateQueries({
         queryKey: ["localSeo", projectId],
@@ -59,51 +56,83 @@ export function LocalAreaDialog({
     defaultValues: current,
     onSubmit: async ({ value }) => {
       // Save is disabled until an area is picked.
-      if (value.area) await save.mutateAsync({ ...value, area: value.area });
+      if (value.area)
+        await save
+          .mutateAsync({ ...value, area: value.area })
+          .catch(() => undefined);
     },
   });
   return (
-    <FormDialog
+    <GlassDialog
+      className="o-area-local-seo"
       title={t("local_seo.change_area")}
+      description={t("local_seo.change_area_optic_desc")}
       onClose={onClose}
+      busy={save.isPending}
+      note={
+        <form.Subscribe selector={(state) => state.values.area}>
+          {(area) =>
+            area && keywordCount
+              ? (() => {
+                  const total = keywordCount * LOCAL_AREAS[area].gridSize ** 2;
+                  return t(
+                    total === 1
+                      ? "local_seo.each_check_searches_one"
+                      : "local_seo.each_check_searches_many",
+                    {
+                      count: total.toLocaleString(
+                        locale === "de" ? "de-DE" : "en-US",
+                      ),
+                    },
+                  );
+                })()
+              : null
+          }
+        </form.Subscribe>
+      }
       actions={
         <>
-          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
+          <button
+            type="button"
+            className="o-btn o-btn-quiet"
+            disabled={save.isPending}
+            onClick={onClose}
+          >
             {t("common.cancel")}
-          </Button>
+          </button>
           <form.Subscribe
             selector={(state) => !state.values.area || state.isDefaultValue}
           >
             {(disabled) => (
-              <Button
+              <button
                 type="submit"
                 form="local-area"
-                pending={save.isPending}
-                disabled={disabled}
+                className="o-btn o-btn-primary"
+                disabled={disabled || save.isPending}
               >
+                {save.isPending ? <Spinner size="xs" /> : null}
                 {t("local_seo.save_area")}
-              </Button>
+              </button>
             )}
           </form.Subscribe>
         </>
       }
     >
       <form.AppForm>
-        <form.Form id="local-area" className="space-y-4">
-          <form.AppField name="area">
+        <form.Form id="local-area" className="o-ls-form">
+          <form.Field name="area">
             {(field) => (
-              <field.SelectField
-                label={t("local_seo.area_to_check")}
-                description={t("local_seo.change_area_desc")}
-                items={localAreaItems(unit, t)}
+              <AreaPicker
+                value={field.state.value}
+                onChange={field.handleChange}
               />
             )}
-          </form.AppField>
+          </form.Field>
           <form.Subscribe selector={(state) => state.values.area}>
             {(area) => (
               <form.Field name="center">
                 {(field) => (
-                  <LocalCenterField
+                  <CenterField
                     projectId={projectId}
                     center={field.state.value}
                     // A grid saved before areas existed shows as it is until
@@ -117,12 +146,17 @@ export function LocalAreaDialog({
           </form.Subscribe>
         </form.Form>
       </form.AppForm>
-      {save.isError && (
-        <QueryError
-          error={save.error}
-          fallback={t("local_seo.save_area_failed")}
-        />
-      )}
-    </FormDialog>
+      {save.isError ? (
+        <p className="o-error-strip o-ls-strip" role="alert">
+          <WarningIcon aria-hidden />
+          <span>
+            {getStandardErrorMessage(
+              save.error,
+              t("local_seo.save_area_failed"),
+            )}
+          </span>
+        </p>
+      ) : null}
+    </GlassDialog>
   );
 }

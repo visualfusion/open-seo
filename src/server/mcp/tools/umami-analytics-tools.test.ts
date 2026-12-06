@@ -8,7 +8,7 @@ import { makeToolContext, textContent } from "./tool-test-support";
 
 const mocks = vi.hoisted(() => ({
   runReport: vi.fn(),
-  getProjectForOrganization: vi.fn(),
+  getAccessibleProject: vi.fn(),
 }));
 
 vi.mock("cloudflare:workers", () => ({ env: {} }));
@@ -17,7 +17,7 @@ vi.mock("@/server/features/umami/services/UmamiReportingService", () => ({
 }));
 vi.mock("@/server/features/projects/services/ProjectService", () => ({
   ProjectService: {
-    getProjectForOrganization: mocks.getProjectForOrganization,
+    getAccessibleProject: mocks.getAccessibleProject,
   },
 }));
 
@@ -26,7 +26,7 @@ const page = { projectId: "project_1", limit: 100, offset: 0 };
 
 describe("Umami MCP tools", () => {
   beforeEach(() => {
-    mocks.getProjectForOrganization.mockResolvedValue({ id: "project_1" });
+    mocks.getAccessibleProject.mockResolvedValue({ id: "project_1" });
     mocks.runReport.mockResolvedValue({
       status: "ok",
       source: { provider: "umami", websiteName: "Site" },

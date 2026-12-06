@@ -1,12 +1,7 @@
-import { useLocale } from "@/client/lib/i18n";
-import { AlertTriangle, Info } from "lucide-react";
+import { WarningIcon, InfoIcon } from "@phosphor-icons/react";
 import { SafeExternalLink } from "@/client/components/SafeExternalLink";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
+import { useLocale } from "@/client/lib/i18n";
 
 const EVERY_APP_GOOGLE_SETUP_URL =
   "https://everyapp.com/docs/providers/google#connect-accounts";
@@ -23,13 +18,11 @@ export function GoogleOAuthSetupWarning({
     // Google connects through the gateway, which holds the Google client;
     // OpenSEO holds none here (server/features/google/googleAccess.ts).
     return (
-      <Alert variant="info">
-        <Info className="size-4" />
-        <AlertTitle>
-          {t("integrations.details.add_google_to_every_app_first")}
-        </AlertTitle>
-        <AlertDescription>
+      <div className="o-ws-note">
+        <InfoIcon aria-hidden />
+        <div className="o-ws-note-text">
           <p>
+            <b>{t("integrations.details.add_google_to_every_app_first")}.</b>{" "}
             {t("integrations.details.an_owner_or_admin_a_google")}{" "}
             <code>
               https://&lt;your gateway&gt;/connect/google-workspace/callback
@@ -42,32 +35,34 @@ export function GoogleOAuthSetupWarning({
             {t("integrations.details.then_connect")} {integrationName}{" "}
             {t("integrations.details.here")}
           </p>
-          <SafeExternalLink
-            url={EVERY_APP_GOOGLE_SETUP_URL}
-            label={t("integrations.details.how_to_add_a_provider")}
-            className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-          />
-        </AlertDescription>
-      </Alert>
+          <p>
+            <SafeExternalLink
+              url={EVERY_APP_GOOGLE_SETUP_URL}
+              label={t("integrations.details.how_to_add_a_provider")}
+              className="o-ws-ext"
+            />
+          </p>
+        </div>
+      </div>
     );
   }
   return (
-    <Alert variant="warning">
-      <AlertTriangle className="size-4" />
-      <AlertTitle>
-        {t("integrations.details.google_oauth_client_not_configured")}
-      </AlertTitle>
-      <AlertDescription>
+    <div className="o-ws-note o-ws-note-warn">
+      <WarningIcon aria-hidden />
+      <div className="o-ws-note-text">
         <p>
+          <b>{t("integrations.details.google_oauth_client_not_configured")}.</b>{" "}
           {t("integrations.details.add_your_google_client_this_openseo")}{" "}
           {integrationName}.
         </p>
-        <SafeExternalLink
-          url={docsUrl}
-          label={t("shell.open_setup_guide")}
-          className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-        />
-      </AlertDescription>
-    </Alert>
+        <p>
+          <SafeExternalLink
+            url={docsUrl}
+            label={t("integrations.details.open_setup_guide")}
+            className="o-ws-ext"
+          />
+        </p>
+      </div>
+    </div>
   );
 }

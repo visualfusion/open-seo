@@ -1,22 +1,7 @@
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import {
-  AlertCircle,
-  Ban,
-  CheckCircle,
-  FileWarning,
-  Info,
-  TriangleAlert,
-  type LucideIcon,
-} from "lucide-react";
-import { cn } from "cn";
-import { Badge } from "@/client/components/ui/badge";
-import { Spinner } from "@/client/components/ui/spinner";
-import { useLocale } from "@/client/lib/i18n";
 import { getAuditCapabilities } from "@/serverFunctions/audit";
-import type { IssueSeverity } from "@/shared/audit-issues";
-import { AuditStatus } from "@/shared/audit-status";
 import { parseDbTimestamp } from "@/client/lib/db-timestamp";
+import { getCurrentLocale, type Locale, useLocale } from "@/client/lib/i18n";
 
 export function extractPathname(url: string): string {
   try {
@@ -34,18 +19,10 @@ export function extractHostname(url: string): string {
   }
 }
 
-export function formatDate(dateStr: string, locale = "en"): string {
-  return parseDbTimestamp(dateStr).toLocaleDateString(
-    locale === "de" ? "de-DE" : "en-US",
-    {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    },
-  );
-}
-
-export function formatStartedAt(dateStr: string, locale = "en"): string {
+export function formatStartedAt(
+  dateStr: string,
+  locale: Locale = getCurrentLocale(),
+): string {
   return parseDbTimestamp(dateStr).toLocaleString(
     locale === "de" ? "de-DE" : "en-US",
     {
@@ -54,106 +31,6 @@ export function formatStartedAt(dateStr: string, locale = "en"): string {
       hour: "numeric",
       minute: "2-digit",
     },
-  );
-}
-
-export function StatusBadge({ status }: { status: AuditStatus }) {
-  const { t } = useLocale();
-  if (status === AuditStatus.Running) {
-    return (
-      <Badge variant="info">
-        <Spinner /> {t("audit.running")}
-      </Badge>
-    );
-  }
-
-  if (status === AuditStatus.Completed) {
-    return (
-      <Badge variant="success">
-        <CheckCircle /> {t("audit.done")}
-      </Badge>
-    );
-  }
-
-  if (status === AuditStatus.Refused) {
-    return (
-      <Badge variant="destructive">
-        <Ban /> Blocked
-      </Badge>
-    );
-  }
-
-  return (
-    <Badge variant="destructive">
-      <AlertCircle /> {t("audit.failed")}
-    </Badge>
-  );
-}
-
-export function HttpStatusBadge({ code }: { code: number | null }) {
-  if (!code) return <Badge variant="outline">-</Badge>;
-  const variant =
-    code >= 200 && code < 300
-      ? "success"
-      : code >= 300 && code < 400
-        ? "warning"
-        : "destructive";
-  return <Badge variant={variant}>{code}</Badge>;
-}
-
-type ScoreTone = "success" | "warning" | "destructive";
-
-/** Lighthouse score bands: 90 and up is good, 50 to 89 needs work, below 50 is poor. */
-export function scoreTone(score: number | null): ScoreTone | null {
-  if (score == null) return null;
-  if (score >= 90) return "success";
-  if (score >= 50) return "warning";
-  return "destructive";
-}
-
-export const SCORE_TEXT_CLASS: Record<ScoreTone, string> = {
-  success: "text-success",
-  warning: "text-warning",
-  destructive: "text-destructive",
-};
-
-export function LighthouseScoreBadge({ score }: { score: number | null }) {
-  const tone = scoreTone(score);
-  if (tone == null) {
-    return <span className="text-xs text-muted-foreground">-</span>;
-  }
-  return (
-    <span className={cn("text-sm font-medium", SCORE_TEXT_CLASS[tone])}>
-      {score}
-    </span>
-  );
-}
-
-const SEVERITY_BADGE: Record<
-  IssueSeverity,
-  { variant: "destructive" | "warning" | "info"; icon: LucideIcon }
-> = {
-  critical: { variant: "destructive", icon: FileWarning },
-  warning: { variant: "warning", icon: TriangleAlert },
-  info: { variant: "info", icon: Info },
-};
-
-/** The one way audit and Lighthouse pages show an issue severity. */
-export function SeverityBadge({
-  severity,
-  children,
-  title,
-}: {
-  severity: IssueSeverity;
-  children: ReactNode;
-  title?: string;
-}) {
-  const { variant, icon: Icon } = SEVERITY_BADGE[severity];
-  return (
-    <Badge variant={variant} title={title}>
-      <Icon />
-      {children}
-    </Badge>
   );
 }
 
@@ -174,7 +51,7 @@ export function BotProtectionAdvice({
   /** Whether this audit already rendered JavaScript. */
   rendered: boolean;
 }) {
-  const { t, locale } = useLocale();
+  const { t } = useLocale();
   const canRender =
     useAuditCapabilities(projectId).data?.canRenderJavaScript === true;
   const desktopCrawlers = (
@@ -186,7 +63,7 @@ export function BotProtectionAdvice({
       >
         LibreCrawl
       </a>{" "}
-      {locale === "de" ? "oder" : t("billing.details.or")}{" "}
+      {t("audit.details.optic.or")}{" "}
       <a
         href="https://www.screamingfrog.co.uk/seo-spider/"
         target="_blank"
@@ -197,28 +74,18 @@ export function BotProtectionAdvice({
     </>
   );
 
-  if (!rendered && canRender) {
-    const parts = t("audit.bot_advice_render", {
-      crawlers: "___CRAWLERS___",
-    }).split("___CRAWLERS___");
-    return (
-      <>
-        {parts[0]}
-        {desktopCrawlers}
-        {parts[1] || null}
-      </>
-    );
-  }
-
-  const template = rendered
-    ? t("audit.bot_advice_rendered", { crawlers: "___CRAWLERS___" })
-    : t("audit.bot_advice_desktop", { crawlers: "___CRAWLERS___" });
-  const parts = template.split("___CRAWLERS___");
+  const key =
+    !rendered && canRender
+      ? "audit.details.optic.bot_advice_render"
+      : rendered
+        ? "audit.details.optic.bot_advice_rendered"
+        : "audit.details.optic.bot_advice_desktop";
+  const parts = t(key).split("{crawlers}");
   return (
     <>
       {parts[0]}
       {desktopCrawlers}
-      {parts[1] || null}
+      {parts[1]}
     </>
   );
 }

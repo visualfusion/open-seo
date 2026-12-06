@@ -1,19 +1,16 @@
-import { useLocale } from "@/client/lib/i18n";
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/client/components/ui/button";
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/client/components/ui/dialog";
 import { GoogleGlyph } from "@/client/features/gsc/GoogleGlyph";
 import { startGoogleLink } from "@/client/features/integrations/startGoogleLink";
 import { onboardingAnswersQueryOptions } from "@/client/features/onboarding/onboardingModel";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { useLocale } from "@/client/lib/i18n";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getGscGrantStatus } from "@/serverFunctions/gsc";
 import { dismissGscNudge } from "@/serverFunctions/onboarding";
@@ -94,7 +91,7 @@ export function GscReEngagementModal({
 
   function handleConnect() {
     captureClientEvent("gsc:nudge_connect_clicked");
-    // Resolve the nudge up fronthe user is leaving for Google's consent
+    // Resolve the nudge up front: the user is leaving for Google's consent
     // screen, and on return they'll either have a grant (which suppresses this
     // anyway) or have abandoned it — neither case should re-nag.
     persistDismiss();
@@ -113,31 +110,45 @@ export function GscReEngagementModal({
         if (!open) handleDismiss();
       }}
     >
-      <DialogContent className="sm:max-w-lg" initialFocus={connectRef}>
-        <DialogHeader>
-          <DialogTitle className="text-lg">
-            {t("integrations.dashboard_ext.site_parts.connect_gsc_title")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("integrations.details.bring_your_real_clicks_openseo_and")}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
+      <DialogContent
+        className="o-area-search-performance sp-nudge gap-5 p-6 sm:max-w-md"
+        showCloseButton={false}
+        initialFocus={connectRef}
+      >
+        <div className="flex items-start gap-4">
+          <span className="sp-nudge-mark" aria-hidden>
+            <GoogleGlyph className="size-5" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <DialogTitle className="text-[15px] leading-5 font-semibold">
+              {t("integrations.dashboard_ext.site_parts.connect_gsc_title")}
+            </DialogTitle>
+            <DialogDescription className="o-dialog-body">
+              {t("integrations.details.bring_your_real_clicks_openseo_and")}
+            </DialogDescription>
+          </div>
+        </div>
+        <div className="o-dialog-actions">
           <button
             type="button"
-            className="px-2 text-sm text-muted-foreground outline-none hover:text-foreground focus-visible:underline"
+            className="o-btn o-btn-quiet"
             onClick={handleDismiss}
           >
             {t("integrations.details.maybe_later")}
           </button>
-          <Button ref={connectRef} onClick={handleConnect}>
-            {/* Google's mark needs a white tile to stay legible on a colored button. */}
-            <span className="flex size-6 items-center justify-center rounded bg-white">
-              <GoogleGlyph className="size-[16px]" />
+          <button
+            ref={connectRef}
+            type="button"
+            className="o-btn o-btn-primary"
+            onClick={handleConnect}
+          >
+            {/* Google's mark needs a white chip to stay legible on blue. */}
+            <span className="sp-nudge-chip" aria-hidden>
+              <GoogleGlyph className="size-3.5" />
             </span>
             {t("auth.onboarding.gsc.connect_google")}
-          </Button>
-        </DialogFooter>
+          </button>
+        </div>
       </DialogContent>
     </Dialog>
   );

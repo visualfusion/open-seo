@@ -1,10 +1,8 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { ChevronLeft } from "lucide-react";
+import { CaretLeftIcon } from "@phosphor-icons/react";
 import { toast } from "sonner";
-import { QueryError } from "@/client/components/QueryState";
 import { StatusScreen } from "@/client/components/StatusScreen";
 import {
   billingAccountQueryOptions,
@@ -19,7 +17,6 @@ import { PlanChangeAction } from "@/client/features/billing/PlanChange";
 import { UpgradePlanDialog } from "@/client/features/billing/UpgradePlanDialog";
 import { PlanPageAccountMenu } from "@/client/features/billing/PlanPageAccountMenu";
 import { PlanOfferCard } from "@/client/features/billing/PlanOfferCard";
-import { SubscribeFooter } from "@/client/features/billing/SubscribeFooter";
 import {
   TIERS,
   isTier,
@@ -32,12 +29,9 @@ import { getSubscribeRouteState } from "@/client/features/billing/route-state";
 import { normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { useCanManageBilling } from "@/client/features/team/organizationQueries";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import {
-  ToggleGroup,
-  ToggleGroupItem,
-} from "@/client/components/ui/toggle-group";
+import { Btn, Seg } from "@/client/components/optic";
+import { LoadError } from "@/client/features/settings/optic/layout";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { pageHead } from "@/client/lib/pageHead";
 import { isMonthlyPlan } from "@/shared/billing";
 
@@ -46,13 +40,8 @@ import { isMonthlyPlan } from "@/shared/billing";
 const FINALIZING_TIMEOUT_MS = 30_000;
 const FINALIZING_POLL_MS = 1000;
 
-// The billing period switch is a segmented control: the chosen period sits
-// raised on the muted track.
-const PERIOD_ITEM_CLASS =
-  "h-8 gap-2 rounded-md! px-3 text-muted-foreground hover:bg-transparent aria-pressed:bg-card aria-pressed:text-foreground aria-pressed:shadow-sm";
-
 export const Route = createFileRoute("/_authenticated/subscribe")({
-  head: () => pageHead("Choose a plan"),
+  head: () => pageHead(getTranslation("billing.details.choose_a_plan")),
   // The loader fills the module-scoped query client, so keep it out of server
   // requests: one worker isolate must not cache another account's billing.
   ssr: false,
@@ -114,13 +103,10 @@ function SubscribePage() {
   const [attachingPlan, setAttachingPlan] = useState<Tier | null>(null);
   // The pricing page's Yearly switch carries over with ?billing=yearly.
   const [yearly, setYearly] = useState(billing === "yearly");
-  // The yearly dialog, for a subscriber who picks a yearly plan, keeps its
-  // last plan so its text doesn't blank out while it animates closed.
-  const [annualPlan, setAnnualPlan] = useState<Tier>("base");
-  const [annualDialogOpen, setAnnualDialogOpen] = useState(false);
-  // Kept after closing, like the yearly dialog's plan.
-  const [upgradeTier, setUpgradeTier] = useState<Tier>("pro");
-  const [upgradeDialogOpen, setUpgradeDialogOpen] = useState(false);
+  // The plan whose yearly-switch dialog is open, for a subscriber who picks
+  // a yearly plan, and the plan whose upgrade dialog is open.
+  const [annualPlan, setAnnualPlan] = useState<Tier | null>(null);
+  const [upgradeTier, setUpgradeTier] = useState<Tier | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [finalizingTimedOut, setFinalizingTimedOut] = useState(false);
   const checkoutCompleted = checkout === "success";
@@ -244,7 +230,7 @@ function SubscribePage() {
               className="underline underline-offset-2 hover:text-foreground"
               href={`mailto:${SUPPORT_EMAIL}`}
             >
-              {t("sam.support.email_title")} {SUPPORT_EMAIL}
+              {t("billing.details.email_support", { v1: SUPPORT_EMAIL })}
             </a>
             .
           </>
@@ -256,11 +242,10 @@ function SubscribePage() {
   if (subscribeRouteState === "error") {
     return (
       <StatusScreen logo title={t("ui.details.billing_unavailable")} size="sm">
-        <QueryError
-          cause={accountQuery.error}
+        <LoadError
           fallback={t("ui.details.we_couldn_t_verify_now_please")}
           onRetry={() => void accountQuery.refetch()}
-          isRetrying={accountQuery.isFetching}
+          retrying={accountQuery.isFetching}
         />
       </StatusScreen>
     );
@@ -276,7 +261,7 @@ function SubscribePage() {
       setError(
         getStandardErrorMessage(
           err,
-          "We couldn't start the checkout. Please try again.",
+          t("billing.details.couldn_t_start_checkout"),
         ),
       );
       setAttachingPlan(null);
@@ -285,7 +270,6 @@ function SubscribePage() {
 
   function openAnnualDialog(tier: Tier) {
     setAnnualPlan(tier);
-    setAnnualDialogOpen(true);
     captureClientEvent("billing:annual_plan_interest", {
       planId: TIERS[tier].offer.planId,
     });
@@ -298,26 +282,26 @@ function SubscribePage() {
     <div className="w-full max-w-5xl space-y-8 pt-12 pb-4">
       {/* Pinned like the account menu across from it, at the same height. */}
       {isUpgradeFlow ? (
-        <div className="fixed top-4 left-4 z-20">
-          <Button
-            variant="ghost"
+        <div className="o-plan-back">
+          <Btn
+            variant="quiet"
+            icon={<CaretLeftIcon aria-hidden />}
             onClick={() => void navigate({ to: "/", replace: true })}
           >
-            <ChevronLeft />
             {t("ui.details.back_to_app")}
-          </Button>
+          </Btn>
         </div>
       ) : null}
       <PlanPageAccountMenu email={session?.user?.email} />
 
-      <div className="space-y-6">
-        <div className="mx-auto max-w-md space-y-2 text-center">
+      <div className="flex flex-col items-center gap-6">
+        <div className="o-plan-head">
           <img
             src="/transparent-logo.png"
             alt="OpenSEO"
-            className="mx-auto mb-4 size-10 rounded-lg"
+            className="o-auth-logo"
           />
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1>
             {isChangingPlan
               ? t("billing.details.change_your_plan")
               : isUpgradeFlow
@@ -328,33 +312,28 @@ function SubscribePage() {
                     })
                   : t("ui.details.welcome_to_openseo")}
           </h1>
-          <p className="text-sm text-balance text-muted-foreground">
-            {t("ui.details.seo_on_your_terms_in_one")}
-          </p>
+          <p>{t("ui.details.seo_on_your_terms_in_one")}</p>
         </div>
 
-        {isChangingPlan ? null : (
-          <ToggleGroup
-            spacing={0}
-            value={[yearly ? "yearly" : "monthly"]}
-            onValueChange={(next) => {
-              // A press on the active item empties the group. Keep one item on.
-              if (next[0]) setYearly(next[0] === "yearly");
-            }}
-            className="mx-auto rounded-lg bg-foreground/[0.06] p-1"
-            aria-label={t("ui.details.billing_period")}
-          >
-            <ToggleGroupItem value="monthly" className={PERIOD_ITEM_CLASS}>
-              {t("ui.details.monthly")}
-            </ToggleGroupItem>
-            <ToggleGroupItem value="yearly" className={PERIOD_ITEM_CLASS}>
-              {t("billing.details.yearly")}
-              <Badge variant="soft">
-                {t("billing.details.two_months_free")}
-              </Badge>
-            </ToggleGroupItem>
-          </ToggleGroup>
-        )}
+        <Seg
+          label={t("ui.details.billing_period")}
+          value={yearly ? "yearly" : "monthly"}
+          onChange={(period) => setYearly(period === "yearly")}
+          options={[
+            { value: "monthly", label: t("ui.details.monthly") },
+            {
+              value: "yearly",
+              label: (
+                <span className="o-plan-period">
+                  {t("billing.details.yearly")}
+                  <span className="o-ws-tag o-ws-tag-accent">
+                    {t("billing.details.two_months_free")}
+                  </span>
+                </span>
+              ),
+            },
+          ]}
+        />
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -366,10 +345,10 @@ function SubscribePage() {
               <PlanOfferCard
                 key={tier}
                 offer={offer}
-                description={t(description)}
+                description={description}
                 priceUsd={yearly ? annual.priceUsd : offer.priceUsd}
                 period={yearly ? "year" : "month"}
-                features={features.map((feature) => t(feature))}
+                features={features}
                 highlighted={tier === highlightedPlan}
               >
                 {!canManageBilling ? null : isChangingPlan ? (
@@ -378,16 +357,14 @@ function SubscribePage() {
                     currentPlanId={paidPlanId}
                     highlighted={tier === highlightedPlan}
                     yearly={yearly}
-                    onUpgrade={() => {
-                      setUpgradeTier(tier);
-                      setUpgradeDialogOpen(true);
-                    }}
+                    onUpgrade={() => setUpgradeTier(tier)}
                     onSwitchToYearly={() => openAnnualDialog(tier)}
                   />
                 ) : (
-                  <Button
+                  <Btn
+                    size="lg"
                     className="w-full"
-                    variant={tier === highlightedPlan ? "default" : "outline"}
+                    variant={tier === highlightedPlan ? "primary" : "secondary"}
                     pending={attachingPlan === tier}
                     // One checkout at a time: a second one would replace the first.
                     disabled={attachingPlan !== null}
@@ -396,30 +373,62 @@ function SubscribePage() {
                     {attachingPlan === tier
                       ? t("ui.details.redirecting")
                       : t("ui.details.subscribe")}
-                  </Button>
+                  </Btn>
                 )}
               </PlanOfferCard>
             );
           })}
       </div>
 
-      <SubscribeFooter
-        error={error}
-        canManageBilling={canManageBilling}
-        isChangingPlan={isChangingPlan}
-      />
+      {error || !canManageBilling ? (
+        <div className="mx-auto max-w-md space-y-2 text-center">
+          {error ? (
+            <p role="alert" className="o-auth-error">
+              {error}
+            </p>
+          ) : null}
+          {canManageBilling ? null : (
+            <p className="o-auth-text">
+              {isChangingPlan
+                ? t("billing.details.only_owner_can_change_plan")
+                : t("ui.details.only_the_organization_owner_to_upgrade")}
+            </p>
+          )}
+        </div>
+      ) : null}
 
-      <AnnualPlanDialog
-        open={annualDialogOpen}
-        onOpenChange={setAnnualDialogOpen}
-        planName={TIERS[annualPlan].offer.name}
-        annualPriceUsd={TIERS[annualPlan].annual.priceUsd}
-      />
+      <p className="o-plan-foot flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
+        <a
+          href="https://openseo.so/pricing"
+          target="_blank"
+          rel="noreferrer"
+          onClick={() => captureClientEvent("billing:pricing_estimator_click")}
+        >
+          {t("ui.details.how_far_do_usage_credits_go")}{" "}
+          <span aria-hidden="true">&#8599;</span>
+        </a>
+        <span aria-hidden="true">&middot;</span>
+        <span>{t("billing.details.30_day_money_back_guarantee")}</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>{t("billing.details.cancel_anytime")}</span>
+        <span aria-hidden="true">&middot;</span>
+        <span>
+          {t("billing.details.questions")}{" "}
+          <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+        </span>
+      </p>
 
-      {isChangingPlan ? (
+      {annualPlan ? (
+        <AnnualPlanDialog
+          onClose={() => setAnnualPlan(null)}
+          planName={TIERS[annualPlan].offer.name}
+          annualPriceUsd={TIERS[annualPlan].annual.priceUsd}
+        />
+      ) : null}
+
+      {isChangingPlan && upgradeTier ? (
         <UpgradePlanDialog
-          open={upgradeDialogOpen}
-          onOpenChange={setUpgradeDialogOpen}
+          onClose={() => setUpgradeTier(null)}
           offer={TIERS[upgradeTier].offer}
         />
       ) : null}

@@ -1,21 +1,13 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useEffect } from "react";
 import { useLocation } from "@tanstack/react-router";
-import { Check, ExternalLink } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { CheckIcon, ArrowSquareOutIcon } from "@phosphor-icons/react";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import {
   closeExportToSheetsModal,
   openGoogleSheetsTab,
   useExportToSheetsModalState,
 } from "@/client/lib/exportToSheets";
+import { useLocale } from "@/client/lib/i18n";
 
 export function ExportToSheetsModal() {
   const { t } = useLocale();
@@ -38,36 +30,27 @@ export function ExportToSheetsModal() {
   };
 
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) closeExportToSheetsModal();
-      }}
-    >
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle className="flex items-center gap-2 pr-8 leading-snug">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
-              <Check className="size-4" />
-            </span>
-            {t(
-              rowCount === 1
-                ? "ui.sheets_modal.copied_badge_one"
-                : "ui.sheets_modal.copied_badge",
-              { rows: rowCount },
-            )}
-          </DialogTitle>
-          <DialogDescription>
-            {t("ui.details.open_a_new_google_fill_it")}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button onClick={handleOpenSheet}>
-            {t("ui.sheets_modal.open_sheets")}
-            <ExternalLink data-icon="inline-end" />
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <GlassDialog
+      closeButton
+      className="[--o-dialog-title-h:32px]"
+      onClose={closeExportToSheetsModal}
+      title={
+        <span className="flex items-center gap-2">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-success/15 text-success">
+            <CheckIcon className="size-4" aria-hidden />
+          </span>
+          {rowCount === 1
+            ? t("ui.sheets_modal.copied_title_one")
+            : t("ui.sheets_modal.copied_title", { rows: rowCount })}
+        </span>
+      }
+      description={t("ui.details.open_a_new_google_fill_it")}
+      actions={
+        <Btn variant="primary" onClick={handleOpenSheet}>
+          {t("ui.sheets_modal.open_sheets")}
+          <ArrowSquareOutIcon aria-hidden />
+        </Btn>
+      }
+    />
   );
 }

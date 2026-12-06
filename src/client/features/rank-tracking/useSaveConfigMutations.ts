@@ -4,8 +4,9 @@ import {
   createRankTrackingConfig,
   updateRankTrackingConfig,
 } from "@/serverFunctions/rank-tracking";
-import { getTranslation } from "@/client/lib/i18n";
+import { getCurrentLocale, getTranslation } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
+import { formatKeywordLimitMessage } from "./optic/positions";
 import type {
   RankCheckScheduleTime,
   RankTrackingConfig,
@@ -21,6 +22,7 @@ export type SaveConfigInput = {
   locationName: string | undefined;
   schedule: RankTrackingConfig["scheduleInterval"];
   scheduleTime: RankCheckScheduleTime | undefined;
+  copyKeywordsFromConfigId?: string;
 };
 
 function commonFields(input: SaveConfigInput) {
@@ -38,10 +40,12 @@ function commonFields(input: SaveConfigInput) {
 export function useSaveConfigMutations(input: {
   projectId: string;
   existingConfig?: RankTrackingConfig | null;
-  onCreated: (configId: string) => void;
+  isAddLocation?: boolean;
+  onCreated: (configId: string, meta: { copiedFromSource: boolean }) => void;
   onUpdated: () => void;
 }) {
-  const { projectId, existingConfig, onCreated, onUpdated } = input;
+  const { projectId, existingConfig, isAddLocation, onCreated, onUpdated } =
+    input;
 
   const createMutation = useMutation({
     mutationFn: (fields: SaveConfigInput) =>
@@ -51,12 +55,49 @@ export function useSaveConfigMutations(input: {
           ...commonFields(fields),
           locationName:
             fields.targetingMode === "local" ? fields.locationName : undefined,
+          copyKeywordsFromConfigId: fields.copyKeywordsFromConfigId,
         },
       }),
-    onSuccess: (result) => {
+    onSuccess: (result, fields) => {
       captureClientEvent("rank_tracking:config_create");
-      toast.success(getTranslation("ranks.table_ext.domain_added"));
-      onCreated(result.id);
+      const locale = getCurrentLocale();
+      const copiedFromSource = Boolean(fields.copyKeywordsFromConfigId);
+      if (copiedFromSource && result.copiedKeywords > 0) {
+        toast.success(
+          getTranslation(
+            result.copiedKeywords === 1
+              ? "ranks.details.location_added_with_keywords_one"
+              : "ranks.details.location_added_with_keywords",
+            locale,
+            { count: result.copiedKeywords },
+          ),
+        );
+      } else if (isAddLocation) {
+        toast.success(getTranslation("ranks.details.location_added", locale));
+      } else {
+        toast.success(getTranslation("ranks.table_ext.domain_added", locale));
+      }
+      if (result.overLimit) {
+        const { notAdded, limit } = result.overLimit;
+        toast.warning(
+          getTranslation(
+            notAdded === 1
+              ? "ranks.details.keywords_not_copied_one"
+              : "ranks.details.keywords_not_copied",
+            locale,
+            {
+              count: notAdded,
+              reason: formatKeywordLimitMessage(limit, locale),
+            },
+          ),
+        );
+      }
+      if (result.checkScheduledSoon) {
+        toast.info(
+          getTranslation("ranks.table_ext.scheduled_soon_toast", locale),
+        );
+      }
+      onCreated(result.id, { copiedFromSource });
     },
   });
 
@@ -66,11 +107,11 @@ export function useSaveConfigMutations(input: {
         data: {
           projectId,
           configId: existingConfig!.id,
-          ...commonFields(fields),
-          // null clears a previously-set local target; undefined would leave
-          // the old location_name in the DB and silently keep city targeting.
-          locationName:
-            fields.targetingMode === "local" ? fields.locationName : null,
+          domain: fields.domain,
+          devices: fields.devices,
+          serpDepth: fields.serpDepth,
+          scheduleInterval: fields.schedule,
+          scheduleTime: fields.scheduleTime,
         },
       }),
     onSuccess: () => {

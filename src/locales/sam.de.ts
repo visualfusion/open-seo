@@ -153,4 +153,18 @@ export const samDe = {
   new_chat: "Neuer Chat",
   sidebar_empty: "Noch keine Chats. Starte einen neuen.",
   archive_chat: "Chat archivieren",
+  message_sam: "Nachricht an SAM",
+  send_title: "Senden (Enter)",
+  checking_ai_setup: "KI-Einrichtung wird geprüft",
+  check_ai_setup_error: "KI-Einrichtung konnte nicht geprüft werden",
+  could_not_load_chats: "Chats konnten nicht geladen werden",
+  could_not_start_chat: "Neuer Chat konnte nicht gestartet werden",
+  opening_chat: "Dein Chat wird geöffnet",
+  chat_missing_title: "Dieser Chat ist nicht mehr hier",
+  chat_missing_short: "Er wurde archiviert oder existiert nicht.",
+  loading_conversation: "Unterhaltung wird geladen",
+  sam_is_replying: "SAM antwortet",
+  hey_im_sam: "Hi, ich bin SAM",
+  intro_body:
+    "Dein integrierter SEO-Agent. Ich kann Keywords recherchieren, Wettbewerber analysieren, deine SERPs, Backlinks, dein Rank-Tracking und deine Search Console auswerten und daraus konkrete nächste Schritte für dieses Projekt ableiten.",
 };

@@ -1,7 +1,9 @@
 import { Link } from "@tanstack/react-router";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import type { PlanOffer } from "@/client/features/billing/plan-offers";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { useLocale } from "@/client/lib/i18n";
 import {
   canUpgradePlan,
   isMonthlyPlan,
@@ -11,16 +13,16 @@ import {
 /** Opens the plan picker from Billing. Yearly plans and plans granted by
  *  hand change by email, so they get no button. */
 export function ChangePlanButton({ planId }: { planId: string | null }) {
+  const { t } = useLocale();
   if (!isMonthlyPlan(planId)) return null;
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      nativeButton={false}
-      render={<Link to={SUBSCRIBE_ROUTE} search={{ upgrade: true }} />}
+    <Link
+      to={SUBSCRIBE_ROUTE}
+      search={{ upgrade: true }}
+      className="o-btn o-btn-secondary"
     >
-      Change plan
-    </Button>
+      {t("billing.details.change_plan")}
+    </Link>
   );
 }
 
@@ -42,49 +44,46 @@ export function PlanChangeAction({
   onUpgrade: () => void;
   onSwitchToYearly: () => void;
 }) {
+  const { t } = useLocale();
   if (yearly) {
     return (
-      <Button
+      <Btn
+        size="lg"
         className="w-full"
-        variant={highlighted ? "default" : "outline"}
+        variant={highlighted ? "primary" : "secondary"}
         onClick={onSwitchToYearly}
       >
-        Switch to yearly
-      </Button>
+        {t("billing.details.switch_to_yearly")}
+      </Btn>
     );
   }
   if (offer.planId === currentPlanId) {
     return (
-      <Button className="w-full" variant="outline" disabled>
-        Current plan
-      </Button>
+      <Btn size="lg" className="w-full" disabled>
+        {t("billing.details.current_plan")}
+      </Btn>
     );
   }
   if (canUpgradePlan(currentPlanId, offer.planId)) {
     return (
-      <Button
+      <Btn
+        size="lg"
         className="w-full"
-        variant={highlighted ? "default" : "outline"}
+        variant={highlighted ? "primary" : "secondary"}
         onClick={onUpgrade}
       >
-        Upgrade
-      </Button>
+        {t("billing.details.upgrade")}
+      </Btn>
     );
   }
   return (
-    <Button
-      className="w-full"
-      variant="outline"
-      nativeButton={false}
-      render={
-        <a
-          href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-            `Switch to the ${offer.name}`,
-          )}`}
-        />
-      }
+    <a
+      className={cn(btnClass("secondary", "lg"), "w-full")}
+      href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+        t("billing.details.switch_to_the_value", { v1: offer.name }),
+      )}`}
     >
-      Email us to switch
-    </Button>
+      {t("billing.details.email_us_to_switch")}
+    </a>
   );
 }

@@ -4,32 +4,21 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ONE_CLICK_INSTALLS } from "@/client/features/ai-mcp/agentInstalls";
 import { getAgentSetupPrompt } from "@/client/features/ai-mcp/agentSetupPrompt";
-import { AgentSetupPanel } from "@/client/features/ai-mcp/AgentSetupPanel";
-import { CopyButton } from "@/client/components/CopyButton";
-import { useLocale } from "@/client/lib/i18n";
+import { AGENT_SETUP_DOCS_URL } from "@/client/features/ai-mcp/AgentSetupPanel";
 import { CreateProjectModal } from "@/client/features/projects/CreateProjectModal";
 import { InviteTeammateModal } from "@/client/features/team/InviteTeammateModal";
-import { PermissionHint } from "@/client/components/PermissionHint";
-import { Button } from "@/client/components/ui/button";
-import { Input } from "@/client/components/ui/input";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@/client/components/ui/collapsible";
+import { Collapsible } from "@base-ui/react/collapsible";
+import { CaretRightIcon } from "@phosphor-icons/react";
 import { organizationContextQueryOptions } from "@/client/features/team/organizationQueries";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
 import type { DashboardSetupStep } from "@/types/schemas/dashboard";
 import { parseResearchTarget } from "@/shared/researchScope";
-
-const projectPrompt = `Use OpenSEO to set up a separate project for each website below. List my existing projects first and reuse matches so you don’t create duplicates. Set the country and language for each site, and ask me about anything missing.
-
-Replace this list with my websites:
-- Project name — website — country — language`;
+import { CopyButton } from "@/client/components/optic";
 
 export function DashboardSetupAction({
   step,
@@ -47,6 +36,7 @@ export function DashboardSetupAction({
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
   const org = useQuery(organizationContextQueryOptions());
+  const projectPrompt = t("dashboard.details.project_prompt");
   // Research steps open the page with the user's input already applied, so
   // the research runs on arrival and completes the step.
   if (step === "competitor")
@@ -55,7 +45,7 @@ export function DashboardSetupAction({
         description={t("dashboard.details.explore_a_competitor_s_topics_they")}
         label={t("dashboard.details.competitor_website")}
         placeholder={t("context.competitors.domain_placeholder")}
-        submitLabel="Explore competitor"
+        submitLabel={t("dashboard.details.explore_competitor")}
         validate={validateDomain}
         onSubmit={(value) => {
           onComplete();
@@ -73,7 +63,7 @@ export function DashboardSetupAction({
         description={t("dashboard.details.start_from_one_keyword_offer_you")}
         label={t("dashboard.details.seed_keyword")}
         placeholder={t("dashboard.details.e_g_running_shoes")}
-        submitLabel="Get keyword ideas"
+        submitLabel={t("dashboard.onboarding.keywords_title")}
         validate={(value) =>
           value.trim()
             ? undefined
@@ -93,10 +83,10 @@ export function DashboardSetupAction({
     return (
       <StepInputForm
         description={t("dashboard.details.crawl_your_site_to_tags_and")}
-        label={t("audit.site_url_aria")}
+        label={t("dashboard.details.site_url")}
         placeholder="https://example.com"
         defaultValue={domain ? `https://${domain}` : ""}
-        submitLabel="Set up audit"
+        submitLabel={t("dashboard.details.set_up_audit")}
         validate={validateDomain}
         onSubmit={(value) => {
           onComplete();
@@ -110,22 +100,33 @@ export function DashboardSetupAction({
     );
   if (step === "mcp")
     return (
-      <div className="max-w-2xl space-y-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t("ai.panel.description")}
-        </p>
-        <AgentSetupPanel
-          prompt={getAgentSetupPrompt(
-            typeof window === "undefined"
-              ? "https://app.openseo.so"
-              : window.location.origin,
-          )}
-          onCopy={() =>
-            captureClientEvent("onboarding:setup_prompt_copy", {
-              source: "dashboard",
-            })
-          }
-        />
+      <div className="o-dash-action">
+        <p>{t("ai.panel.description")}</p>
+        <div className="o-dash-action-row">
+          <CopyButton
+            variant="primary"
+            value={getAgentSetupPrompt(
+              typeof window === "undefined"
+                ? "https://app.openseo.so"
+                : window.location.origin,
+            )}
+            label={t("ai.panel.copy_button")}
+            successMessage={t("ai.panel.copy_success")}
+            onCopy={() =>
+              captureClientEvent("onboarding:setup_prompt_copy", {
+                source: "dashboard",
+              })
+            }
+          />
+          <a
+            className="o-btn o-btn-quiet o-sm"
+            href={AGENT_SETUP_DOCS_URL}
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("ai.panel.manual_setup")}
+          </a>
+        </div>
       </div>
     );
   if (step === "skills") return <DashboardSkillsAction domain={domain} />;
@@ -137,63 +138,69 @@ export function DashboardSetupAction({
       step === "project" ? { project: ["create"] } : { invitation: ["create"] },
     );
   if (!canManage)
-    return org.isPending ? (
-      <p className="text-sm text-muted-foreground">
-        {t("dashboard.details.checking_workspace_permissions")}
-      </p>
-    ) : org.isError ? (
-      <p className="text-sm text-muted-foreground">
-        {getStandardErrorMessage(org.error)}
-      </p>
-    ) : (
-      <PermissionHint action={t("ui.details.help_with_step")} />
+    return (
+      <div className="o-dash-action">
+        <p>
+          {org.isPending
+            ? t("dashboard.details.checking_workspace_permissions")
+            : org.isError
+              ? getStandardErrorMessage(org.error)
+              : t("dashboard.details.ask_admin_step")}
+        </p>
+      </div>
     );
   if (step === "project")
     return (
-      <div className="space-y-4">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          {t("dashboard.details.keep_each_website_s_in_its")}
-        </p>
-        <Button onClick={() => setShowModal(true)}>
-          {t("dashboard.details.create_another_project")}
-        </Button>
-        <Collapsible className="rounded-lg border border-border p-4">
-          <CollapsibleTrigger className="cursor-pointer text-sm font-medium">
+      <div className="o-dash-action">
+        <p>{t("dashboard.details.keep_each_website_s_in_its")}</p>
+        <div className="o-dash-action-row">
+          <button
+            type="button"
+            className="o-btn o-btn-primary o-sm"
+            onClick={() => setShowModal(true)}
+          >
+            {t("dashboard.details.create_another_project")}
+          </button>
+        </div>
+        <Collapsible.Root className="o-dash-disclose o-dash-boxed">
+          <Collapsible.Trigger className="o-dash-disclose-t">
+            <CaretRightIcon className="o-chev" aria-hidden />
             {t("dashboard.details.have_a_list_of_set_them")}
-          </CollapsibleTrigger>
-          <CollapsibleContent className="mt-3 space-y-3">
-            <p className="text-sm text-muted-foreground">
-              <Link
-                to="/ai"
-                className="text-primary underline-offset-4 hover:underline"
-              >
+          </Collapsible.Trigger>
+          <Collapsible.Panel className="o-dash-disclose-body">
+            <p>
+              <Link to="/ai" className="o-dash-inline-link">
                 {t("dashboard.details.connect_your_agent")}
               </Link>
               {t("dashboard.details.then_paste_this_prompt_of_websites")}
             </p>
-            <pre className="whitespace-pre-wrap break-words font-sans text-sm leading-relaxed text-muted-foreground">
-              {projectPrompt}
-            </pre>
-            <CopyButton
-              value={projectPrompt}
-              label={t("dashboard.details.copy_project_prompt")}
-              successMessage="Project prompt copied"
-            />
-          </CollapsibleContent>
-        </Collapsible>
+            <pre className="o-dash-prompt">{projectPrompt}</pre>
+            <div className="o-dash-action-row">
+              <CopyButton
+                value={projectPrompt}
+                label={t("dashboard.details.copy_project_prompt")}
+                successMessage={t("dashboard.details.project_prompt_copied")}
+              />
+            </div>
+          </Collapsible.Panel>
+        </Collapsible.Root>
         {showModal && (
           <CreateProjectModal onClose={() => setShowModal(false)} />
         )}
       </div>
     );
   return (
-    <div className="space-y-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {t("dashboard.details.bring_a_teammate_into_projects_research")}
-      </p>
-      <Button onClick={() => setShowModal(true)}>
-        {t("dashboard.onboarding.team_title")}
-      </Button>
+    <div className="o-dash-action">
+      <p>{t("dashboard.details.bring_a_teammate_into_projects_research")}</p>
+      <div className="o-dash-action-row">
+        <button
+          type="button"
+          className="o-btn o-btn-primary o-sm"
+          onClick={() => setShowModal(true)}
+        >
+          {t("dashboard.onboarding.team_title")}
+        </button>
+      </div>
       {showModal && (
         <InviteTeammateModal
           onClose={() => setShowModal(false)}
@@ -211,12 +218,8 @@ export function DashboardSetupAction({
   );
 }
 
-function getSkillsSetupPrompt(domain: string | null) {
-  const site = domain ? ` for ${domain}` : "";
-  return `Check whether I have the OpenSEO skills set up in this agent. If not, walk me through installing them using https://openseo.so/docs/skills/setup. Then recommend the single most useful OpenSEO skill to try first${site} and show me how to run it.`;
-}
-
 function DashboardSkillsAction({ domain }: { domain: string | null }) {
+  const { t } = useLocale();
   const connections = useQuery({
     queryKey: ["mcpConnections"],
     queryFn: () => listMcpConnections(),
@@ -226,53 +229,55 @@ function DashboardSkillsAction({ domain }: { domain: string | null }) {
   const chats = ONE_CLICK_INSTALLS.filter(({ agent }) =>
     grants.some((grant) => grant.webChat === agent),
   );
-  const prompt = getSkillsSetupPrompt(domain);
+  const site = domain
+    ? t("dashboard.details.skills_prompt_for_domain", { domain })
+    : "";
+  const prompt = t("dashboard.details.skills_prompt", { site });
 
   return (
-    <div className="max-w-2xl space-y-4">
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        Skills guide your agent through complete SEO workflows and save results
-        as reports.{" "}
+    <div className="o-dash-action o-wide">
+      <p>
+        {t("dashboard.details.skills_action_intro")}{" "}
         {chats.length > 0
-          ? "Open a chat to check your skills setup and pick one to try."
-          : "Paste this prompt into your agent to check your skills setup and pick one to try."}
+          ? t("dashboard.details.skills_action_open_chat")
+          : t("dashboard.details.skills_action_paste_prompt")}
       </p>
-      <pre className="whitespace-pre-wrap break-words rounded-lg border border-border bg-background/25 p-3.5 font-sans text-sm leading-relaxed text-muted-foreground">
-        {prompt}
-      </pre>
-      <div className="flex flex-wrap items-center gap-2">
+      <pre className="o-dash-prompt">{prompt}</pre>
+      <div className="o-dash-action-row">
         {chats.map(({ agent, name, newChatUrl, Icon }) => (
-          <Button
+          <a
             key={agent}
-            variant={chats.length === 1 ? "default" : "outline"}
-            nativeButton={false}
-            render={
-              <a href={newChatUrl(prompt)} target="_blank" rel="noreferrer" />
+            className={
+              chats.length === 1
+                ? "o-btn o-btn-primary o-sm"
+                : "o-btn o-btn-secondary o-sm"
             }
+            href={newChatUrl(prompt)}
+            target="_blank"
+            rel="noreferrer"
             onClick={() =>
               captureClientEvent("dashboard:skills_open_in_agent_click", {
                 agent,
               })
             }
           >
-            <Icon data-icon="inline-start" />
-            Open in {name}
-          </Button>
+            <Icon aria-hidden />
+            {t("dashboard.details.open_in")} {name}
+          </a>
         ))}
         <CopyButton
           value={prompt}
-          label="Copy prompt"
-          successMessage="Prompt copied"
-          variant={chats.length === 0 ? "default" : "outline"}
-          size="default"
+          label={t("settings.indexnow.agent_copy_label")}
+          successMessage={t("settings.indexnow.agent_copy_success")}
+          variant={chats.length === 0 ? "primary" : "secondary"}
           onCopy={() => captureClientEvent("dashboard:skills_prompt_copy")}
         />
         <Link
           to="/ai"
           search={{ tab: "skills" }}
-          className="ml-1 text-sm text-muted-foreground hover:text-foreground"
+          className="o-btn o-btn-quiet o-sm"
         >
-          Browse skills
+          {t("dashboard.details.browse_skills")}
         </Link>
       </div>
     </div>
@@ -310,18 +315,18 @@ function StepInputForm({
     defaultValues: { value: defaultValue },
     onSubmit: ({ value }) => onSubmit(value.value),
   });
+  const id = `step-${label.toLowerCase().replace(/\W+/g, "-")}`;
   return (
     <form
-      className="max-w-lg space-y-4"
+      className="o-dash-action"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
         void form.handleSubmit();
       }}
     >
-      <p className="text-sm leading-relaxed text-muted-foreground">
-        {description}
-      </p>
+      <p>{description}</p>
       <form.Field
         name="value"
         validators={{
@@ -333,34 +338,56 @@ function StepInputForm({
               : undefined,
         }}
       >
-        {(field) => (
-          <label className="flex flex-col gap-1.5 text-sm">
-            <span className="font-medium">{label}</span>
-            <Input
-              type="text"
-              maxLength={255}
-              placeholder={placeholder}
-              value={field.state.value}
-              onBlur={field.handleBlur}
-              onChange={(event) => field.handleChange(event.target.value)}
-              aria-invalid={field.state.meta.errors.length > 0}
-              className="h-12 px-4 md:text-base"
-            />
-            {field.state.meta.errors.length > 0 && (
-              <span className="text-xs text-destructive">
-                {field.state.meta.errors.join(", ")}
-              </span>
-            )}
-          </label>
-        )}
+        {(field) => {
+          const error = field.state.meta.errors.join(", ");
+          return (
+            <div className="o-dash-form">
+              <label htmlFor={id} className="o-dash-label">
+                {label}
+              </label>
+              <div className="o-dash-form-row">
+                <div className="o-dash-form-field">
+                  <span
+                    className="o-field o-dash-input"
+                    data-invalid={error ? "" : undefined}
+                  >
+                    <input
+                      id={id}
+                      type="text"
+                      maxLength={255}
+                      autoComplete="off"
+                      placeholder={placeholder}
+                      value={field.state.value}
+                      onBlur={field.handleBlur}
+                      onChange={(event) =>
+                        field.handleChange(event.target.value)
+                      }
+                      aria-invalid={error ? true : undefined}
+                      aria-describedby={error ? `${id}-error` : undefined}
+                    />
+                  </span>
+                  {error ? (
+                    <p className="o-dash-field-error" id={`${id}-error`}>
+                      {error}
+                    </p>
+                  ) : null}
+                </div>
+                <form.Subscribe selector={(state) => state.canSubmit}>
+                  {(canSubmit) => (
+                    <button
+                      type="submit"
+                      className="o-btn o-btn-primary"
+                      disabled={!canSubmit}
+                    >
+                      {submitLabel}
+                    </button>
+                  )}
+                </form.Subscribe>
+              </div>
+            </div>
+          );
+        }}
       </form.Field>
-      <form.Subscribe selector={(state) => state.canSubmit}>
-        {(canSubmit) => (
-          <Button type="submit" size="lg" disabled={!canSubmit}>
-            {submitLabel}
-          </Button>
-        )}
-      </form.Subscribe>
     </form>
   );
 }

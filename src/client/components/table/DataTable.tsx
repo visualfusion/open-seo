@@ -13,7 +13,6 @@ import {
 } from "@tanstack/react-table";
 import {
   Fragment,
-  useRef,
   type ComponentProps,
   type MouseEvent,
   type MutableRefObject,
@@ -72,14 +71,11 @@ export function useDataTable<TData>(options: UseDataTableOptions<TData>) {
   });
 }
 
-export function useSelectionAnchor(): MutableRefObject<SelectionAnchor | null> {
-  return useRef<SelectionAnchor | null>(null);
-}
-
 export function makeSelectionColumn<TData>(
   anchorRef: MutableRefObject<SelectionAnchor | null>,
   /** Names each row checkbox for screen readers. */
-  rowLabel: (row: Row<TData>) => string = () => "Select row",
+  rowLabel: (row: Row<TData>) => string = () =>
+    getTranslation("ui.details.select_row"),
 ): ColumnDef<TData> {
   return {
     id: "select",

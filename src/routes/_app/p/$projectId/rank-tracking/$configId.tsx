@@ -1,14 +1,26 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  WarningIcon,
+  ArrowClockwiseIcon,
+  MagnifyingGlassMinusIcon,
+} from "@phosphor-icons/react";
+import {
+  PageFrame,
+  Panel,
+  SectionMessage,
+  Spinner,
+} from "@/client/components/optic";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import { getRankTrackingConfigs } from "@/serverFunctions/rank-tracking";
-import { RankTrackingDomainDetail } from "@/client/features/rank-tracking/RankTrackingDomainDetail";
-import { SkeletonCard } from "@/client/components/SkeletonPresets";
-import { QueryError } from "@/client/components/QueryState";
-import { EmptyState } from "@/client/components/EmptyState";
-import { Button } from "@/client/components/ui/button";
-import { RankTrackingConfigModal } from "@/client/features/rank-tracking/RankTrackingConfigModal";
+import {
+  TrackerHeadShell,
+  TrackerLoading,
+} from "@/client/features/rank-tracking/optic/TrackerChrome";
+import { TrackerPage } from "@/client/features/rank-tracking/optic/TrackerPage";
+import { TrackerFormDialog } from "@/client/features/rank-tracking/optic/TrackerFormDialog";
 import { rankTrackingDetailSearchSchema } from "@/types/schemas/rank-tracking-search";
 
 export const Route = createFileRoute(
@@ -19,19 +31,22 @@ export const Route = createFileRoute(
 });
 
 function RankTrackingConfigRoute() {
-  const { t } = useLocale();
   const { projectId, configId } = Route.useParams();
+  const { t } = useLocale();
   const navigate = useNavigate();
   const search = Route.useSearch();
   const queryClient = useQueryClient();
-  const [showConfigModal, setShowConfigModal] = useState(false);
+  const [settingsKeywords, setSettingsKeywords] = useState<number | null>(null);
+  const [addLocationKeywords, setAddLocationKeywords] = useState<number | null>(
+    null,
+  );
 
   const configsQuery = useQuery({
     queryKey: ["rankTrackingConfigs", projectId],
     queryFn: () => getRankTrackingConfigs({ data: { projectId } }),
   });
-
-  const config = configsQuery.data?.find((c) => c.id === configId) ?? null;
+  const configs = configsQuery.data;
+  const config = configs?.find((c) => c.id === configId) ?? null;
 
   const invalidateConfigs = () => {
     void queryClient.invalidateQueries({
@@ -42,49 +57,66 @@ function RankTrackingConfigRoute() {
     });
   };
 
-  const handleBack = () => {
-    void navigate({
-      to: "/p/$projectId/rank-tracking",
-      params: { projectId },
-    });
-  };
+  if (configsQuery.isPending) return <TrackerLoading projectId={projectId} />;
 
-  // The layout already draws the page header; this fills the detail's table.
-  if (configsQuery.isPending) {
-    return <SkeletonCard />;
-  }
-
-  if (!configsQuery.data) {
+  if (!configs || !config) {
     return (
-      <QueryError
-        error={configsQuery.error}
-        fallback={t("ranks.details.failed_to_load_domain_configuration")}
-        onRetry={() => void configsQuery.refetch()}
-        isRetrying={configsQuery.isFetching}
-      />
-    );
-  }
-
-  if (!config) {
-    return (
-      <EmptyState
-        kind="no-data"
-        title={t("ranks.details.domain_configuration_not_found")}
-        description={t("ranks.details.this_domain_was_archived_in_this")}
-        action={
-          <Button variant="outline" size="sm" onClick={handleBack}>
-            {t("ranks.details.back_to_domains")}
-          </Button>
-        }
-      />
+      <PageFrame head={<TrackerHeadShell projectId={projectId} />}>
+        <Panel>
+          {!configs ? (
+            <SectionMessage
+              icon={WarningIcon}
+              tone="bad"
+              title={t("ranks.details.couldnt_load_tracker")}
+              actions={
+                <button
+                  type="button"
+                  className="o-btn o-btn-secondary o-sm"
+                  disabled={configsQuery.isFetching}
+                  onClick={() => void configsQuery.refetch()}
+                >
+                  {configsQuery.isFetching ? (
+                    <Spinner size="xs" />
+                  ) : (
+                    <ArrowClockwiseIcon aria-hidden />
+                  )}
+                  {t("ui.error_boundary.try_again")}
+                </button>
+              }
+            >
+              {getStandardErrorMessage(
+                configsQuery.error,
+                t("ranks.details.something_wrong_retry"),
+              )}
+            </SectionMessage>
+          ) : (
+            <SectionMessage
+              icon={MagnifyingGlassMinusIcon}
+              title={t("ranks.details.tracker_not_here")}
+              actions={
+                <Link
+                  className="o-btn o-btn-secondary o-sm"
+                  to="/p/$projectId/rank-tracking"
+                  params={{ projectId }}
+                >
+                  {t("ranks.details.back_to_tracked_domains")}
+                </Link>
+              }
+            >
+              {t("ranks.details.tracker_archived_or_other_project")}
+            </SectionMessage>
+          )}
+        </Panel>
+      </PageFrame>
     );
   }
 
   return (
     <>
-      <RankTrackingDomainDetail
+      <TrackerPage
         key={config.id}
         config={config}
+        configs={configs}
         projectId={projectId}
         search={search}
         onSearchChange={(update) => {
@@ -94,20 +126,52 @@ function RankTrackingConfigRoute() {
             replace: true,
           });
         }}
-        onEdit={() => setShowConfigModal(true)}
+        onEdit={(keywordCount) => setSettingsKeywords(keywordCount)}
+        onAddLocation={(keywordCount) => setAddLocationKeywords(keywordCount)}
       />
-
-      {showConfigModal && (
-        <RankTrackingConfigModal
+      {settingsKeywords !== null ? (
+        <TrackerFormDialog
           projectId={projectId}
           existingConfig={config}
-          onClose={() => setShowConfigModal(false)}
+          onClose={() => setSettingsKeywords(null)}
+          onAddLocation={() => {
+            const count = settingsKeywords;
+            setSettingsKeywords(null);
+            setAddLocationKeywords(count);
+          }}
           onSaved={() => {
-            setShowConfigModal(false);
+            setSettingsKeywords(null);
             invalidateConfigs();
           }}
         />
-      )}
+      ) : null}
+      {addLocationKeywords !== null ? (
+        <TrackerFormDialog
+          projectId={projectId}
+          addLocationFrom={{ config, keywordCount: addLocationKeywords }}
+          onClose={() => setAddLocationKeywords(null)}
+          onConfigCreated={invalidateConfigs}
+          onSaved={(createdConfigId) => {
+            setAddLocationKeywords(null);
+            invalidateConfigs();
+            if (createdConfigId) {
+              for (const key of [
+                "rankTrackingResults",
+                "rankTrackingCostEstimate",
+                "rankTrackingLatestRun",
+              ]) {
+                void queryClient.invalidateQueries({
+                  queryKey: [key, projectId, createdConfigId],
+                });
+              }
+              void navigate({
+                to: "/p/$projectId/rank-tracking/$configId",
+                params: { projectId, configId: createdConfigId },
+              });
+            }
+          }}
+        />
+      ) : null}
     </>
   );
 }

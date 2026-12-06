@@ -1,6 +1,5 @@
 import { useId, useState } from "react";
-import { Info } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { InfoIcon } from "@phosphor-icons/react";
 import {
   Field,
   FieldDescription,
@@ -47,12 +46,6 @@ export function ScheduleField({
   allowManual = true,
 }: Props) {
   const { t, locale } = useLocale();
-  const weekdayItems = WEEKDAY_ITEMS.map((item) => ({
-    ...item,
-    label: new Date(2026, 10, 1 + item.value).toLocaleDateString(locale, {
-      weekday: "long",
-    }),
-  }));
   const id = useId();
   const scheduleItems: { value: Schedule; label: string }[] = [
     { value: "daily", label: t("ranks.schedule.daily") },
@@ -60,6 +53,12 @@ export function ScheduleField({
     { value: "monthly", label: t("ranks.schedule.monthly") },
     { value: "manual", label: t("ranks.schedule.manual") },
   ];
+  const weekdayItems = WEEKDAY_ITEMS.map((item) => ({
+    ...item,
+    label: new Date(2026, 10, 1 + item.value).toLocaleDateString(locale, {
+      weekday: "long",
+    }),
+  }));
   const items = allowManual
     ? scheduleItems
     : scheduleItems.filter((item) => item.value !== "manual");
@@ -93,14 +92,13 @@ export function ScheduleField({
             <>
               {" "}
               &middot;{" "}
-              <Button
+              <button
                 type="button"
-                variant="link"
-                className="h-auto p-0 text-xs"
+                className="o-ws-link"
                 onClick={() => setShowScheduleTime(true)}
               >
                 {t("ranks.schedule.change")}
-              </Button>
+              </button>
             </>
           )}
         </FieldDescription>
@@ -152,7 +150,7 @@ export function ScheduleField({
       )}
       {schedule === "daily" && (
         <p className="flex items-start gap-1.5 text-xs text-warning">
-          <Info className="mt-0.5 size-3.5 shrink-0" />
+          <InfoIcon className="mt-0.5 size-3.5 shrink-0" />
           {t("ranks.schedule.daily_warning")}
         </p>
       )}

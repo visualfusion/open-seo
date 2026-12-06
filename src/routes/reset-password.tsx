@@ -1,12 +1,13 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthPageShell,
   authRedirectSearchSchema,
 } from "@/client/features/auth/AuthPage";
+import { Note } from "@/client/features/settings/optic/layout";
 import { passwordSchema } from "@/client/features/auth/passwordSchema";
 import { getFormError } from "@/client/lib/forms";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
@@ -32,19 +33,22 @@ const resetPasswordSearchSchema = authRedirectSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/reset-password")({
-  head: () => pageHead("Reset password"),
+  head: () => pageHead(getTranslation("auth.reset_password.title")),
   validateSearch: resetPasswordSearchSchema,
   component: ResetPasswordPage,
 });
 
-function getResetPasswordErrorMessage(error: string | undefined) {
+function getResetPasswordErrorMessage(
+  error: string | undefined,
+  t: (key: string) => string,
+) {
   switch ((error ?? "").toLowerCase()) {
     case "invalid_token":
-      return getTranslation("auth.reset_password.invalid_token");
+      return t("auth.reset_password.invalid_token");
     case "token_expired":
-      return getTranslation("auth.reset_password.token_expired");
+      return t("auth.reset_password.token_expired");
     default:
-      return error ? getTranslation("auth.reset_password.generic_error") : null;
+      return error ? t("auth.reset_password.generic_error") : null;
   }
 }
 
@@ -53,37 +57,38 @@ function getResetPasswordPageCopy({
   isComplete,
   routeError,
   hasToken,
+  t,
 }: {
   isHostedMode: boolean;
   isComplete: boolean;
   routeError: string | null;
   hasToken: boolean;
+  t: (key: string) => string;
 }) {
   if (!isHostedMode) {
     return {
-      title: getTranslation("auth.reset_password.title"),
-      helperText: getTranslation("auth.reset_password.unavailable_helper"),
+      title: t("auth.reset_password.title"),
+      helperText: t("auth.reset_password.unavailable_helper"),
     };
   }
 
   if (isComplete) {
     return {
-      title: getTranslation("auth.reset_password.updated_title"),
-      helperText: getTranslation("auth.reset_password.updated_helper"),
+      title: t("auth.reset_password.updated_title"),
+      helperText: t("auth.reset_password.updated_helper"),
     };
   }
 
   if (routeError || !hasToken) {
     return {
-      title: getTranslation("auth.reset_password.expired_title"),
-      helperText:
-        routeError || getTranslation("auth.reset_password.invalid_token"),
+      title: t("auth.reset_password.expired_title"),
+      helperText: routeError || t("auth.reset_password.invalid_token"),
     };
   }
 
   return {
-    title: getTranslation("auth.reset_password.title"),
-    helperText: getTranslation("auth.reset_password.choose_helper"),
+    title: t("auth.reset_password.title"),
+    helperText: t("auth.reset_password.choose_helper"),
   };
 }
 
@@ -92,7 +97,7 @@ function ResetPasswordPage() {
   const search = Route.useSearch();
   const redirectTo = normalizeAuthRedirect(search.redirect);
   const isHostedMode = isHostedClientAuthMode();
-  const routeError = getResetPasswordErrorMessage(search.error);
+  const routeError = getResetPasswordErrorMessage(search.error, t);
   const token = search.token;
   const form = useAppForm({
     defaultValues: {
@@ -115,7 +120,7 @@ function ResetPasswordPage() {
             onSubmit: {
               form:
                 result.error.code === "INVALID_TOKEN" || !result.error.message
-                  ? t("auth.reset_password.invalid_token")
+                  ? t("auth.details.reset_invalid_token_retry")
                   : result.error.message,
               fields: {},
             },
@@ -149,6 +154,7 @@ function ResetPasswordPage() {
             isComplete,
             routeError,
             hasToken: !!token,
+            t,
           });
 
           return (
@@ -157,11 +163,11 @@ function ResetPasswordPage() {
               helperText={pageCopy.helperText}
               footer={
                 isComplete ? undefined : (
-                  <p className="text-sm">
+                  <p>
                     <Link
                       to="/sign-in"
                       search={getSignInSearch(redirectTo)}
-                      className="text-muted-foreground hover:text-foreground transition-colors"
+                      className="o-auth-link o-auth-link-quiet"
                     >
                       {t("auth.sign_in.title")}
                     </Link>
@@ -170,30 +176,21 @@ function ResetPasswordPage() {
               }
             >
               {!isHostedMode ? null : isComplete ? (
-                <Button
-                  nativeButton={false}
-                  variant="secondary"
-                  className="w-full"
-                  render={
-                    <Link to="/sign-in" search={getSignInSearch(redirectTo)} />
-                  }
+                <Link
+                  to="/sign-in"
+                  search={getSignInSearch(redirectTo)}
+                  className={cn(btnClass("secondary", "lg"), "w-full")}
                 >
                   {t("auth.reset_password.continue_sign_in")}
-                </Button>
+                </Link>
               ) : routeError || !token ? (
-                <Button
-                  nativeButton={false}
-                  variant="secondary"
-                  className="w-full"
-                  render={
-                    <Link
-                      to="/forgot-password"
-                      search={getSignInSearch(redirectTo)}
-                    />
-                  }
+                <Link
+                  to="/forgot-password"
+                  search={getSignInSearch(redirectTo)}
+                  className={cn(btnClass("secondary", "lg"), "w-full")}
                 >
                   {t("auth.reset_password.request_new")}
-                </Button>
+                </Link>
               ) : (
                 <form.AppForm>
                   <form.Form className="space-y-4">
@@ -227,20 +224,18 @@ function ResetPasswordPage() {
                     </form.AppField>
 
                     {errorMessage ? (
-                      <Alert variant="destructive">
-                        <AlertDescription>{errorMessage}</AlertDescription>
-                      </Alert>
+                      <Note tone="bad">{errorMessage}</Note>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
+                      size="lg"
                       className="w-full"
                       pending={isSubmitting}
                     >
                       {isSubmitting
                         ? t("auth.reset_password.submitting")
                         : t("auth.reset_password.submit")}
-                    </Button>
+                    </Btn>
                   </form.Form>
                 </form.AppForm>
               )}

@@ -44,7 +44,12 @@ export function useTagManage(projectId: string) {
       await invalidate();
       toast.success(t("saved_keywords.details.tag_updated"));
     } catch (error) {
-      toast.error(getStandardErrorMessage(error, "Could not update tag"));
+      toast.error(
+        getStandardErrorMessage(
+          error,
+          t("saved_keywords.optic.update_tag_failed"),
+        ),
+      );
     } finally {
       markBusy(input.tagId, false);
     }
@@ -61,7 +66,7 @@ export function useTagManage(projectId: string) {
       toast.error(
         getStandardErrorMessage(
           error,
-          "Could not delete tag. Detach it from all keywords and try again.",
+          t("saved_keywords.optic.delete_tag_failed"),
         ),
       );
       return false;

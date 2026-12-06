@@ -1,20 +1,13 @@
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, BarChart3 } from "lucide-react";
-import { toast } from "sonner";
-import { CardShell } from "@/client/components/CardShell";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { PermissionHint } from "@/client/components/PermissionHint";
-import { QueryError } from "@/client/components/QueryState";
-import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Badge } from "@/client/components/ui/badge";
-import { Button } from "@/client/components/ui/button";
-import { Skeleton } from "@/client/components/ui/skeleton";
+  ArrowClockwiseIcon,
+  ChartBarIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
+import { toast } from "sonner";
+import { Btn, ConfirmAction, Panel } from "@/client/components/optic";
+import { SafeExternalLink } from "@/client/components/SafeExternalLink";
 import { UmamiLoginForm } from "@/client/features/integrations/UmamiLoginForm";
 import {
   loginLabel,
@@ -23,6 +16,7 @@ import {
   type Website,
 } from "@/client/features/integrations/UmamiPickers";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import {
   deleteUmamiInstance,
   disconnectUmami,
@@ -31,7 +25,6 @@ import {
   setUmamiWebsite,
 } from "@/serverFunctions/umami";
 import { UMAMI_SETUP_DOCS_URL } from "@/shared/umami";
-import { useLocale } from "@/client/lib/i18n";
 
 const umamiConnectionQueryKey = (projectId: string) => [
   "umamiConnection",
@@ -54,6 +47,7 @@ function browserTimeZone(): string {
 export function UmamiConnectionCard({ projectId }: { projectId: string }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
+  const titleId = React.useId();
   const queryKey = umamiConnectionQueryKey(projectId);
   const connectionQuery = useQuery({
     queryKey,
@@ -147,213 +141,249 @@ export function UmamiConnectionCard({ projectId }: { projectId: string }) {
         instances.length === 0));
 
   return (
-    <CardShell
-      title={t("umami.card_title")}
-      icon={<BarChart3 className="size-5" />}
-      action={
-        connection ? (
-          <Badge variant={connection.connected ? "success" : "outline"}>
-            <span className="size-1.5 rounded-full bg-current" />
+    <Panel className="o-ws-gcard" labelledBy={titleId}>
+      <header className="o-ws-gcard-head">
+        <ChartBarIcon className="o-ws-gcard-logo" aria-hidden />
+        <h2 className="o-panel-title" id={titleId}>
+          {t("umami.card_title")}
+        </h2>
+        {connection ? (
+          <span
+            className="o-ws-status"
+            data-tone={connection.connected ? "ok" : undefined}
+          >
             {connection.connected
               ? t("umami.status_connected")
               : t("umami.status_not_connected")}
-          </Badge>
-        ) : undefined
-      }
-    >
-      {connectionQuery.isPending ? (
-        <div
-          role="status"
-          aria-label={t("integrations.details.loading_connection")}
-          className="space-y-3"
-        >
-          <Skeleton className="h-4 w-2/3" />
-          <Skeleton className="h-9 w-24" />
-        </div>
-      ) : !connection ? (
-        <QueryError
-          error={connectionQuery.error}
-          fallback={t(
-            "integrations.details.couldn_t_check_this_umami_connection",
-          )}
-          onRetry={() => void connectionQuery.refetch()}
-          isRetrying={connectionQuery.isFetching}
-        />
-      ) : !connection.encryptionConfigured ? (
-        <Alert variant="warning">
-          <AlertTriangle className="size-4" />
-          <AlertTitle>
-            {t("umami.credential_encryption_not_configured")}
-          </AlertTitle>
-          <AlertDescription>
-            <p>{t("umami.credential_encryption_desc")}</p>
-            <SafeExternalLink
-              url={UMAMI_SETUP_DOCS_URL}
-              label={t("umami.open_setup_guide")}
-              className="inline-flex items-center gap-1 font-medium underline underline-offset-2"
-            />
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <fieldset disabled={busy} className="space-y-4">
-          {connection.connected && step.kind === "idle" ? (
-            <div className="space-y-4">
-              <div className="min-w-0">
-                <p className="break-words text-sm font-semibold">
-                  {connection.websiteName}
-                </p>
-                <p className="mt-1 break-all text-sm text-muted-foreground">
-                  {[
-                    connection.websiteDomain,
-                    instances.find((i) => i.id === connection.instanceId)
-                      ?.baseUrl,
-                    connection.timeZone,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              </div>
-              {canManage ? (
-                <div className="flex flex-wrap items-center gap-1">
-                  <Button
-                    variant="outline"
+          </span>
+        ) : null}
+      </header>
+      <div className="o-ws-gcard-body">
+        {connectionQuery.isPending ? (
+          <div
+            role="status"
+            aria-label={t("integrations.details.loading_connection")}
+            className="o-ws-gcard-wait"
+          >
+            <span className="o-ghost" style={{ width: "62%" }} />
+            <span className="o-ghost" style={{ width: 120, height: 28 }} />
+          </div>
+        ) : !connection ? (
+          <div className="o-ws-note o-ws-note-bad" role="alert">
+            <span className="o-ws-note-text">
+              {getStandardErrorMessage(
+                connectionQuery.error,
+                t("integrations.details.couldn_t_check_this_umami_connection"),
+              )}
+            </span>
+            <span className="o-ws-note-action">
+              <Btn
+                variant="quiet"
+                size="sm"
+                icon={<ArrowClockwiseIcon aria-hidden />}
+                pending={connectionQuery.isFetching}
+                onClick={() => void connectionQuery.refetch()}
+              >
+                {t("ui.error_boundary.try_again")}
+              </Btn>
+            </span>
+          </div>
+        ) : !connection.encryptionConfigured ? (
+          <UmamiEncryptionWarning />
+        ) : (
+          <fieldset disabled={busy} className="space-y-4">
+            {connection.connected && step.kind === "idle" ? (
+              <>
+                <div className="o-ws-gcard-prop">
+                  <p className="o-ws-gcard-prop-name">
+                    {connection.websiteName}
+                  </p>
+                  <p className="o-ws-gcard-prop-meta">
+                    {[
+                      connection.websiteDomain,
+                      instances.find((i) => i.id === connection.instanceId)
+                        ?.baseUrl,
+                      connection.timeZone,
+                    ]
+                      .filter(Boolean)
+                      .map((item, index) => (
+                        <span key={index}>{item}</span>
+                      ))}
+                  </p>
+                </div>
+                {canManage ? (
+                  <div className="o-ws-gcard-actions">
+                    <Btn
+                      variant="quiet"
+                      size="sm"
+                      className="o-ws-quiet-danger"
+                      pending={disconnectMutation.isPending}
+                      onClick={() => disconnectMutation.mutate()}
+                    >
+                      {disconnectMutation.isPending
+                        ? t("umami.disconnecting")
+                        : t("umami.disconnect_project")}
+                    </Btn>
+                    <Btn
+                      size="sm"
+                      onClick={() =>
+                        connection.instanceId &&
+                        startPicking(connection.instanceId)
+                      }
+                    >
+                      {t("umami.change_website")}
+                    </Btn>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
+
+            {step.kind === "pick-website" ? (
+              <div className="space-y-3">
+                <UmamiWebsiteSelect
+                  websites={step.websites}
+                  value={websiteId}
+                  onChange={setWebsiteId}
+                />
+                <div className="o-ws-gcard-actions">
+                  <Btn
+                    variant="quiet"
                     size="sm"
+                    onClick={() => {
+                      setProblem(null);
+                      setStep({ kind: "idle" });
+                    }}
+                  >
+                    {t("umami.cancel")}
+                  </Btn>
+                  <Btn
+                    variant="primary"
+                    size="sm"
+                    disabled={!websiteId}
+                    pending={setWebsiteMutation.isPending}
                     onClick={() =>
-                      connection.instanceId &&
-                      startPicking(connection.instanceId)
+                      websiteId &&
+                      setWebsiteMutation.mutate({
+                        instanceId: step.instanceId,
+                        websiteId,
+                      })
                     }
                   >
-                    {t("umami.change_website")}
-                  </Button>
-                  <Button
-                    variant="destructive"
-                    size="sm"
-                    onClick={() => disconnectMutation.mutate()}
-                  >
-                    {disconnectMutation.isPending
-                      ? t("umami.disconnecting")
-                      : t("umami.disconnect_project")}
-                  </Button>
+                    {setWebsiteMutation.isPending
+                      ? t("umami.saving")
+                      : t("umami.use_this_website")}
+                  </Btn>
                 </div>
-              ) : null}
-            </div>
-          ) : null}
+              </div>
+            ) : null}
 
-          {step.kind === "pick-website" ? (
-            <div className="space-y-3">
-              <UmamiWebsiteSelect
-                websites={step.websites}
-                value={websiteId}
-                onChange={setWebsiteId}
-              />
-              <div className="flex flex-wrap gap-1">
-                <Button
-                  size="sm"
-                  disabled={!websiteId}
-                  onClick={() =>
-                    websiteId &&
-                    setWebsiteMutation.mutate({
-                      instanceId: step.instanceId,
-                      websiteId,
+            {showLoginForm ? (
+              <div className="space-y-3">
+                <p className="o-ws-gcard-desc">{t("umami.description")}</p>
+                <UmamiLoginForm
+                  projectId={projectId}
+                  onSaved={async (result) => {
+                    setProblem(null);
+                    setWebsiteId(null);
+                    await queryClient.invalidateQueries({ queryKey });
+                    setStep({
+                      kind: "pick-website",
+                      instanceId: result.instance.id,
+                      websites: result.websites,
+                    });
+                  }}
+                />
+                {step.kind === "add-login" ? (
+                  <Btn
+                    variant="quiet"
+                    size="sm"
+                    onClick={() => setStep({ kind: "idle" })}
+                  >
+                    {t("umami.cancel")}
+                  </Btn>
+                ) : null}
+              </div>
+            ) : null}
+
+            {canManage && step.kind === "idle" && instances.length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-[13px] font-medium text-(--o-ink)">
+                  {t("umami.saved_logins")}
+                </p>
+                <SavedUmamiLogins
+                  instances={instances}
+                  onChoose={startPicking}
+                  onRemove={(instance) =>
+                    setRemoving({
+                      id: instance.id,
+                      label: loginLabel(instance),
                     })
                   }
-                >
-                  {setWebsiteMutation.isPending
-                    ? t("umami.saving")
-                    : t("umami.use_this_website")}
-                </Button>
-                <Button
-                  variant="ghost"
+                />
+                <Btn
+                  variant="secondary"
                   size="sm"
-                  onClick={() => {
-                    setProblem(null);
-                    setStep({ kind: "idle" });
-                  }}
+                  onClick={() => setStep({ kind: "add-login" })}
                 >
-                  {t("umami.cancel")}
-                </Button>
+                  {t("umami.add_another_login")}
+                </Btn>
               </div>
-            </div>
-          ) : null}
+            ) : null}
+          </fieldset>
+        )}
 
-          {showLoginForm ? (
-            <div className="space-y-3">
-              <p className="text-sm text-muted-foreground">
-                {t("umami.description")}
-              </p>
-              <UmamiLoginForm
-                projectId={projectId}
-                onSaved={async (result) => {
-                  setProblem(null);
-                  setWebsiteId(null);
-                  await queryClient.invalidateQueries({ queryKey });
-                  setStep({
-                    kind: "pick-website",
-                    instanceId: result.instance.id,
-                    websites: result.websites,
-                  });
-                }}
-              />
-              {step.kind === "add-login" ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setStep({ kind: "idle" })}
-                >
-                  {t("umami.cancel")}
-                </Button>
-              ) : null}
-            </div>
-          ) : null}
+        {problem ? (
+          <div className="o-ws-note o-ws-note-bad" role="alert">
+            <span className="o-ws-note-text">{problem}</span>
+          </div>
+        ) : mutationError ? (
+          <div className="o-ws-note o-ws-note-bad" role="alert">
+            <span className="o-ws-note-text">
+              {getStandardErrorMessage(mutationError)}
+            </span>
+          </div>
+        ) : null}
 
-          {canManage && step.kind === "idle" && instances.length > 0 ? (
-            <div className="space-y-2">
-              <p className="text-sm font-medium">{t("umami.saved_logins")}</p>
-              <SavedUmamiLogins
-                instances={instances}
-                onChoose={startPicking}
-                onRemove={(instance) =>
-                  setRemoving({ id: instance.id, label: loginLabel(instance) })
-                }
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setStep({ kind: "add-login" })}
-              >
-                {t("umami.add_another_login")}
-              </Button>
-            </div>
-          ) : null}
-        </fieldset>
-      )}
-      {problem ? (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {problem}
-        </p>
-      ) : mutationError ? (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {getStandardErrorMessage(mutationError)}
-        </p>
-      ) : null}
+        {connection && !canManage ? (
+          <p className="o-ws-gcard-hint">
+            {t("integrations.details.ask_an_owner_or_admin_connection")}
+          </p>
+        ) : null}
+      </div>
+
       {removing ? (
-        <ConfirmDialog
+        <ConfirmAction
           title={t("umami.remove_login_title", { label: removing.label })}
           confirmLabel={t("umami.remove_login_confirm")}
-          destructive
           pending={deleteLoginMutation.isPending}
           onClose={() => setRemoving(null)}
           onConfirm={() => deleteLoginMutation.mutate(removing.id)}
         >
           {t("umami.remove_login_warning")}
-        </ConfirmDialog>
+        </ConfirmAction>
       ) : null}
-      {connection && !canManage ? (
-        <PermissionHint
-          action="change this project's connection"
-          className="mt-3"
-        />
-      ) : null}
-    </CardShell>
+    </Panel>
+  );
+}
+
+function UmamiEncryptionWarning() {
+  const { t } = useLocale();
+  return (
+    <div className="o-ws-note o-ws-note-warn">
+      <WarningIcon aria-hidden />
+      <div className="o-ws-note-text">
+        <p>
+          <b>{t("umami.credential_encryption_not_configured")}.</b>{" "}
+          {t("umami.credential_encryption_desc")}
+        </p>
+        <p>
+          <SafeExternalLink
+            url={UMAMI_SETUP_DOCS_URL}
+            label={t("umami.open_setup_guide")}
+            className="o-ws-ext"
+          />
+        </p>
+      </div>
+    </div>
   );
 }

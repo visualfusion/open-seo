@@ -1,4 +1,3 @@
-import { Badge } from "@/client/components/ui/badge";
 import {
   Tooltip,
   TooltipContent,
@@ -16,17 +15,11 @@ export function DomainLevelBadge({ tooltip }: { tooltip: string }) {
     <Tooltip>
       <TooltipTrigger
         delay={150}
-        render={
-          <Badge
-            variant="outline"
-            size="sm"
-            className="font-normal tracking-normal normal-case"
-          />
-        }
+        render={<button type="button" className="bl-domain-tag" />}
       >
-        {t("brand_lookup.results.domain_level_badge")}
+        {t("brand_lookup.details.whole_domain")}
       </TooltipTrigger>
-      <TooltipContent>{tooltip}</TooltipContent>
+      <TooltipContent className="max-w-72">{tooltip}</TooltipContent>
     </Tooltip>
   );
 }

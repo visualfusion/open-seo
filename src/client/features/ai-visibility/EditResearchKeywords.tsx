@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Pencil } from "lucide-react";
-import { FormDialog } from "@/client/components/FormDialog";
+import { PencilSimpleIcon } from "@phosphor-icons/react";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import {
   cleanKeywords,
   KeywordFields,
 } from "@/client/components/KeywordFields";
 import { QueryError } from "@/client/components/QueryState";
-import { Button } from "@/client/components/ui/button";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import { keywordSuggestionsQueryOptions } from "@/client/features/keywords/page/KeywordSuggestions";
+import { useLocale } from "@/client/lib/i18n";
 import { updateAiResearchKeywords } from "@/serverFunctions/ai-visibility";
 import { MAX_AI_RESEARCH_KEYWORDS } from "@/types/schemas/aiPromptResearch";
 import { aiResearchKeywordsQueryOptions } from "./shared";
@@ -23,13 +23,18 @@ export function EditResearchKeywordsButton({
   /** The keywords the list holds besides the tracker's topics. */
   saved: string[];
 }) {
+  const { t } = useLocale();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <Button variant="outline" size="sm" onClick={() => setOpen(true)}>
-        <Pencil data-icon="inline-start" />
-        Edit
-      </Button>
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm"
+        onClick={() => setOpen(true)}
+      >
+        <PencilSimpleIcon aria-hidden />
+        {t("ai_visibility.details.edit_keywords")}
+      </button>
       {open ? (
         <EditResearchKeywordsDialog
           projectId={projectId}
@@ -50,6 +55,7 @@ function EditResearchKeywordsDialog({
   saved: string[];
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const save = useMutation({
     // Replacing every saved keyword keeps the order of the fields.
@@ -76,34 +82,36 @@ function EditResearchKeywordsDialog({
     },
   });
   return (
-    <FormDialog
-      title="Edit keywords"
+    <GlassDialog
+      title={t("ai_visibility.details.edit_keywords")}
+      closeButton
       onClose={onClose}
       actions={
         <>
-          <Button variant="outline" disabled={save.isPending} onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
+          <Btn variant="secondary" disabled={save.isPending} onClick={onClose}>
+            {t("common.cancel")}
+          </Btn>
+          <Btn
             type="submit"
             form="research-keywords"
+            variant="primary"
             pending={save.isPending}
           >
-            Save keywords
-          </Button>
+            {t("ai_visibility.details.save_keywords")}
+          </Btn>
         </>
       }
     >
       <form.AppForm>
-        <form.Form id="research-keywords" className="space-y-4">
+        <form.Form id="research-keywords">
           <form.Field name="keywords">
             {(field) => (
               <KeywordFields
                 value={field.state.value}
                 onChange={field.handleChange}
-                label="Keywords"
-                description="Topics from your tracker are always listed and aren't edited here."
-                placeholder="e.g. running shoes"
+                label={t("ai_visibility.details.keywords_label")}
+                description={t("ai_visibility.details.topics_always_listed")}
+                placeholder={t("ai_visibility.details.eg_running_shoes")}
                 max={MAX_AI_RESEARCH_KEYWORDS}
                 maxLength={100}
               />
@@ -114,9 +122,9 @@ function EditResearchKeywordsDialog({
       {save.isError && (
         <QueryError
           error={save.error}
-          fallback="Could not save these keywords."
+          fallback={t("ai_visibility.details.could_not_save_keywords")}
         />
       )}
-    </FormDialog>
+    </GlassDialog>
   );
 }

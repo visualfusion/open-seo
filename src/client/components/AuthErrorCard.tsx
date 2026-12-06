@@ -1,19 +1,13 @@
-import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { useEffect, type ReactNode } from "react";
-import { ShieldAlert } from "lucide-react";
+import { ShieldWarningIcon } from "@phosphor-icons/react";
+import { useLocale } from "@/client/lib/i18n";
 import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
+import { Btn, btnClass } from "@/client/components/optic";
+import { StatusCard } from "@/client/components/StatusCard";
+import { Note } from "@/client/features/settings/optic/layout";
 import { getClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
 import { getSignInHref, getSignInHrefForLocation } from "@/lib/auth-redirect";
 
@@ -39,6 +33,7 @@ export function AuthErrorCard({
   onRetry: () => void;
   fallback: ReactNode;
 }) {
+  const { t } = useLocale();
   const errorCode = getErrorCode(error);
   if (errorCode !== "AUTH_CONFIG_MISSING" && errorCode !== "UNAUTHENTICATED") {
     return fallback;
@@ -46,7 +41,7 @@ export function AuthErrorCard({
 
   const message = getStandardErrorMessage(
     error,
-    getTranslation("ui.details.something_wrong"),
+    t("ui.details.something_wrong"),
   );
   return (
     <div className="flex h-full min-w-0 flex-1 items-center justify-center p-4">
@@ -66,62 +61,57 @@ function AuthConfigErrorCard({ message, onRetry }: CardProps) {
   const clientAuthMode = getClientAuthMode();
 
   return (
-    <Card className="w-full max-w-2xl">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <ShieldAlert className="size-5 text-destructive" />
+    <StatusCard
+      wide
+      title={
+        <>
+          <ShieldWarningIcon aria-hidden />
           {t("auth.details.authentication_setup_required")}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <Alert variant="destructive">
-          <AlertDescription>{message}</AlertDescription>
-        </Alert>
+        </>
+      }
+      actionsAlign="end"
+      actions={
+        <>
+          <Btn variant="quiet" onClick={onRetry}>
+            {t("auth.details.try_again")}
+          </Btn>
+          <a
+            href={CLOUDFLARE_SETUP_GUIDE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className={btnClass("primary")}
+          >
+            {t("auth.details.open_setup_guide")}
+          </a>
+        </>
+      }
+    >
+      <Note tone="bad">{message}</Note>
 
-        {clientAuthMode === "hosted" ? (
-          <p className="text-muted-foreground">
-            {t("auth.details.hosted_mode_requires")}{" "}
-            <code className="mx-1">BETTER_AUTH_SECRET</code>
-            {t("auth.details.32_characters")}{" "}
-            <code className="mx-1">BETTER_AUTH_URL</code>
-            {t("auth.details.and_google_oauth_credentials_on_the_deployment")}
-          </p>
-        ) : null}
-        {clientAuthMode === "everyapp" ? (
-          <p className="text-muted-foreground">
-            {t("auth.details.openseo_runs_behind_an_signs_people")}{" "}
-            <code className="mx-1">pnpm everyapp install</code>{" "}
-            {t("auth.details.so_it_gets_the_and_open")}
-          </p>
-        ) : null}
-        {clientAuthMode === "cloudflare_access" ? (
-          <p className="text-muted-foreground">
-            {t("auth.details.cloudflare_access_mode_requires")}
-            <code className="mx-1">TEAM_DOMAIN</code>{" "}
-            {t("auth.details.a_full_https_url_and")}
-            <code className="mx-1">POLICY_AUD</code>{" "}
-            {t("auth.details.set_on_the_deployment_protecting_this")}
-          </p>
-        ) : null}
-      </CardContent>
-      <CardFooter className="justify-end gap-2">
-        <Button variant="ghost" onClick={onRetry}>
-          {t("auth.details.try_again")}
-        </Button>
-        <Button
-          nativeButton={false}
-          render={
-            <a
-              href={CLOUDFLARE_SETUP_GUIDE_URL}
-              target="_blank"
-              rel="noreferrer"
-            />
-          }
-        >
-          {t("auth.details.open_setup_guide")}
-        </Button>
-      </CardFooter>
-    </Card>
+      {clientAuthMode === "hosted" ? (
+        <p>
+          {t("auth.details.hosted_mode_requires")}{" "}
+          <code>BETTER_AUTH_SECRET</code> {t("auth.details.32_characters")}{" "}
+          <code>BETTER_AUTH_URL</code>
+          {t("auth.details.and_google_oauth_credentials_on_the_deployment")}
+        </p>
+      ) : null}
+      {clientAuthMode === "everyapp" ? (
+        <p>
+          {t("auth.details.openseo_runs_behind_an_signs_people")}{" "}
+          <code>pnpm everyapp install</code>{" "}
+          {t("auth.details.so_it_gets_the_and_open")}
+        </p>
+      ) : null}
+      {clientAuthMode === "cloudflare_access" ? (
+        <p>
+          {t("auth.details.cloudflare_access_mode_requires")}{" "}
+          <code>TEAM_DOMAIN</code> {t("auth.details.a_full_https_url_and")}{" "}
+          <code>POLICY_AUD</code>{" "}
+          {t("auth.details.set_on_the_deployment_protecting_this")}
+        </p>
+      ) : null}
+    </StatusCard>
   );
 }
 
@@ -147,17 +137,17 @@ function UnauthenticatedErrorCard({ message, onRetry }: CardProps) {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader>
-        <CardTitle>{t("auth.details.authentication_required")}</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-4 text-muted-foreground">
-        <p>{message}</p>
-        <p>{t("auth.details.this_deployment_uses_external_session_then")}</p>
-      </CardContent>
-      <CardFooter className="justify-end">
-        <Button onClick={onRetry}>{t("auth.details.try_again")}</Button>
-      </CardFooter>
-    </Card>
+    <StatusCard
+      title={t("auth.details.authentication_required")}
+      actionsAlign="end"
+      actions={
+        <Btn variant="primary" onClick={onRetry}>
+          {t("auth.details.try_again")}
+        </Btn>
+      }
+    >
+      <p>{message}</p>
+      <p>{t("auth.details.this_deployment_uses_external_session_then")}</p>
+    </StatusCard>
   );
 }

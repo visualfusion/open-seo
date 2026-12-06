@@ -47,6 +47,8 @@ export const uiEn = {
   sheets_modal: {
     copied_badge_one: "1 row copied to clipboard",
     copied_badge: "{rows} rows copied to clipboard",
+    copied_title_one: "Copied 1 row to your clipboard",
+    copied_title: "Copied {rows} rows to your clipboard",
     open_sheets: "Open new Google Sheet",
   },
   ai_visibility_ext: {

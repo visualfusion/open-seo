@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { ChevronDown, Plus } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
+import { CaretDownIcon, PlusIcon } from "@phosphor-icons/react";
+import { cn } from "cn";
+import { Btn, btnClass } from "@/client/components/optic";
 import {
   Popover,
   PopoverContent,
@@ -19,6 +20,8 @@ type AccountsProps = {
   loading: boolean;
   linking: boolean;
   saving: boolean;
+  /** Where the account is switched or removed instead, behind Every App. */
+  manageAccountsUrl: string | null;
   onReconnect: () => void;
   onRetry: () => void;
   onRemove: (account: GooglePickerAccount) => void;
@@ -38,16 +41,16 @@ export function accountStatus(
   provider: "gsc" | "ga4",
 ) {
   if (account.requiresReconnect)
-    return getTranslation("integrations.details.connection_expired");
+    return getTranslation("integrations.details.status_connection_expired");
   if (account.unavailable) {
     return account.apiDisabled
-      ? getTranslation("integrations.details.search_console_api_isn_t_enabled")
-      : getTranslation("integrations.details.couldn_t_load_properties");
+      ? getTranslation("integrations.details.status_gsc_api_disabled")
+      : getTranslation("integrations.details.status_could_not_load");
   }
   if (account.properties.length === 0) {
     return provider === "gsc"
-      ? getTranslation("integrations.details.no_websites_found")
-      : getTranslation("integrations.details.no_properties_found");
+      ? getTranslation("integrations.details.status_no_websites")
+      : getTranslation("integrations.details.status_no_properties");
   }
   return null;
 }
@@ -87,10 +90,9 @@ export function GoogleAccounts({
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button
-              variant="ghost"
-              size="xs"
-              className="-ml-2 max-w-full text-muted-foreground"
+            <button
+              type="button"
+              className={cn(btnClass("quiet", "sm"), "-ml-2.5 max-w-full")}
             />
           }
         >
@@ -101,7 +103,7 @@ export function GoogleAccounts({
                   count: props.accounts.length,
                 })}
           </span>
-          <ChevronDown className="size-3.5 shrink-0" />
+          <CaretDownIcon className="size-3.5 shrink-0" />
         </PopoverTrigger>
         <PopoverContent align="start" className="w-80">
           <PopoverHeader>
@@ -133,7 +135,9 @@ function AccountList(props: AccountsProps) {
           key={account.accountId}
           {...props}
           account={account}
-          onRemove={() => props.onRemove(account)}
+          onRemove={
+            props.manageAccountsUrl ? undefined : () => props.onRemove(account)
+          }
         />
       ))}
       <AddAccountButton {...props} />
@@ -144,24 +148,42 @@ function AccountList(props: AccountsProps) {
 function AddAccountButton({
   linking,
   saving,
+  manageAccountsUrl,
   onReconnect,
-}: Pick<AccountsProps, "linking" | "saving" | "onReconnect">) {
+}: Pick<
+  AccountsProps,
+  "linking" | "saving" | "manageAccountsUrl" | "onReconnect"
+>) {
   const { t } = useLocale();
+  if (manageAccountsUrl) {
+    return (
+      <div>
+        <a
+          href={manageAccountsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(btnClass("quiet", "sm"), "-ml-2.5")}
+        >
+          {t("integrations.details.change_google_account_arrow")}
+        </a>
+      </div>
+    );
+  }
   return (
     <div>
-      <Button
-        variant="ghost"
-        size="xs"
-        className="-ml-2"
+      <Btn
+        variant="quiet"
+        size="sm"
+        className="-ml-2.5"
         onClick={onReconnect}
         disabled={saving || linking}
         pending={linking}
+        icon={<PlusIcon aria-hidden />}
       >
-        {linking ? null : <Plus className="size-4" />}
         {linking
           ? t("auth.onboarding.gsc.opening_google")
           : t("integrations.details.add_google_account")}
-      </Button>
+      </Btn>
     </div>
   );
 }
@@ -196,18 +218,18 @@ function AccountRow({
               href={`${GSC_SELF_HOSTED_SETUP_DOCS_URL}#troubleshooting`}
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-4"
+              className="o-ws-link"
             >
-              {t("integrations.details.how_to_enable_it")} ↗
+              {t("integrations.details.how_to_enable_it")}
             </a>
           </>
         ) : null}
       </span>
       <span className="flex shrink-0 items-center">
         {account.requiresReconnect ? (
-          <Button
-            variant="ghost"
-            size="xs"
+          <Btn
+            variant="quiet"
+            size="sm"
             onClick={onReconnect}
             aria-label={t("integrations.details.reconnect_value", {
               v1: label,
@@ -217,33 +239,28 @@ function AccountRow({
           >
             {linking
               ? t("auth.onboarding.gsc.opening_google")
-              : t("sam.reconnect")}
-          </Button>
+              : t("integrations.details.reconnect_btn")}
+          </Btn>
         ) : account.unavailable ? (
-          <Button
-            variant="ghost"
-            size="xs"
+          <Btn
+            variant="quiet"
+            size="sm"
             onClick={onRetry}
-            aria-label={t("integrations.details.retry_value", {
-              v1: label,
-            })}
+            aria-label={t("integrations.details.retry_value", { v1: label })}
           >
             {t("ui.error_boundary.try_again")}
-          </Button>
+          </Btn>
         ) : null}
         {onRemove ? (
-          <Button
-            variant="ghost"
-            size="xs"
-            className="text-muted-foreground hover:text-destructive"
+          <Btn
+            variant="quiet"
+            size="sm"
             disabled={saving}
             onClick={onRemove}
-            aria-label={t("integrations.details.remove_value", {
-              v1: label,
-            })}
+            aria-label={t("integrations.details.remove_value", { v1: label })}
           >
-            {t("ranks.table_ext.remove_action")}
-          </Button>
+            {t("integrations.details.remove_btn")}
+          </Btn>
         ) : null}
       </span>
     </div>

@@ -1,13 +1,15 @@
-import { createFileRoute, Outlet } from "@tanstack/react-router";
-import { NavTab, NavTabs } from "@/client/components/NavTabs";
-import { PageHeader } from "@/client/components/PageHeader";
+import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { pageHead } from "@/client/lib/pageHead";
-
-import { useLocale } from "@/client/lib/i18n";
+import { getTranslation, useLocale } from "@/client/lib/i18n";
+import {
+  NavSeg,
+  navLinkActive,
+  WorkspacePage,
+} from "@/client/features/settings/optic/layout";
 
 export const Route = createFileRoute("/_app/settings")({
-  head: () => pageHead("Settings"),
+  head: () => pageHead(getTranslation("settings.title")),
   component: SettingsLayout,
 });
 
@@ -16,40 +18,31 @@ export const Route = createFileRoute("/_app/settings")({
 // (team). Billing keeps its own page — it's linked from paywalls all over.
 function SettingsLayout() {
   const { t } = useLocale();
-  const tabs = [
-    { to: "/settings" as const, label: t("settings.personal"), exact: true },
-    // Access / no-auth self-host has no memberships — the organization tab
-    // would 404.
-    ...(usesBetterAuthClient()
-      ? [
-          {
-            to: "/settings/organization" as const,
-            label: t("settings.organization"),
-          },
-        ]
-      : []),
-  ];
+  // Access / no-auth self-host has no memberships — the organization tab
+  // would 404.
+  const hasOrganization = usesBetterAuthClient();
 
   return (
-    <div className="h-full overflow-auto px-4 py-4 pb-24 md:px-6 md:py-6 md:pb-8">
-      <div className="mx-auto max-w-7xl space-y-8">
-        <div className="space-y-4">
-          <PageHeader title={t("settings.title")} />
-          <NavTabs label={t("settings.sections")}>
-            {tabs.map((tab) => (
-              <NavTab
-                key={tab.to}
-                to={tab.to}
-                activeOptions={{ exact: tab.exact ?? false }}
-              >
-                {tab.label}
-              </NavTab>
-            ))}
-          </NavTabs>
-        </div>
-
-        <Outlet />
-      </div>
-    </div>
+    <WorkspacePage
+      title={t("settings.title")}
+      nav={
+        hasOrganization ? (
+          <NavSeg label={t("settings.sections")}>
+            <Link
+              to="/settings"
+              activeOptions={{ exact: true }}
+              activeProps={navLinkActive}
+            >
+              {t("settings.personal")}
+            </Link>
+            <Link to="/settings/organization" activeProps={navLinkActive}>
+              {t("settings.organization")}
+            </Link>
+          </NavSeg>
+        ) : null
+      }
+    >
+      <Outlet />
+    </WorkspacePage>
   );
 }

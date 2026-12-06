@@ -1,316 +1,281 @@
-import { getTranslation, useLocale } from "@/client/lib/i18n";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import {
-  createColumnHelper,
-  type ColumnDef,
-  type SortingState,
-} from "@tanstack/react-table";
-import { ExternalLink } from "lucide-react";
-import { Badge } from "@/client/components/ui/badge";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
-import { SortableHeader } from "@/client/components/table/SortableHeader";
+  WarningIcon,
+  TreeStructureIcon,
+  ArrowClockwiseIcon,
+  MagnifyingGlassIcon,
+  MagnifyingGlassMinusIcon,
+  XIcon,
+} from "@phosphor-icons/react";
 import {
-  extractHostname,
-  extractPathname,
-  HttpStatusBadge,
-} from "@/client/features/audit/shared";
-import {
-  countActiveFilters,
-  PagesFilterBar,
-  ResultsTableToolbar,
-} from "@/client/features/audit/results/AuditResultsTableFilters";
+  DataGrid,
+  fmtInt,
+  Pager,
+  SectionMessage,
+  Spinner,
+  type GridSort,
+} from "@/client/components/optic";
+import { getAuditPages } from "@/serverFunctions/audit";
+import { auditPagesSortFields } from "@/types/schemas/audit";
 import {
   EMPTY_PAGES_FILTERS,
   toPagesQuery,
-  type PageRow,
   type PagesFilters,
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
-import { QueryError } from "@/client/components/QueryState";
-import { TablePagination } from "@/client/components/table/TablePagination";
-import { useDebouncedDraft } from "@/client/hooks/useDebouncedDraft";
-import { getAuditPages } from "@/serverFunctions/audit";
-import { auditPagesSortFields } from "@/types/schemas/audit";
-
-const pageColumnHelper = createColumnHelper<PageRow>();
-
-/**
- * Path shown in the URL/redirect cells. Redirect sources on another host
- * (e.g. the apex domain 301ing to www) would otherwise render identically
- * to their target, so include the host whenever it differs from the
- * site's canonical host.
- */
-function displayPath(url: string, canonicalHost: string): string {
-  const host = extractHostname(url);
-  const path = extractPathname(url);
-  return host === canonicalHost ? path : host + path;
-}
-
-function isRedirect(row: PageRow): boolean {
-  return (
-    row.statusCode !== null && row.statusCode >= 300 && row.statusCode < 400
-  );
-}
-
-/** Redirects and blocked/errored fetches have no analyzed content — their
- * zero H1/word/image counts are an artifact, not a finding. */
-function hasAnalyzedContent(row: PageRow): boolean {
-  return row.fetchClass === "ok" && !isRedirect(row);
-}
-
-const EmptyCell = () => (
-  <span className="text-xs text-muted-foreground">-</span>
-);
-
-function buildPagesColumns(
-  canonicalHost: string,
-  t: (key: string) => string,
-): ColumnDef<PageRow>[] {
-  return [
-    pageColumnHelper.accessor("url", {
-      header: ({ column }) => (
-        <SortableHeader column={column} label={getTranslation("common.url")} />
-      ),
-      cell: ({ getValue }) => {
-        const url = getValue();
-        return (
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
-          >
-            <span className="truncate">{displayPath(url, canonicalHost)}</span>
-            <ExternalLink className="size-3 shrink-0" />
-          </a>
-        );
-      },
-      meta: { cellClassName: "max-w-[240px] truncate" },
-    }),
-    pageColumnHelper.accessor("statusCode", {
-      header: ({ column }) => (
-        <SortableHeader column={column} label={t("common.status")} />
-      ),
-      // A failed fetch or render has no HTTP status to show.
-      cell: ({ getValue, row }) =>
-        row.original.fetchClass === "error" ? (
-          <Badge
-            variant="destructive"
-            size="sm"
-            title={getTranslation(
-              "audit.details.fetching_or_rendering_failed_not_checked",
-            )}
-          >
-            {t("audit.failed")}
-          </Badge>
-        ) : (
-          <HttpStatusBadge code={getValue()} />
-        ),
-    }),
-    pageColumnHelper.accessor("title", {
-      header: ({ column }) => (
-        <SortableHeader column={column} label={t("audit.columns.title")} />
-      ),
-      cell: ({ getValue, row }) => {
-        if (isRedirect(row.original)) {
-          const target = row.original.redirectUrl;
-          return (
-            <span className="text-xs text-muted-foreground">
-              →{" "}
-              {target
-                ? displayPath(target, canonicalHost)
-                : t("audit.redirect")}
-            </span>
-          );
-        }
-        const title = getValue();
-        if (title) {
-          return <span className="break-words">{title}</span>;
-        }
-        // Red only when the engine flagged it — a 200 that isn't an HTML
-        // document (robots.txt, security.txt) legitimately has no title.
-        return row.original.missingTitle ? (
-          <span className="text-destructive text-xs">{t("audit.missing")}</span>
-        ) : (
-          <EmptyCell />
-        );
-      },
-      meta: { cellClassName: "max-w-[360px]" },
-    }),
-    pageColumnHelper.accessor("h1Count", {
-      header: ({ column }) => (
-        <SortableHeader column={column} label={t("audit.columns.h1")} />
-      ),
-      cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
-    }),
-    pageColumnHelper.accessor("wordCount", {
-      header: ({ column }) => (
-        <SortableHeader column={column} label={t("audit.columns.words")} />
-      ),
-      cell: ({ getValue, row }) =>
-        hasAnalyzedContent(row.original) ? getValue() : <EmptyCell />,
-    }),
-    pageColumnHelper.display({
-      id: "images",
-      header: ({ column }) => (
-        <SortableHeader column={column} label={t("audit.columns.images")} />
-      ),
-      cell: ({ row }) => {
-        if (!hasAnalyzedContent(row.original)) return <EmptyCell />;
-        return row.original.imagesMissingAlt > 0 ? (
-          <span className="text-warning">
-            {row.original.imagesMissingAlt}/{row.original.imagesTotal}
-          </span>
-        ) : (
-          row.original.imagesTotal
-        );
-      },
-      enableSorting: true,
-    }),
-    pageColumnHelper.accessor("responseTimeMs", {
-      header: ({ column }) => (
-        <SortableHeader column={column} label={t("audit.columns.speed")} />
-      ),
-      cell: ({ getValue }) => {
-        const value = getValue();
-        return value ? (
-          <span className="text-xs">{value}ms</span>
-        ) : (
-          <EmptyCell />
-        );
-      },
-    }),
-  ];
-}
+import {
+  displayPath,
+  useIssueCountsByPage,
+  type AuditRef,
+} from "@/client/features/audit/results/issueData";
+import { pageColumns } from "@/client/features/audit/results/pageColumns";
+import { errorText } from "@/client/features/audit/display";
+import { FilterChips } from "@/client/features/audit/results/filterParts";
+import { useLocale } from "@/client/lib/i18n";
+import {
+  chipsFor,
+  PagesFilterSheet,
+  PagesGhost,
+} from "@/client/features/audit/results/pagesFilters";
 
 const PAGE_SIZE = 100;
 
-function sortParams(sorting: SortingState) {
-  const [first] = sorting;
-  const sort = auditPagesSortFields.find((field) => field === first?.id);
-  return { sort: sort ?? "url", order: first?.desc ? "desc" : "asc" } as const;
-}
-
 /**
- * Filtering, sorting and paging run in the database: a 10,000-page audit is
- * too big to send to the browser in one response.
+ * Every crawled page. Filtering, sorting and paging run in the database: a
+ * 10,000-page audit is too big to send to the browser in one response.
  */
 export function PagesTable({
   auditRef,
   canonicalHost,
   totalCount,
-  tabs,
+  issueCount,
+  onShowPage,
 }: {
-  auditRef: { projectId: string; auditId: string };
+  auditRef: AuditRef;
   canonicalHost: string;
   totalCount: number;
-  tabs: ReactNode;
+  issueCount: number;
+  onShowPage: (url: string) => void;
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const [page, setPage] = useState(1);
   const [filters, setFilters] = useState<PagesFilters>(EMPTY_PAGES_FILTERS);
-  // The filter bar edits a draft; the query follows it after a pause.
-  const [draftFilters, setDraftFilters] = useDebouncedDraft(filters, (next) => {
-    setFilters(next);
+  const [search, setSearch] = useState("");
+  // URL order reads as a site inventory.
+  const [sort, setSort] = useState<GridSort>({ field: "url", dir: "asc" });
+  const issueCounts = useIssueCountsByPage(auditRef, issueCount);
+
+  // The search box filters after a short pause, not on every key.
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      setFilters((current) =>
+        current.query === search ? current : { ...current, query: search },
+      );
+      setPage(1);
+    }, 250);
+    return () => window.clearTimeout(id);
+  }, [search]);
+
+  const applyFilters = (patch: Partial<PagesFilters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
     setPage(1);
-  });
-  const [showFilters, setShowFilters] = useState(false);
-  // URL order reads as a site inventory; status-first would open the table
-  // on its most boring rows (redirects) whenever a site has no errors.
-  const [sorting, setSorting] = useState<SortingState>([
-    { id: "url", desc: false },
-  ]);
-  const activeFilterCount = countActiveFilters(
-    draftFilters,
-    EMPTY_PAGES_FILTERS,
-  );
+  };
+
   const pagesQuery = useQuery({
-    queryKey: ["audit-pages", auditRef, filters, sorting, page],
+    queryKey: ["audit-pages", auditRef, filters, sort, page],
     queryFn: () =>
       getAuditPages({
         data: {
           ...auditRef,
           ...toPagesQuery(filters),
-          ...sortParams(sorting),
+          sort:
+            auditPagesSortFields.find((field) => field === sort.field) ?? "url",
+          order: sort.dir,
           page,
           pageSize: PAGE_SIZE,
         },
       }),
     placeholderData: keepPreviousData,
   });
-  const columns = useMemo(
-    () => buildPagesColumns(canonicalHost, t),
-    [canonicalHost, t],
-  );
-  const table = useDataTable({
-    data: pagesQuery.data?.rows ?? [],
-    columns,
-    state: { sorting },
-    onSortingChange: (updater) => {
-      setSorting(updater);
-      setPage(1);
-    },
-    getRowId: (row) => row.id,
-    manualSorting: true,
-    // The server sorts by one column, so there is always exactly one sort.
-    enableSortingRemoval: false,
-    enableMultiSort: false,
-  });
+  const rows = pagesQuery.data?.rows ?? [];
   const filteredCount = pagesQuery.data?.totalCount ?? 0;
+  const pageCount = Math.ceil(filteredCount / PAGE_SIZE);
+  const chips = chipsFor(filters, applyFilters, locale);
+  const filtered = chips.length > 0 || filters.query.trim() !== "";
 
-  const resetFilters = () => setDraftFilters(EMPTY_PAGES_FILTERS);
+  const columns = pageColumns(canonicalHost, issueCounts, locale);
 
   return (
-    <DataTable
-      table={table}
-      isLoading={pagesQuery.isPending}
-      isRefreshing={pagesQuery.isPlaceholderData}
-      error={
-        pagesQuery.isError ? (
-          <QueryError
-            fallback={
-              t("audit.could_not_load_pages") || "Could not load the pages"
-            }
-            onRetry={() => void pagesQuery.refetch()}
-            isRetrying={pagesQuery.isFetching}
+    <>
+      <div className="o-tab-tools">
+        <label className="o-field o-search-field">
+          <MagnifyingGlassIcon aria-hidden />
+          <input
+            value={search}
+            placeholder={t("audit.details.optic.search_urls_placeholder")}
+            aria-label={t("audit.details.optic.search_pages_aria")}
+            onChange={(event) => setSearch(event.target.value)}
           />
-        ) : undefined
-      }
-      empty={{ title: t("audit.no_pages_crawled") }}
-      isFiltered={activeFilterCount > 0}
-      onClearFilters={resetFilters}
-      toolbar={
-        <>
-          {tabs}
-          <ResultsTableToolbar
-            showFilters={showFilters}
-            onToggle={() => setShowFilters((current) => !current)}
-            activeFilterCount={activeFilterCount}
-            resultCount={filteredCount}
-            totalCount={totalCount}
-          />
-          {showFilters ? (
-            <PagesFilterBar
-              filters={draftFilters}
-              onChange={setDraftFilters}
-              activeFilterCount={activeFilterCount}
-              onReset={resetFilters}
-            />
+          {search ? (
+            <button
+              type="button"
+              className="o-clear"
+              aria-label={t("audit.details.optic.clear_search_aria")}
+              onClick={() => setSearch("")}
+            >
+              <XIcon aria-hidden />
+            </button>
           ) : null}
+        </label>
+        <FilterChips chips={chips} />
+        <PagesFilterSheet
+          auditRef={auditRef}
+          filters={filters}
+          hasChips={chips.length > 0}
+          totalCount={totalCount}
+          onApply={(next) => applyFilters(next)}
+        />
+        <span className="o-grow" />
+        <span className="o-tools-count o-tnum" aria-live="polite">
+          {pagesQuery.isFetching && !pagesQuery.isPending ? (
+            <Spinner size="xs" label={t("audit.details.optic.updating")} />
+          ) : null}
+          {filtered
+            ? t("audit.details.optic.pages_filtered_count", {
+                filtered: fmtInt(filteredCount),
+                total: fmtInt(totalCount),
+              })
+            : t("audit.details.optic.pages_total_count", {
+                total: fmtInt(totalCount),
+              })}
+        </span>
+      </div>
+
+      {pagesQuery.isError && rows.length > 0 ? (
+        <div className="o-error-strip" role="alert">
+          <WarningIcon aria-hidden />
+          <span>{t("audit.details.optic.could_not_update_pages")}</span>
+          <button
+            type="button"
+            className="o-btn o-btn-secondary o-sm"
+            onClick={() => void pagesQuery.refetch()}
+          >
+            {t("ui.error_boundary.try_again")}
+          </button>
+        </div>
+      ) : null}
+
+      {pagesQuery.isPending ? (
+        <PagesGhost />
+      ) : pagesQuery.isError && rows.length === 0 ? (
+        <SectionMessage
+          icon={WarningIcon}
+          tone="bad"
+          title={t("audit.could_not_load_pages")}
+          divider
+          actions={
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              disabled={pagesQuery.isFetching}
+              onClick={() => void pagesQuery.refetch()}
+            >
+              {pagesQuery.isFetching ? (
+                <Spinner size="xs" />
+              ) : (
+                <ArrowClockwiseIcon aria-hidden />
+              )}
+              {t("ui.error_boundary.try_again")}
+            </button>
+          }
+        >
+          {errorText(
+            pagesQuery.error,
+            t("audit.details.optic.something_went_wrong"),
+          )}
+        </SectionMessage>
+      ) : rows.length === 0 ? (
+        <SectionMessage
+          icon={MagnifyingGlassMinusIcon}
+          title={
+            filtered
+              ? t("audit.details.optic.no_pages_match")
+              : t("audit.no_pages_crawled")
+          }
+          divider
+          actions={
+            filtered ? (
+              <button
+                type="button"
+                className="o-btn o-btn-secondary o-sm"
+                onClick={() => {
+                  setSearch("");
+                  applyFilters({ ...EMPTY_PAGES_FILTERS });
+                }}
+              >
+                {t("audit.details.optic.clear_search_and_filters")}
+              </button>
+            ) : null
+          }
+        />
+      ) : (
+        <>
+          <div data-refreshing={pagesQuery.isPlaceholderData ? "" : undefined}>
+            <DataGrid
+              label={t("audit.pages")}
+              columns={columns}
+              rows={rows}
+              getRowId={(row) => row.id}
+              sort={sort}
+              onSort={(field) => {
+                setSort((current) =>
+                  current.field === field
+                    ? { field, dir: current.dir === "asc" ? "desc" : "asc" }
+                    : {
+                        field,
+                        dir:
+                          field === "url" || field === "title" ? "asc" : "desc",
+                      },
+                );
+                setPage(1);
+              }}
+              actionsWidth="48px"
+              rowActions={(row) =>
+                issueCounts?.has(row.url) ? (
+                  <button
+                    type="button"
+                    className="o-btn o-btn-quiet o-sm o-icon-btn"
+                    aria-label={t("audit.details.optic.every_issue_on_aria", {
+                      path: displayPath(row.url, canonicalHost),
+                    })}
+                    title={t("audit.details.optic.every_issue_on_title")}
+                    onClick={() => onShowPage(row.url)}
+                  >
+                    <TreeStructureIcon aria-hidden />
+                  </button>
+                ) : null
+              }
+            />
+          </div>
+          <footer className="o-res-foot">
+            <span className="o-tnum">
+              {pageCount > 1
+                ? t("audit.details.optic.pages_range_of", {
+                    start: fmtInt((page - 1) * PAGE_SIZE + 1),
+                    end: fmtInt(Math.min(page * PAGE_SIZE, filteredCount)),
+                    total: fmtInt(filteredCount),
+                  })
+                : t(
+                    filteredCount === 1
+                      ? "audit.details.optic.pages_count_one"
+                      : "audit.details.optic.pages_count_many",
+                    { count: fmtInt(filteredCount) },
+                  )}
+            </span>
+            <Pager page={page} pageCount={pageCount} onPage={setPage} />
+          </footer>
         </>
-      }
-      footer={
-        filteredCount > PAGE_SIZE ? (
-          <TablePagination
-            page={page}
-            pageSize={PAGE_SIZE}
-            totalCount={filteredCount}
-            isLoading={pagesQuery.isFetching}
-            onPageChange={setPage}
-          />
-        ) : undefined
-      }
-    />
+      )}
+    </>
   );
 }

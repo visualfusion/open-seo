@@ -23,6 +23,8 @@ export const projectsDe = {
     scan_notice:
       "Das Hinzufügen deiner Website startet einen Scan von bis zu 50 Seiten mit JavaScript-Rendering. Das Rendering verbraucht dein Kontingent.",
     domain: "Domain",
+    website: "Website",
+    optional_badge: "optional",
     domain_description:
       "Du kannst die Search Console verbinden und das Rank-Tracking einrichten, nachdem das Projekt erstellt wurde.",
     domain_placeholder: "example.com",
@@ -38,11 +40,37 @@ export const projectsDe = {
       "Jedes Projekt hat seine eigene Search Console, Rank-Tracking und Audits.",
     new_project: "Neues Projekt",
     error_loading: "Projekte konnten nicht geladen werden",
+    error_refreshing: "Projekte konnten nicht aktualisiert werden.",
+    loading_projects: "Projekte werden geladen",
     current_badge: "Aktuell",
     no_domain: "Keine Domain hinterlegt",
+    no_website: "Keine Website",
+    unknown_market: "Unbekannter Markt",
+    col_project: "Projekt",
+    col_website: "Website",
+    col_market: "Markt",
+    active_section: "Aktiv",
+    filter_placeholder: "Nach Name oder Website filtern",
+    clear_filter: "Filter zurücksetzen",
+    no_match_query: "Keine Projekte entsprechen „{query}“",
+    no_active_projects: "Keine aktiven Projekte",
+    no_active_desc: "Erstelle ein Projekt, um eine Website zu verfolgen.",
     restored: "Projekt wiederhergestellt",
+    deleted: "Projekt gelöscht",
     archived_section: "Archiviert",
+    archived_desc:
+      "Archivierte Projekte behalten ihre Daten, aber geplante Prüfungen werden gestoppt.",
+    archived_table_label: "Archivierte Projekte",
     restore: "Wiederherstellen",
+    delete_confirm_title: "„{name}“ endgültig löschen?",
+    delete_confirm_button: "Endgültig löschen",
+    delete_confirm_desc:
+      "Dadurch werden das Projekt und alle zugehörigen Daten gelöscht: Audits, Rank-Tracking, gespeicherte Keywords, Berichte, KI-Sichtbarkeit und Chats. Dies kann nicht rückgängig gemacht werden.",
+  },
+  no_access: {
+    title: "Noch keine Projekte",
+    description:
+      "Du hast in dieser Organisation auf keine Projekte Zugriff. Bitte einen Admin, dich zu einem hinzuzufügen.",
   },
   initial_audit: {
     unavailable:

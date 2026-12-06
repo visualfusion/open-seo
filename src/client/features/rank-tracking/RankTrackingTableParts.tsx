@@ -1,5 +1,5 @@
+import { SparkleIcon } from "@phosphor-icons/react";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
-import { Sparkles } from "lucide-react";
 import { Badge } from "@/client/components/ui/badge";
 import {
   Tooltip,
@@ -16,7 +16,7 @@ import type {
 } from "@/types/schemas/rank-tracking";
 import { formatExportTimestamp } from "@/client/lib/db-timestamp";
 
-const FEATURE_SHORT_LABELS: Record<string, string> = {
+export const FEATURE_SHORT_LABELS: Record<string, string> = {
   featured_snippet: "ranks.details.serp_featured_snippet_short",
   people_also_ask: "ranks.details.serp_people_also_ask_short",
   ai_overview: "ranks.details.serp_ai_overview_short",
@@ -27,7 +27,8 @@ const FEATURE_SHORT_LABELS: Record<string, string> = {
   shopping: "ranks.details.serp_shopping_short",
   top_stories: "ranks.details.serp_top_stories_short",
 };
-const FEATURE_TOOLTIPS: Record<string, string> = {
+
+export const FEATURE_TOOLTIPS: Record<string, string> = {
   featured_snippet: "ranks.details.serp_featured_snippet_tooltip",
   people_also_ask: "ranks.details.serp_people_also_ask_tooltip",
   ai_overview: "ranks.details.serp_ai_overview_tooltip",
@@ -38,6 +39,7 @@ const FEATURE_TOOLTIPS: Record<string, string> = {
   shopping: "ranks.details.serp_shopping_tooltip",
   top_stories: "ranks.details.serp_top_stories_tooltip",
 };
+
 export function SerpFeatureTags({ features }: { features: string[] }) {
   const { t } = useLocale();
   const notable = features.filter((f) => f in FEATURE_SHORT_LABELS);
@@ -50,9 +52,9 @@ export function SerpFeatureTags({ features }: { features: string[] }) {
           variant="secondary"
           size="sm"
           className="cursor-help"
-          title={t(FEATURE_TOOLTIPS[f])}
+          title={t(FEATURE_TOOLTIPS[f] ?? f)}
         >
-          {f === "ai_overview" && <Sparkles />}
+          {f === "ai_overview" && <SparkleIcon />}
           {t(FEATURE_SHORT_LABELS[f])}
         </Badge>
       ))}
@@ -121,6 +123,7 @@ export function DeviceUrlCell({
   result: RankTrackingDeviceResult;
   domain: string;
 }) {
+  const { t } = useLocale();
   if (!result.rankingUrl) {
     return <span className="text-xs text-muted-foreground">-</span>;
   }
@@ -139,9 +142,9 @@ export function DeviceUrlCell({
             />
           }
         >
-          View page
+          {t("ranks.details.view_page")}
         </TooltipTrigger>
-        <TooltipContent>Google hid this page's address.</TooltipContent>
+        <TooltipContent>{t("ranks.details.google_hid_address")}</TooltipContent>
       </Tooltip>
     );
   }
@@ -158,13 +161,16 @@ export function DeviceUrlCell({
   );
 }
 
-const compactFormatter = new Intl.NumberFormat("en-US", {
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
 export function VolumeCell({ value }: { value: number | null }) {
+  const { locale } = useLocale();
   if (value == null) return <span className="text-muted-foreground">-</span>;
+  const compactFormatter = new Intl.NumberFormat(
+    locale === "de" ? "de-DE" : "en-US",
+    {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    },
+  );
   return (
     <span className="font-mono text-sm">{compactFormatter.format(value)}</span>
   );
@@ -292,7 +298,7 @@ export function exportRankTracking(args: {
   }
 }
 
-function toPath(url: string): string {
+export function toPath(url: string): string {
   try {
     return new URL(url).pathname;
   } catch {
@@ -300,7 +306,7 @@ function toPath(url: string): string {
   }
 }
 
-function toFullUrl(url: string, domain: string): string {
+export function toFullUrl(url: string, domain: string): string {
   if (url.startsWith("http")) return url;
   return `https://${domain}${url}`;
 }

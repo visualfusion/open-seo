@@ -1,42 +1,51 @@
 import { useMemo, useState } from "react";
-import { type SortingState } from "@tanstack/react-table";
-import { ExportMenu } from "@/client/components/ExportMenu";
-import { DataTable, useDataTable } from "@/client/components/table/DataTable";
 import {
-  DataTableFilterToggle,
-  DataTableTabs,
-  DataTableToolbar,
-} from "@/client/components/table/DataTableToolbar";
-import { TabsTrigger } from "@/client/components/ui/tabs";
+  copyLines,
+  ExportMenu,
+  FilterChip,
+  FilterSheet,
+  fmtInt,
+  type GridSort,
+  Seg,
+} from "@/client/components/optic";
 import { exportRows } from "@/client/lib/exportRows";
-import {
-  buildBrandLookupExport,
-  brandLookupExportFilename,
-} from "@/client/features/ai-search/components/brandLookupExport";
-import { BrandLookupFilterPanel } from "@/client/features/ai-search/components/BrandLookupFilterPanel";
-import {
-  buildTopPagesColumns,
-  buildTopQueriesColumns,
-} from "@/client/features/ai-search/components/BrandLookupCitationTables";
-import {
-  formatPlatformLabel,
-  PLATFORM_DOT_CLASS,
-} from "@/client/features/ai-search/platformLabels";
+import { useLocale } from "@/client/lib/i18n";
+import { formatPlatformLabel } from "@/client/features/ai-search/platformLabels";
 import {
   filterQueries,
   filterTopPages,
 } from "@/client/features/ai-search/brandLookupFiltering";
-import { useBrandLookupFilters } from "@/client/features/ai-search/useBrandLookupFilters";
 import type { CitationTab } from "@/client/features/ai-search/brandLookupFilterTypes";
-import { useLocale } from "@/client/lib/i18n";
+import { useBrandLookupFilters } from "@/client/features/ai-search/useBrandLookupFilters";
 import type { BrandLookupResult } from "@/types/schemas/ai-search";
+import {
+  brandLookupExportFilename,
+  buildBrandLookupExport,
+} from "./brandLookupExport";
+import { BrandLookupFilterPanel } from "./BrandLookupFilterPanel";
+import {
+  chips,
+  EMPTY_DRAFT,
+  getNoun,
+  getPlaceholders,
+  getRange,
+  pagesDraft,
+  queriesDraft,
+  sortRows,
+  toPages,
+  toQueries,
+  type CitationDraft,
+  type Chip,
+} from "./citationFilters";
+import { type TopPageRow, type TopQueryRow } from "./BrandLookupCitationTables";
+import { CitationsGridBody } from "./BrandLookupCitationsGrid";
+import { ModelIcon } from "./marks";
 
-const DEFAULT_PAGES_SORT: SortingState = [{ id: "capturedVolume", desc: true }];
-const DEFAULT_QUERIES_SORT: SortingState = [
-  { id: "aiSearchVolume", desc: true },
-];
-
-export function CitationTabsCard({
+/**
+ * Where the brand is cited: the sampled prompts whose answers cite it, and the
+ * pages cited in those answers. Each prompt is one click from Prompt Explorer.
+ */
+export function BrandLookupCitations({
   result,
   projectId,
 }: {
@@ -44,225 +53,259 @@ export function CitationTabsCard({
   projectId: string;
 }) {
   const { t } = useLocale();
-  const [activeTab, setActiveTab] = useState<CitationTab>("queries");
-  const [pagesSort, setPagesSort] = useState<SortingState>(DEFAULT_PAGES_SORT);
-  const [queriesSort, setQueriesSort] =
-    useState<SortingState>(DEFAULT_QUERIES_SORT);
+  const [tab, setTab] = useState<CitationTab>("queries");
   const filters = useBrandLookupFilters(projectId);
+  const [pagesSort, setPagesSort] = useState<GridSort>({
+    field: "capturedVolume",
+    dir: "desc",
+  });
+  const [queriesSort, setQueriesSort] = useState<GridSort>({
+    field: "aiSearchVolume",
+    dir: "desc",
+  });
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState<CitationDraft>(EMPTY_DRAFT);
 
-  // The platform column only earns its place when a tab actually spans >1
-  // platform; otherwise it repeats one value on every row.
-  const queryPlatforms = [
-    ...new Set(result.topQueries.map((query) => query.platform)),
-  ];
-  const pagePlatforms = [
-    ...new Set(result.topPages.map((page) => page.platform)),
-  ];
-  const showQueryPlatform = queryPlatforms.length > 1;
-  const showPagePlatform = pagePlatforms.length > 1;
-  // Under a URL scope `resolvedTarget` carries the path; the "You" badge and
+  // The platform column only earns its place when a tab spans both platforms;
+  // otherwise the caption names the one platform.
+  const queryPlatforms = [...new Set(result.topQueries.map((q) => q.platform))];
+  const pagePlatforms = [...new Set(result.topPages.map((p) => p.platform))];
+  // Under a URL scope `resolvedTarget` carries the path; the "You" mark and
   // the Prompt Explorer brand highlight both want the bare hostname.
   const targetDomain =
     result.detectedTargetType === "domain"
-      ? result.resolvedTarget.split("/")[0]
+      ? (result.resolvedTarget.split("/")[0] ?? null)
       : null;
   const brand = targetDomain ?? result.resolvedTarget;
   // Page rows are already narrowed server-side; say so instead of implying the
   // pre-scope "everything cited alongside the brand" set.
   const isUrlScoped = result.aggregatesAreDomainLevel;
 
-  const filteredPages = useMemo(
-    () => filterTopPages(result.topPages, filters.pages.values),
-    [result.topPages, filters.pages.values],
-  );
-  const filteredQueries = useMemo(
-    () => filterQueries(result.topQueries, filters.queries.values),
-    [result.topQueries, filters.queries.values],
-  );
-
-  const pagesColumns = useMemo(
+  const pages = useMemo(
     () =>
-      buildTopPagesColumns({
-        showPlatform: showPagePlatform,
-        targetDomain,
-        projectId,
-        brand,
-      }),
-    [showPagePlatform, targetDomain, projectId, brand],
+      sortRows(
+        filterTopPages(result.topPages, filters.pages.values),
+        pagesSort,
+        (row: TopPageRow) =>
+          pagesSort.field === "mentions" ? row.mentions : row.capturedVolume,
+      ),
+    [result.topPages, filters.pages.values, pagesSort],
   );
-  const queriesColumns = useMemo(
+  const queries = useMemo(
     () =>
-      buildTopQueriesColumns({
-        showPlatform: showQueryPlatform,
-        projectId,
-        brand,
-      }),
-    [showQueryPlatform, projectId, brand],
+      sortRows(
+        filterQueries(result.topQueries, filters.queries.values),
+        queriesSort,
+        (row: TopQueryRow) => row.aiSearchVolume,
+      ),
+    [result.topQueries, filters.queries.values, queriesSort],
   );
 
-  const pagesTable = useDataTable({
-    data: filteredPages,
-    columns: pagesColumns,
-    state: { sorting: pagesSort },
-    onSortingChange: setPagesSort,
-    withSorting: true,
-    // Stable identity (default is the array index): KeywordsCell holds
-    // expanded state, which must follow the page when filtering/sorting
-    // reorders rows, not stick to whatever row lands in the same slot.
-    getRowId: (row) => `${row.platform}:${row.url}`,
-  });
-  const queriesTable = useDataTable({
-    data: filteredQueries,
-    columns: queriesColumns,
-    state: { sorting: queriesSort },
-    onSortingChange: setQueriesSort,
-    withSorting: true,
-  });
+  const onPages = tab === "pages";
+  const noun = getNoun(tab, t);
+  const applied = onPages
+    ? pagesDraft(filters.pages.values)
+    : queriesDraft(filters.queries.values);
+  const active = chips(tab, applied, t);
+  const total = onPages ? result.topPages.length : result.topQueries.length;
+  const shown = onPages ? pages.length : queries.length;
+  const platforms = onPages ? pagePlatforms : queryPlatforms;
+  const onePlatform = platforms.length === 1 ? platforms[0] : null;
 
-  // Not memoized: TanStack's `getSortedRowModel()` is internally cached, and
-  // memoing on the table refs alone (which are stable across renders) would
-  // serve stale data when sort or filters change.
-  const exportTable = buildBrandLookupExport(
-    activeTab,
-    pagesTable.getSortedRowModel().rows.map((row) => row.original),
-    queriesTable.getSortedRowModel().rows.map((row) => row.original),
-  );
+  const apply = (next: CitationDraft) => {
+    if (onPages) filters.pages.set(toPages(next));
+    else filters.queries.set(toQueries(next));
+  };
+  const clearChip = (key: Chip["key"]) =>
+    apply(
+      key === "range"
+        ? { ...applied, min: "", max: "" }
+        : { ...applied, [key]: "" },
+    );
+  const openSheet = () => {
+    setDraft(applied);
+    // Bring the table up under the band first, so the sheet opens below its
+    // button with the table in view.
+    document
+      .querySelector(".bl-cites")
+      ?.scrollIntoView({ block: "start", behavior: "instant" });
+    setOpen(true);
+  };
+  const applyAndClose = () => {
+    apply(draft);
+    setOpen(false);
+  };
+  const draftShown = onPages
+    ? filterTopPages(result.topPages, toPages(draft)).length
+    : filterQueries(result.topQueries, toQueries(draft)).length;
 
-  const handleExport = (format: "csv" | "sheets") => {
+  const onExport = (format: "csv" | "excel" | "sheets") => {
+    const table = buildBrandLookupExport(tab, pages, queries);
     void exportRows({
       format,
-      feature: `brand_lookup_${activeTab}`,
-      ...exportTable,
-      filename: brandLookupExportFilename(activeTab, result.resolvedTarget),
+      feature: `brand_lookup_${tab}`,
+      ...table,
+      filename: brandLookupExportFilename(tab, result.resolvedTarget),
     });
   };
 
-  const canExport = exportTable.rows.length > 0;
-
-  const currentFilterCount = filters[activeTab].activeFilterCount;
-  const pagesActive = activeTab === "pages";
-
-  // When the active tab's platform column is hidden, surface the lone platform
-  // once here instead of repeating it on every row.
-  const activePlatforms = pagesActive ? pagePlatforms : queryPlatforms;
-  const captionPlatform =
-    activePlatforms.length === 1 ? activePlatforms[0] : null;
-
-  const toolbar = (
-    <>
-      <DataTableTabs
-        value={activeTab}
-        onValueChange={(value) =>
-          setActiveTab(value === "pages" ? "pages" : "queries")
-        }
-        description={
-          <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
-            <p className="min-w-0 break-words">
-              {pagesActive ? (
+  return (
+    <section
+      className="o-panel o-results bl-cites o-thick o-cast"
+      aria-label={t("ai_visibility.tab_citations")}
+    >
+      <header className="o-res-head">
+        <Seg
+          label={t("ai_visibility.tab_citations")}
+          value={tab}
+          onChange={setTab}
+          options={[
+            {
+              value: "queries",
+              label: (
                 <>
-                  {isUrlScoped
-                    ? t("brand_lookup.citations.desc_pages_scoped_prefix")
-                    : t("brand_lookup.citations.desc_pages_unscoped_prefix")}
-                  <strong className="text-foreground">
-                    {result.resolvedTarget}
-                  </strong>
-                  {isUrlScoped
-                    ? t("brand_lookup.citations.desc_pages_scoped_suffix")
-                    : t("brand_lookup.citations.desc_pages_unscoped_suffix")}
+                  {t("brand_lookup.details.prompts_tab")}{" "}
+                  <span className="bl-seg-n">{result.topQueries.length}</span>
                 </>
-              ) : (
+              ),
+            },
+            {
+              value: "pages",
+              label: (
                 <>
-                  {t("brand_lookup.citations.desc_queries_prefix")}
-                  {isUrlScoped
-                    ? t("brand_lookup.citations.desc_queries_scoped_mid")
-                    : null}
-                  <strong className="text-foreground">
-                    {result.resolvedTarget}
-                  </strong>
-                  {isUrlScoped
-                    ? t("brand_lookup.citations.desc_queries_scoped_suffix")
-                    : t("brand_lookup.citations.desc_queries_unscoped_suffix")}
+                  {t("brand_lookup.details.cited_pages_tab")}{" "}
+                  <span className="bl-seg-n">{result.topPages.length}</span>
                 </>
-              )}
-            </p>
-            {captionPlatform ? (
-              <span className="inline-flex shrink-0 items-center gap-1.5 text-xs">
-                <span
-                  className={`size-1.5 rounded-full ${PLATFORM_DOT_CLASS[captionPlatform]}`}
-                />
-                {formatPlatformLabel(captionPlatform)}
-              </span>
-            ) : null}
-          </div>
-        }
-      >
-        <TabsTrigger value="queries">
-          {t("brand_lookup.citations.tab_queries")}
-        </TabsTrigger>
-        <TabsTrigger value="pages">
-          {t("brand_lookup.citations.tab_pages")}
-        </TabsTrigger>
-      </DataTableTabs>
-      <DataTableToolbar
-        actions={
-          <ExportMenu
-            actions={["sheets", "csv"]}
-            onExport={handleExport}
-            disabled={!canExport}
-          />
-        }
-      >
-        <DataTableFilterToggle
-          open={filters.showFilters}
-          activeCount={currentFilterCount}
-          onToggle={() => filters.setShowFilters((current) => !current)}
+              ),
+            },
+          ]}
         />
-      </DataTableToolbar>
-
-      {filters.showFilters ? (
-        <BrandLookupFilterPanel activeTab={activeTab} filters={filters} />
-      ) : null}
-    </>
-  );
-
-  const tableProps = {
-    toolbar,
-    isFiltered: currentFilterCount > 0,
-    onClearFilters: filters[activeTab].reset,
-  };
-
-  // The provider only returns the domain's top cited pages, so a URL scope can
-  // filter every sampled row away without meaning zero citations exist for
-  // that section.
-  return pagesActive ? (
-    <DataTable
-      table={pagesTable}
-      empty={{
-        title: isUrlScoped
-          ? t("brand_lookup.citations.empty_pages_scoped", {
-              target: result.resolvedTarget,
-            })
-          : t("brand_lookup.citations.empty_pages_unscoped"),
-        description: isUrlScoped
-          ? t("brand_lookup.citations.empty_pages_scoped_desc")
-          : undefined,
-      }}
-      {...tableProps}
-    />
-  ) : (
-    <DataTable
-      table={queriesTable}
-      empty={{
-        title: isUrlScoped
-          ? t("brand_lookup.citations.empty_queries_scoped", {
-              target: result.resolvedTarget,
-            })
-          : t("brand_lookup.citations.empty_queries_unscoped"),
-        description: isUrlScoped
-          ? t("brand_lookup.citations.empty_queries_scoped_desc")
-          : undefined,
-      }}
-      {...tableProps}
-    />
+        <div className="o-filters">
+          {active.map((chip) => (
+            <FilterChip
+              key={chip.key}
+              name={chip.name}
+              value={chip.value}
+              onEdit={openSheet}
+              onRemove={() => clearChip(chip.key)}
+            />
+          ))}
+          <FilterSheet
+            open={open}
+            onOpen={openSheet}
+            onClose={applyAndClose}
+            active={active.length}
+            disabled={total === 0}
+          >
+            <BrandLookupFilterPanel
+              noun={noun}
+              values={draft}
+              onChange={(patch) =>
+                setDraft((current) => ({ ...current, ...patch }))
+              }
+              onApply={applyAndClose}
+              shown={draftShown}
+              total={total}
+              platforms={platforms}
+              range={getRange(tab, t)}
+              rangeData={
+                onPages
+                  ? result.topPages.map((row) => row.mentions)
+                  : result.topQueries.map((row) => row.aiSearchVolume)
+              }
+              placeholders={getPlaceholders(tab, t)}
+            />
+          </FilterSheet>
+        </div>
+        <span className="o-grow" />
+        <ExportMenu
+          disabled={shown === 0}
+          label={t(
+            active.length > 0
+              ? "brand_lookup.details.export_filtered_rows"
+              : "brand_lookup.details.export_rows",
+            {
+              count: fmtInt(shown),
+              noun: shown === 1 ? noun.one : noun.many,
+            },
+          )}
+          onExport={onExport}
+          onCopy={() =>
+            void copyLines(
+              onPages
+                ? pages.map((row) => row.url)
+                : queries.map((row) => row.question),
+              onPages
+                ? {
+                    one: t("brand_lookup.details.page_url_one"),
+                    many: t("brand_lookup.details.page_url_many"),
+                  }
+                : {
+                    one: t("brand_lookup.details.noun_prompt_one"),
+                    many: t("brand_lookup.details.noun_prompt_many"),
+                  },
+            )
+          }
+          copyLabel={
+            onPages
+              ? t("brand_lookup.details.copy_page_urls")
+              : t("brand_lookup.details.copy_prompts")
+          }
+        />
+      </header>
+      <p className="bl-caption">
+        <span>
+          {onPages ? (
+            <>
+              {isUrlScoped
+                ? t("brand_lookup.details.caption_pages_scoped_prefix")
+                : t("brand_lookup.details.caption_pages_unscoped_prefix")}
+              <b>{result.resolvedTarget}</b>
+              {isUrlScoped
+                ? "."
+                : t("brand_lookup.details.caption_pages_unscoped_mid")}{" "}
+              {t("brand_lookup.details.caption_pages_examples")}
+            </>
+          ) : (
+            <>
+              {t("brand_lookup.details.caption_queries_prefix")}
+              {isUrlScoped
+                ? t("brand_lookup.details.caption_queries_scoped_mid")
+                : null}
+              <b>{result.resolvedTarget}</b>
+              {isUrlScoped
+                ? "."
+                : t("brand_lookup.details.caption_queries_unscoped_suffix")}
+            </>
+          )}
+        </span>
+        {onePlatform ? (
+          <span className="bl-caption-platform">
+            <ModelIcon k={onePlatform} />
+            {formatPlatformLabel(onePlatform)}
+          </span>
+        ) : null}
+      </p>
+      <CitationsGridBody
+        total={total}
+        shown={shown}
+        onPages={onPages}
+        isUrlScoped={isUrlScoped}
+        resolvedTarget={result.resolvedTarget}
+        noun={noun}
+        pagePlatforms={pagePlatforms}
+        queryPlatforms={queryPlatforms}
+        targetDomain={targetDomain}
+        projectId={projectId}
+        brand={brand}
+        pages={pages}
+        queries={queries}
+        pagesSort={pagesSort}
+        queriesSort={queriesSort}
+        onPagesSort={setPagesSort}
+        onQueriesSort={setQueriesSort}
+        onClearFilters={() => apply(EMPTY_DRAFT)}
+      />
+    </section>
   );
 }

@@ -43,4 +43,21 @@ export const authDetailsEn = {
     "The permission screen was closed or declined. Try again whenever you're ready.",
   something_went_wrong_talking_provider:
     "Something went wrong while talking to {v1}. Please try again — if it keeps failing, contact support.",
+  not_available: "Not available",
+  page_unavailable: "This page isn't available right now.",
+  oauth_perm_read: "Read your projects, keywords, and audits",
+  oauth_perm_run: "Run tools and save results",
+  connection_error: "Connection error",
+  forgot_password_sent_desc_spam:
+    "If an account exists for {email}, you'll receive password reset instructions shortly. Don't see it? Check your spam folder.",
+  reset_invalid_token_retry:
+    "This reset link is no longer valid. Request a new one and try again.",
+  connect_page_title: "Connect",
+  connecting_title: "Connecting OpenSEO",
+  connecting_helper:
+    "This takes a few seconds. You'll go back to your AI app when it's done.",
+  already_have_account: "Already have an OpenSEO account?",
+  sign_up_page_title: "Sign up",
+  onboarding_page_title: "Get started",
+  accept_invitation_page_title: "Accept invitation",
 };

@@ -1,10 +1,14 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useState } from "react";
 import { z } from "zod";
+import { useLocale } from "@/client/lib/i18n";
 import { SearchConsoleConnection } from "./SearchConsoleConnection";
 import { SearchConsoleTable } from "./SearchConsoleTable";
 import { SearchConsoleDateRange } from "./SearchConsoleDateRange";
-import { ArrowLeft, MessageSquare, Save } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ChatCenteredIcon,
+  FloppyDiskIcon,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Input } from "@/client/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/client/components/ui/tabs";
@@ -172,7 +176,7 @@ export function SearchConsoleWidget({
           }}
           disabled={busy}
         >
-          <ArrowLeft />
+          <ArrowLeftIcon />
           {t("widgets.details.back_to_results")}
         </Button>
       )}
@@ -187,7 +191,7 @@ export function SearchConsoleWidget({
                 {t("search_performance.tabs.queries")}
               </TabsTrigger>
               <TabsTrigger value={View.Pages} disabled={busy}>
-                {t("audit.pages")}
+                {t("search_performance.tabs.pages")}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -293,8 +297,8 @@ export function SearchConsoleWidget({
             disabled={busy || keywords.length > 100}
             onClick={() => setConfirmSave(true)}
           >
-            <Save />
-            {t("local_seo.keywords_dialog.save")}
+            <FloppyDiskIcon />
+            {t("widgets.details.save_keywords")}
           </Button>
           {keywords.length > 100 && (
             <p className="w-full text-xs text-muted-foreground">
@@ -346,7 +350,7 @@ export function SearchConsoleWidget({
             )
           }
         >
-          <MessageSquare />
+          <ChatCenteredIcon />
           {conversation.clientName
             ? t("widgets.details.ask_value_for_a_plan", {
                 v1: conversation.clientName,

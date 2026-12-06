@@ -1,9 +1,19 @@
-import { Archive, Pause, Pencil, Play } from "lucide-react";
+import {
+  ArchiveIcon,
+  DotsThreeIcon,
+  PauseIcon,
+  PencilSimpleIcon,
+  PlayIcon,
+} from "@phosphor-icons/react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/client/components/ui/dropdown-menu";
 import { useLocale } from "@/client/lib/i18n";
-import { RowActionsMenu } from "@/client/components/RowActionsMenu";
-import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
 
-/** The dots menu of a prompt or topic row in the tracked prompts table. */
+/** The menu at the end of a prompt or topic row in the tracked prompts table. */
 export function PromptActionsMenu({
   label,
   kind,
@@ -26,38 +36,51 @@ export function PromptActionsMenu({
 }) {
   const { t } = useLocale();
   return (
-    <RowActionsMenu label={label}>
-      {onEdit && (
-        <DropdownMenuItem onClick={onEdit}>
-          <Pencil />
-          {kind === "topic"
-            ? t("ai_visibility.topic_rename")
-            : t("ai_visibility.prompt_edit")}
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            className="o-btn o-btn-quiet o-sm o-icon-btn"
+            aria-label={label}
+          />
+        }
+      >
+        <DotsThreeIcon aria-hidden />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-auto min-w-44">
+        {onEdit && (
+          <DropdownMenuItem onClick={onEdit}>
+            <PencilSimpleIcon />
+            {kind === "topic"
+              ? t("ai_visibility.topic_rename")
+              : t("ai_visibility.prompt_edit")}
+          </DropdownMenuItem>
+        )}
+        <DropdownMenuItem
+          disabled={pending || (!paused && !scheduled)}
+          onClick={onTogglePause}
+        >
+          {paused ? <PlayIcon /> : <PauseIcon />}
+          {paused
+            ? kind === "topic"
+              ? t("ai_visibility.topic_resume")
+              : t("ai_visibility.prompt_resume")
+            : kind === "topic"
+              ? t("ai_visibility.topic_pause")
+              : t("ai_visibility.prompt_pause")}
         </DropdownMenuItem>
-      )}
-      <DropdownMenuItem
-        disabled={pending || (!paused && !scheduled)}
-        onClick={onTogglePause}
-      >
-        {paused ? <Play /> : <Pause />}
-        {paused
-          ? kind === "topic"
-            ? t("ai_visibility.topic_resume")
-            : t("ai_visibility.prompt_resume")
-          : kind === "topic"
-            ? t("ai_visibility.topic_pause")
-            : t("ai_visibility.prompt_pause")}
-      </DropdownMenuItem>
-      <DropdownMenuItem
-        variant="destructive"
-        disabled={pending}
-        onClick={onArchive}
-      >
-        <Archive />
-        {kind === "topic"
-          ? t("ai_visibility.topic_archive")
-          : t("ai_visibility.prompt_archive")}
-      </DropdownMenuItem>
-    </RowActionsMenu>
+        <DropdownMenuItem
+          variant="destructive"
+          disabled={pending}
+          onClick={onArchive}
+        >
+          <ArchiveIcon />
+          {kind === "topic"
+            ? t("ai_visibility.topic_archive")
+            : t("ai_visibility.prompt_archive")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

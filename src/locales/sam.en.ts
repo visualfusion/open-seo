@@ -143,4 +143,18 @@ export const samEn = {
   new_chat: "New chat",
   sidebar_empty: "No chats yet. Start a new one.",
   archive_chat: "Archive chat",
+  message_sam: "Message SAM",
+  send_title: "Send (Enter)",
+  checking_ai_setup: "Checking AI setup",
+  check_ai_setup_error: "Couldn't check AI setup",
+  could_not_load_chats: "Couldn't load your chats",
+  could_not_start_chat: "Couldn't start a new chat",
+  opening_chat: "Opening your chat",
+  chat_missing_title: "This chat isn't here",
+  chat_missing_short: "It was archived, or it does not exist.",
+  loading_conversation: "Loading the conversation",
+  sam_is_replying: "SAM is replying",
+  hey_im_sam: "Hey, I’m SAM",
+  intro_body:
+    "Your in-app SEO agent. I can research keywords, size up competitors, read your SERPs, backlinks, rank tracking and Search Console, and turn it into next steps for this project.",
 };

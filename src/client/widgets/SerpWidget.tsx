@@ -1,6 +1,6 @@
 import { useLocale } from "@/client/lib/i18n";
 import { useState } from "react";
-import { ExternalLink, MessageSquare } from "lucide-react";
+import { ArrowSquareOutIcon, ChatCenteredIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Badge } from "@/client/components/ui/badge";
 import { Checkbox } from "@/client/components/ui/checkbox";
@@ -38,7 +38,7 @@ export function SerpWidget({
   const [filter, setFilter] = useState("");
   const queries = data.results.map((item, index) => ({
     value: index,
-    label: `${item.keyword}${item.ok ? "" : " (failed)"} · ${index + 1}`,
+    label: `${item.keyword}${item.ok ? "" : t("widgets.details.failed_paren")} · ${index + 1}`,
   }));
   const result = data.results[query];
   if (!result)
@@ -118,7 +118,11 @@ export function SerpWidget({
                     ? LOCATIONS[result.locationCode]
                     : t("widgets.details.project_s_default_market"),
                   result.languageCode,
-                  result.device ?? "desktop",
+                  result.device === "mobile"
+                    ? t("audit.filters.mobile")
+                    : result.device === "desktop"
+                      ? t("audit.filters.desktop")
+                      : (result.device ?? t("audit.filters.desktop")),
                 ]
                   .filter(Boolean)
                   .join(" · ")}
@@ -157,7 +161,10 @@ export function SerpWidget({
                         <Checkbox
                           checked={selected.has(item.index)}
                           aria-label={t("widgets.details.select_value", {
-                            v1: item.title ?? item.type ?? "result",
+                            v1:
+                              item.title ??
+                              item.type ??
+                              t("widgets.details.result"),
                           })}
                           onCheckedChange={(checked) =>
                             setSelected((current) => {
@@ -170,7 +177,7 @@ export function SerpWidget({
                         />
                       </TableCell>
                       <TableCell className="text-center align-middle text-sm tabular-nums text-muted-foreground">
-                        {item.rank ?? "—"}
+                        {item.position ?? "—"}
                       </TableCell>
                       <TableCell className="min-w-40 space-y-1 whitespace-normal break-words">
                         {item.type !== "organic" && (
@@ -188,7 +195,7 @@ export function SerpWidget({
                             <span className="break-words">
                               {item.title ?? item.url}
                             </span>
-                            <ExternalLink className="mt-1 size-3 shrink-0" />
+                            <ArrowSquareOutIcon className="mt-1 size-3 shrink-0" />
                           </button>
                         ) : item.title ? (
                           <p className="font-medium">{item.title}</p>
@@ -241,7 +248,7 @@ export function SerpWidget({
                   )
                 }
               >
-                <MessageSquare />
+                <ChatCenteredIcon />
                 {host.conversation?.clientName
                   ? t("widgets.details.compare_in_value", {
                       v1: host.conversation.clientName,

@@ -1,5 +1,5 @@
+import { Btn } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
-import { Button } from "@/client/components/ui/button";
 
 export function GoogleConnectedState({
   property,
@@ -24,41 +24,41 @@ export function GoogleConnectedState({
 }) {
   const { t } = useLocale();
   return (
-    <div className="space-y-4">
-      <div className="min-w-0">
-        <p className="break-words text-sm font-semibold">
-          {property || detail}
-        </p>
-        {detail ? (
-          <p className="mt-1 text-xs text-muted-foreground">
-            ID {detail.replace(/^properties\//, "")}
-          </p>
-        ) : null}
-        {email ? (
-          <p className="mt-1 break-all text-sm text-muted-foreground">
-            {email}
+    <>
+      <div className="o-ws-gcard-prop">
+        <p className="o-ws-gcard-prop-name">{property || detail}</p>
+        {detail || email ? (
+          <p className="o-ws-gcard-prop-meta">
+            {detail ? (
+              <span>ID {detail.replace(/^properties\//, "")}</span>
+            ) : null}
+            {email ? <span>{email}</span> : null}
           </p>
         ) : null}
       </div>
       {canManage || canManageAccounts ? (
         <fieldset
           disabled={disconnecting || disabled}
-          className="flex flex-wrap items-center gap-1"
+          className="o-ws-gcard-actions"
         >
-          <Button variant="outline" size="sm" onClick={onChange}>
+          {canManage ? (
+            <Btn
+              variant="quiet"
+              size="sm"
+              className="o-ws-quiet-danger"
+              pending={disconnecting}
+              onClick={onDisconnect}
+            >
+              {t("integrations.details.disconnect_project_action")}
+            </Btn>
+          ) : null}
+          <Btn size="sm" onClick={onChange}>
             {canManage
               ? t("integrations.details.change_property_or_account")
               : t("integrations.details.manage_google_accounts")}
-          </Button>
-          {canManage ? (
-            <Button variant="destructive" size="sm" onClick={onDisconnect}>
-              {disconnecting
-                ? t("integrations.details.disconnecting")
-                : t("integrations.details.disconnect_project_action")}
-            </Button>
-          ) : null}
+          </Btn>
         </fieldset>
       ) : null}
-    </div>
+    </>
   );
 }

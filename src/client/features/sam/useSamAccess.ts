@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { getTranslation } from "@/client/lib/i18n";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
 import { getSamAccessSetupStatus } from "@/serverFunctions/samAccess";
 
@@ -50,7 +51,7 @@ export function useSamAccess(projectId: string): SamAccess {
       (error
         ? getStandardErrorMessage(
             error,
-            "Could not load AI agent setup status.",
+            getTranslation("sam.setup_status_error"),
           )
         : null),
     isRefetching,

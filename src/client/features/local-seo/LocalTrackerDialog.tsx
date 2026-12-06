@@ -1,36 +1,21 @@
-import { lazy, Suspense, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { z } from "zod";
-import { revalidateLogic } from "@tanstack/react-form";
+import { WarningIcon } from "@phosphor-icons/react";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { FormDialog } from "@/client/components/FormDialog";
-import {
-  cleanKeywords,
-  KeywordFields,
-} from "@/client/components/KeywordFields";
+import { cleanKeywords } from "@/client/components/KeywordFields";
+import { GlassDialog, Spinner } from "@/client/components/optic";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import {
   MAX_LOCAL_KEYWORD_LENGTH,
   MAX_LOCAL_KEYWORDS,
 } from "@/types/schemas/local-seo";
-import { Button } from "@/client/components/ui/button";
-import { Skeleton } from "@/client/components/ui/skeleton";
-import { QueryError } from "@/client/components/QueryState";
-import {
-  createLocalTracker,
-  lookupLocalBusiness,
-} from "@/serverFunctions/local-seo";
-import { SerpLocationCombobox } from "@/client/components/SerpLocationCombobox";
-import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
-import { Field, FieldError, FieldLabel } from "@/client/components/ui/field";
-import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
-import { getIsoCountryCode } from "@/shared/keyword-locations";
-import { useLocale } from "@/client/lib/i18n";
-import { LocalListingChoices, type Listing } from "./LocalListingChoices";
-import { LOCAL_AREAS, localAreaItems, type LocalArea } from "./localAreas";
-import { useDistanceUnit } from "./useDistanceUnit";
-import { LocalCenterField } from "./LocalCenterField";
-
-const ListingMap = lazy(() => import("./LocalListingMap"));
+import { createLocalTracker } from "@/serverFunctions/local-seo";
+import { AreaPicker, CenterField, KeywordList } from "./LocalFields";
+import type { Listing } from "./LocalListingChoices";
+import { ListingLookup } from "./LocalListingLookup";
+import { plural } from "./LocalParts";
+import { LOCAL_AREAS, type LocalArea } from "./localAreas";
 
 export function LocalTrackerDialog({
   projectId,
@@ -58,151 +43,6 @@ export function LocalTrackerDialog({
   );
 }
 
-function ListingLookup({
-  projectId,
-  onClose,
-  onSelect,
-}: {
-  projectId: string;
-  onClose: () => void;
-  onSelect: (listing: Listing) => void;
-}) {
-  const { t } = useLocale();
-  const market = useProjectMarket(projectId);
-  const countryCode = market ? getIsoCountryCode(market.locationCode) : "us";
-  usePrewarmSerpLocations(countryCode, Boolean(market));
-  const [selected, setSelected] = useState(0);
-  const lookup = useMutation({
-    mutationFn: (data: { query: string; locationName: string }) =>
-      lookupLocalBusiness({ data: { projectId, ...data } }),
-    // A single match needs no picking, so setup opens straight away.
-    onSuccess: (found) => {
-      setSelected(0);
-      if (found.length === 1) onSelect(found[0]);
-    },
-  });
-  const form = useAppForm({
-    defaultValues: { query: "", locationName: "" },
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: z.object({
-        query: z
-          .string()
-          .trim()
-          .min(2, t("local_seo.validation_business_name"))
-          .max(200),
-        locationName: z.string().min(1, t("local_seo.validation_city")),
-      }),
-    },
-    onSubmit: async ({ value }) => {
-      await lookup.mutateAsync(value);
-    },
-  });
-  const listings = lookup.data && lookup.data.length > 1 ? lookup.data : null;
-  return (
-    <FormDialog
-      title={t("local_seo.add_business_title")}
-      onClose={onClose}
-      wide={Boolean(listings)}
-      actions={
-        listings ? (
-          <>
-            <Button variant="outline" onClick={() => lookup.reset()}>
-              {t("local_seo.search_again")}
-            </Button>
-            <Button onClick={() => onSelect(listings[selected])}>
-              {t("local_seo.use_this_listing")}
-            </Button>
-          </>
-        ) : (
-          <>
-            <Button variant="outline" onClick={onClose}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              type="submit"
-              form="local-business-lookup"
-              pending={lookup.isPending}
-            >
-              {t("local_seo.find_listing")}
-            </Button>
-          </>
-        )
-      }
-    >
-      {listings ? (
-        <div className="grid gap-4 md:grid-cols-2">
-          <LocalListingChoices
-            listings={listings}
-            selected={selected}
-            onSelectedChange={setSelected}
-          />
-          <div className="min-h-80 overflow-hidden rounded-lg border border-border">
-            <Suspense fallback={<Skeleton className="h-full rounded-none" />}>
-              <ListingMap
-                projectId={projectId}
-                listings={listings}
-                selected={selected}
-                onSelectedChange={setSelected}
-              />
-            </Suspense>
-          </div>
-        </div>
-      ) : (
-        <form.AppForm>
-          <form.Form id="local-business-lookup" className="space-y-4">
-            <form.AppField name="query">
-              {(field) => (
-                <field.TextField
-                  label={t("local_seo.business_name")}
-                  placeholder={t("local_seo.business_name_placeholder")}
-                />
-              )}
-            </form.AppField>
-            <form.Field name="locationName">
-              {(field) => {
-                const error = field.state.meta.errors[0]?.message;
-                return (
-                  <Field data-invalid={Boolean(error) || undefined}>
-                    <FieldLabel htmlFor="local-business-city">
-                      {t("local_seo.city")}
-                    </FieldLabel>
-                    <SerpLocationCombobox
-                      id="local-business-city"
-                      value={field.state.value || undefined}
-                      onChange={(value) => field.handleChange(value ?? "")}
-                      countryCode={countryCode}
-                      invalid={Boolean(error)}
-                    />
-                    {error ? <FieldError>{error}</FieldError> : null}
-                  </Field>
-                );
-              }}
-            </form.Field>
-          </form.Form>
-        </form.AppForm>
-      )}
-      {lookup.isPending && (
-        <p className="text-sm text-muted-foreground">
-          {t("local_seo.searching_maps")}
-        </p>
-      )}
-      {lookup.isError && (
-        <QueryError
-          title={t("local_seo.lookup_error_title")}
-          cause={lookup.error}
-          fallback={t("local_seo.lookup_error_fallback")}
-        />
-      )}
-      {lookup.isSuccess && lookup.data.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          {t("local_seo.no_listing_found")}
-        </p>
-      )}
-    </FormDialog>
-  );
-}
-
 function TrackerSettings({
   projectId,
   listing,
@@ -214,13 +54,14 @@ function TrackerSettings({
   onClose: () => void;
   onCreated: (id: string) => void;
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const { business, suggestedKeywords } = listing;
   const queryClient = useQueryClient();
-  const unit = useDistanceUnit();
   const create = useMutation({
     mutationFn: (input: Parameters<typeof createLocalTracker>[0]["data"]) =>
       createLocalTracker({ data: input }),
+    // The error shows inside the dialog.
+    meta: { errorToast: false },
     onSuccess: (tracker) => {
       void queryClient.invalidateQueries({ queryKey: ["localSeo", projectId] });
       onCreated(tracker.id);
@@ -234,93 +75,143 @@ function TrackerSettings({
     },
     onSubmit: async ({ value }) => {
       const area = LOCAL_AREAS[value.area];
-      await create.mutateAsync({
-        projectId,
-        // The tracker's coordinates are the grid's center.
-        business: { ...business, ...value.center },
-        keywords: cleanKeywords(value.keywords),
-        gridSize: area.gridSize,
-        spacingKm: area.spacingKm,
-      });
+      await create
+        .mutateAsync({
+          projectId,
+          // The tracker's coordinates are the grid's center.
+          business: { ...business, ...value.center },
+          keywords: cleanKeywords(value.keywords),
+          gridSize: area.gridSize,
+          spacingKm: area.spacingKm,
+        })
+        .catch(() => undefined);
     },
   });
+
   return (
-    <FormDialog
-      title={t("local_seo.setup_tracking_title")}
+    <GlassDialog
+      className="o-area-local-seo"
+      size="wide"
+      title={t("local_seo.set_up_tracking")}
+      description={
+        <>
+          <b className="o-ls-biz-name">{business.title}</b>
+          {business.address ? ` · ${business.address}` : null}
+        </>
+      }
       onClose={onClose}
+      busy={create.isPending}
+      note={
+        <form.Subscribe
+          selector={(state) => ({
+            keywords: cleanKeywords(state.values.keywords).length,
+            points: LOCAL_AREAS[state.values.area].gridSize ** 2,
+          })}
+        >
+          {({ keywords, points }) =>
+            keywords
+              ? t("local_seo.each_check_runs", {
+                  keywords: plural(
+                    keywords,
+                    t("local_seo.keyword_singular"),
+                    t("local_seo.keyword_plural"),
+                    locale,
+                  ),
+                  points,
+                  searches: plural(
+                    keywords * points,
+                    t("local_seo.search_singular"),
+                    t("local_seo.search_plural"),
+                    locale,
+                  ),
+                })
+              : t("local_seo.add_keywords_now_or_later")
+          }
+        </form.Subscribe>
+      }
       actions={
         <>
-          <Button
-            variant="outline"
+          <button
+            type="button"
+            className="o-btn o-btn-quiet"
             disabled={create.isPending}
             onClick={onClose}
           >
             {t("common.cancel")}
-          </Button>
-          <Button
+          </button>
+          <button
             type="submit"
             form="local-tracker-settings"
-            pending={create.isPending}
+            className="o-btn o-btn-primary"
+            disabled={create.isPending}
           >
+            {create.isPending ? <Spinner size="xs" /> : null}
             {t("local_seo.save_business")}
-          </Button>
+          </button>
         </>
       }
     >
-      <div>
-        <p className="text-sm font-medium">{business.title}</p>
-        <p className="text-sm text-muted-foreground">{business.address}</p>
-      </div>
       <form.AppForm>
-        <form.Form id="local-tracker-settings" className="space-y-4">
-          <form.Field name="keywords">
-            {(field) => (
-              <KeywordFields
-                label="Keywords to track"
-                placeholder="e.g. pizza delivery"
-                max={MAX_LOCAL_KEYWORDS}
-                maxLength={MAX_LOCAL_KEYWORD_LENGTH}
-                value={field.state.value}
-                onChange={field.handleChange}
-              />
-            )}
-          </form.Field>
-          <form.AppField name="area">
-            {(field) => (
-              <field.SelectField
-                label={t("local_seo.area_to_check")}
-                description={t("local_seo.area_to_check_desc")}
-                items={localAreaItems(unit, t)}
-              />
-            )}
-          </form.AppField>
-          <form.Subscribe selector={(state) => state.values.area}>
-            {(area) => (
-              <form.Field name="center">
-                {(field) => (
-                  <LocalCenterField
-                    projectId={projectId}
-                    center={field.state.value}
-                    grid={LOCAL_AREAS[area]}
-                    onChange={field.handleChange}
-                    note={
-                      business.address
-                        ? undefined
-                        : "The selected listing has no public address, so Google's location may be different."
-                    }
-                  />
-                )}
-              </form.Field>
-            )}
-          </form.Subscribe>
+        <form.Form id="local-tracker-settings" className="o-ls-setup">
+          <div className="o-ls-setup-col">
+            <form.Field name="keywords">
+              {(field) => (
+                <KeywordList
+                  label={t("local_seo.keywords_dialog.field_label")}
+                  placeholder={t(
+                    "local_seo.keywords_dialog.keyword_placeholder",
+                  )}
+                  description={t("local_seo.customer_searches_desc")}
+                  max={MAX_LOCAL_KEYWORDS}
+                  maxLength={MAX_LOCAL_KEYWORD_LENGTH}
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+          </div>
+          <div className="o-ls-setup-col">
+            <form.Field name="area">
+              {(field) => (
+                <AreaPicker
+                  value={field.state.value}
+                  onChange={field.handleChange}
+                />
+              )}
+            </form.Field>
+            <form.Subscribe selector={(state) => state.values.area}>
+              {(area) => (
+                <form.Field name="center">
+                  {(field) => (
+                    <CenterField
+                      projectId={projectId}
+                      center={field.state.value}
+                      grid={LOCAL_AREAS[area]}
+                      onChange={field.handleChange}
+                      note={
+                        business.address
+                          ? undefined
+                          : t("local_seo.no_public_address_note")
+                      }
+                    />
+                  )}
+                </form.Field>
+              )}
+            </form.Subscribe>
+          </div>
         </form.Form>
       </form.AppForm>
-      {create.isError && (
-        <QueryError
-          error={create.error}
-          fallback={t("local_seo.could_not_save_business")}
-        />
-      )}
-    </FormDialog>
+      {create.isError ? (
+        <p className="o-error-strip o-ls-strip" role="alert">
+          <WarningIcon aria-hidden />
+          <span>
+            {getStandardErrorMessage(
+              create.error,
+              t("local_seo.could_not_save_business"),
+            )}
+          </span>
+        </p>
+      ) : null}
+    </GlassDialog>
   );
 }

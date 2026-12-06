@@ -1,11 +1,13 @@
+import { Btn } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
-import { Loader2 } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
-import { DialogFooter } from "@/client/components/ui/dialog";
 import { aiMarketLabel, type AiCostEstimate } from "@/shared/ai-visibility";
 import { EngineLabel } from "./EngineLabel";
 import type { AiTrackerPatch } from "@/types/schemas/ai-visibility";
-import { AiQueryError, aiMoney } from "./shared";
+import {
+  AiQueryError,
+  aiMoney,
+  localizedScheduleIntervalLower,
+} from "./shared";
 
 export type TrackerSetupReviewData = {
   patch: AiTrackerPatch;
@@ -39,8 +41,8 @@ export function TrackerSetupReview({
   const { t } = useLocale();
   const paused = !enabled && !creating;
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">
+    <div className="flex flex-col gap-4">
+      <p className="text-(--o-ink-2)">
         {t("ai_visibility.details.review_your_changes_before_saving")}{" "}
         {enabled
           ? t(
@@ -50,10 +52,10 @@ export function TrackerSetupReview({
             ? t("ai_visibility.details.tracking_runs_weekly_the_week_from")
             : t("ai_visibility.details.track_weekly_to_collect_week_a")}
       </p>
-      <dl className="grid grid-cols-2 gap-4 rounded-lg border p-4 text-sm border-border">
+      <dl className="av-review-box grid grid-cols-2 gap-4">
         {review.patch.engines && (
           <div>
-            <dt className="text-muted-foreground">
+            <dt className="text-(--o-ink-2)">
               {t("ai_visibility.col_engines")}
             </dt>
             <dd className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
@@ -65,7 +67,7 @@ export function TrackerSetupReview({
         )}
         {review.patch.prompts !== undefined && (
           <div>
-            <dt className="text-muted-foreground">
+            <dt className="text-(--o-ink-2)">
               {t("ai_visibility.details.new_prompts")}
             </dt>
             <dd className="mt-1">{review.patch.prompts?.length ?? 0}</dd>
@@ -73,7 +75,7 @@ export function TrackerSetupReview({
         )}
         {review.patch.prompts?.[0]?.topic && (
           <div>
-            <dt className="text-muted-foreground">
+            <dt className="text-(--o-ink-2)">
               {t("ui.ai_visibility_ext.tracker_editor.topic_label")}
             </dt>
             <dd className="mt-1">{review.patch.prompts[0].topic}</dd>
@@ -81,7 +83,7 @@ export function TrackerSetupReview({
         )}
         {review.patch.locationCode && review.patch.languageCode && (
           <div>
-            <dt className="text-muted-foreground">
+            <dt className="text-(--o-ink-2)">
               {t("ai_visibility.details.market")}
             </dt>
             <dd className="mt-1">
@@ -95,80 +97,65 @@ export function TrackerSetupReview({
       </dl>
       {!!review.patch.prompts?.length && (
         <div
-          className="max-h-56 space-y-2 overflow-y-auto rounded-lg border p-4 border-border"
+          className="av-review-box max-h-56 space-y-2 overflow-y-auto"
           data-ph-mask
         >
-          <h3 className="text-sm font-semibold">
+          <h3 className="font-semibold">
             {t("ai_visibility.details.prompts_to_add")}
           </h3>
           {review.patch.prompts.map((prompt) => (
-            <p
-              key={prompt.text}
-              className="whitespace-pre-wrap text-[0.8125rem] leading-relaxed"
-            >
+            <p key={prompt.text} className="whitespace-pre-wrap">
               {prompt.text}
             </p>
           ))}
         </div>
       )}
-      <div className="space-y-1 rounded-lg bg-muted/60 p-4 text-sm">
+      <div className="av-review-box space-y-1">
         <p>
           {t("ai_visibility.details.each_run_collects")}{" "}
           <strong>{review.estimate.observations}</strong>{" "}
-          {t(
-            review.estimate.observations === 1
-              ? "ai_visibility.details.answer_word"
-              : "ai_visibility.details.answers_word",
-          )}{" "}
+          {review.estimate.observations === 1
+            ? t("ai_visibility.details.answer_word")
+            : t("ai_visibility.details.answers_word")}{" "}
           {t("ai_visibility.details.for")}{" "}
           <strong>{aiMoney(review.estimate.costUsd)}</strong>
         </p>
         <p>
           <strong>{aiMoney(review.estimate.monthlyCostUsd)}</strong>{" "}
           {t("ai_visibility.details.estimated_per_month_if_it_runs")}{" "}
-          {t("ranks.schedule." + review.estimate.scheduleInterval)}.
+          {localizedScheduleIntervalLower(review.estimate.scheduleInterval, t)}.
         </p>
       </div>
       {!!error && <AiQueryError error={error} />}
-      <DialogFooter>
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={pending}
-          onClick={onBack}
-        >
+      <div className="o-dialog-actions flex-wrap">
+        <Btn variant="quiet" disabled={pending} onClick={onBack}>
           {t("ai_visibility.details.back_to_editing")}
-        </Button>
-        <Button
-          type="button"
-          variant={paused ? "secondary" : "default"}
+        </Btn>
+        <Btn
+          variant={paused ? "secondary" : "primary"}
           disabled={pending}
+          pending={pending && !scheduling}
           onClick={onSave}
         >
-          {pending && !scheduling && (
-            <Loader2 className="size-4 animate-spin" />
-          )}
           {enabled
             ? t("ai_visibility.details.save_reviewed_changes")
             : creating
               ? t("ai_visibility.details.save_and_track_weekly")
               : t("ai_visibility.details.save_as_paused")}
-        </Button>
+        </Btn>
         {paused && (
-          <Button
-            type="button"
+          <Btn
+            variant="primary"
             disabled={
               pending || !canSchedule || review.estimate.observations === 0
             }
+            pending={pending && scheduling}
             onClick={onSaveAndSchedule}
           >
-            {pending && scheduling && (
-              <Loader2 className="size-4 animate-spin" />
-            )}
             {t("ai_visibility.details.save_and_track_weekly")}
-          </Button>
+          </Btn>
         )}
-      </DialogFooter>
+      </div>
     </div>
   );
 }

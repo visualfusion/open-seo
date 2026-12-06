@@ -1,17 +1,10 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useForm } from "@tanstack/react-form";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, X } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { Btn, GlassDialog } from "@/client/components/optic";
+import { Note } from "@/client/features/settings/optic/layout";
+import { useLocale } from "@/client/lib/i18n";
 import { estimateAiVisibilityCost } from "@/serverFunctions/ai-visibility";
 import { useTrackerSetupSave } from "./useTrackerSetupSave";
 import {
@@ -139,149 +132,138 @@ export function TrackerEditor({
         return;
       }
       if (adding && !parsed.data.prompts?.length) {
-        setValidationError(new Error("Add at least one prompt."));
+        setValidationError(
+          new Error(t("ai_visibility.details.add_at_least_one_prompt")),
+        );
         return;
       }
       prepare.mutate(parsed.data);
     },
   });
   return (
-    <Dialog
+    <GlassDialog
+      title={
+        adding
+          ? t("ai_visibility.add_prompts")
+          : t("ai_visibility.tracking_settings")
+      }
       open={open}
-      onOpenChange={(nextOpen) => {
-        if (!nextOpen && !save.isPending && !generating) onClose();
-      }}
+      busy={save.isPending || generating}
+      closeButton
+      size="lg"
+      onClose={onClose}
     >
-      <DialogContent className="sm:max-w-xl" showCloseButton={false}>
-        <DialogHeader className="flex-row items-center justify-between gap-3">
-          <DialogTitle className="text-lg">
-            {adding
-              ? t("ai_visibility.add_prompts")
-              : t("ai_visibility.tracking_settings")}
-          </DialogTitle>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon-sm"
-            aria-label={t("ai_visibility.details.close_setup")}
-            disabled={save.isPending || generating}
-            onClick={onClose}
+      {!adding && !review && (
+        <p className="text-(--o-ink-2)">
+          {t("ai_visibility.details.brand_details_and_competitors_come_from")}{" "}
+          <Link
+            to="/p/$projectId/context"
+            params={{ projectId }}
+            className="o-ws-link"
           >
-            <X />
-          </Button>
-        </DialogHeader>
-        {!adding && !review && (
-          <p className="text-sm text-muted-foreground">
-            {t("ai_visibility.details.brand_details_and_competitors_come_from")}{" "}
-            <Link
-              to="/p/$projectId/context"
-              params={{ projectId }}
-              className="text-foreground underline underline-offset-4"
-            >
-              {t("context.website_setup.review_subtitle_link")}
-            </Link>
-            .
-          </p>
-        )}
-        {!adding && !review && schedule}
-        {!state.providerConfigured && (
-          <p className="rounded-lg bg-muted px-4 py-3 text-sm">
-            {t("ai_visibility.details.an_administrator_needs_to_key_before")}
-          </p>
-        )}
-        {review ? (
-          <TrackerSetupReview
-            review={review}
-            enabled={Boolean(state.tracker?.enabled)}
-            creating={!state.tracker}
-            pending={save.isPending}
-            error={save.error}
-            canSchedule={state.providerConfigured}
-            scheduling={save.variables?.scheduleWeekly ?? false}
-            onBack={() => {
-              setReview(null);
-              save.reset();
-            }}
-            onSave={() =>
-              save.mutate({ accepted: review, scheduleWeekly: false })
-            }
-            onSaveAndSchedule={() =>
-              save.mutate({ accepted: review, scheduleWeekly: true })
-            }
-          />
-        ) : (
-          <form
-            className="space-y-6"
-            onSubmit={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              void form.handleSubmit();
-            }}
+            {t("ai_visibility.details.project_context_link")}
+          </Link>
+          .
+        </p>
+      )}
+      {!adding && !review && schedule}
+      {!state.providerConfigured && (
+        <Note tone="warn">
+          {t("ai_visibility.details.an_administrator_needs_to_key_before")}
+        </Note>
+      )}
+      {review ? (
+        <TrackerSetupReview
+          review={review}
+          enabled={Boolean(state.tracker?.enabled)}
+          creating={!state.tracker}
+          pending={save.isPending}
+          error={save.error}
+          canSchedule={state.providerConfigured}
+          scheduling={save.variables?.scheduleWeekly ?? false}
+          onBack={() => {
+            setReview(null);
+            save.reset();
+          }}
+          onSave={() =>
+            save.mutate({ accepted: review, scheduleWeekly: false })
+          }
+          onSaveAndSchedule={() =>
+            save.mutate({ accepted: review, scheduleWeekly: true })
+          }
+        />
+      ) : (
+        <form
+          onSubmit={(event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            void form.handleSubmit();
+          }}
+        >
+          <fieldset
+            disabled={prepare.isPending || generating}
+            inert={prepare.isPending || generating}
           >
-            <fieldset
-              disabled={prepare.isPending || generating}
-              inert={prepare.isPending || generating}
-            >
-              <form.Field name="draft">
-                {(field) => (
-                  <div className="space-y-6">
-                    {adding && (
-                      <>
-                        <TrackerPromptFields
-                          projectId={projectId}
-                          state={state}
-                          value={{
-                            ...field.state.value,
-                            engines: defaultDraft.engines,
-                            locationCode: defaultDraft.locationCode,
-                            languageCode: defaultDraft.languageCode,
-                          }}
-                          onChange={field.handleChange}
-                          onGeneratingChange={setGenerating}
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          {t(
-                            "ai_visibility.details.manage_the_active_ai_country_in",
-                          )}{" "}
-                          <button
-                            type="button"
-                            className="text-foreground underline underline-offset-4"
-                            onClick={onManageTracking}
-                          >
-                            {t("ai_visibility.tracking_settings")}
-                          </button>
-                          .
-                        </p>
-                      </>
-                    )}
-                    {!adding && (
-                      <TrackerTrackingFields
+            <form.Field name="draft">
+              {(field) => (
+                <div className="space-y-6">
+                  {adding && (
+                    <>
+                      <TrackerPromptFields
+                        projectId={projectId}
                         state={state}
-                        value={field.state.value}
+                        value={{
+                          ...field.state.value,
+                          engines: defaultDraft.engines,
+                          locationCode: defaultDraft.locationCode,
+                          languageCode: defaultDraft.languageCode,
+                        }}
                         onChange={field.handleChange}
-                        disabled={prepare.isPending}
+                        onGeneratingChange={setGenerating}
                       />
-                    )}
-                  </div>
-                )}
-              </form.Field>
-            </fieldset>
-            {(validationError || prepare.error) && (
-              <AiQueryError error={validationError || prepare.error} />
-            )}
-            <DialogFooter>
-              <Button type="submit" disabled={prepare.isPending || generating}>
-                {prepare.isPending && (
-                  <Loader2 className="size-4 animate-spin" />
-                )}
-                {adding
-                  ? t("ai_visibility.details.review_prompts")
-                  : t("ai_visibility.details.review_changes")}
-              </Button>
-            </DialogFooter>
-          </form>
-        )}
-      </DialogContent>
-    </Dialog>
+                      <p className="text-xs text-(--o-ink-2)">
+                        {t(
+                          "ai_visibility.details.manage_the_active_ai_country_in",
+                        )}{" "}
+                        <button
+                          type="button"
+                          className="o-ws-link"
+                          onClick={onManageTracking}
+                        >
+                          {t("ai_visibility.tracking_settings")}
+                        </button>
+                        .
+                      </p>
+                    </>
+                  )}
+                  {!adding && (
+                    <TrackerTrackingFields
+                      state={state}
+                      value={field.state.value}
+                      onChange={field.handleChange}
+                    />
+                  )}
+                </div>
+              )}
+            </form.Field>
+          </fieldset>
+          {(validationError || prepare.error) && (
+            <AiQueryError error={validationError || prepare.error} />
+          )}
+          <div className="o-dialog-actions">
+            <Btn
+              type="submit"
+              variant="primary"
+              disabled={generating}
+              pending={prepare.isPending}
+            >
+              {adding
+                ? t("ai_visibility.details.review_prompts")
+                : t("ai_visibility.details.review_changes")}
+            </Btn>
+          </div>
+        </form>
+      )}
+    </GlassDialog>
   );
 }

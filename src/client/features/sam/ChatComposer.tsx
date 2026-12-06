@@ -1,13 +1,12 @@
 import { useState, type FormEvent, type KeyboardEvent } from "react";
-import { ArrowUp, Square } from "lucide-react";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupTextarea,
-} from "@/client/components/ui/input-group";
+import { ArrowUpIcon, SquareIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/client/lib/i18n";
 
+/**
+ * The message bar: the same refracting glass as the search bar, a text area
+ * that grows with the message, and one round-cornered button that sends, or
+ * stops the running turn.
+ */
 export function ChatComposer({
   busy,
   onSend,
@@ -41,43 +40,44 @@ export function ChatComposer({
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      {/* InputGroup dims itself when it holds a disabled control. The empty
-          composer disables only Send, so keep the field at full strength. */}
-      <InputGroup className="items-end rounded-xl bg-card has-disabled:bg-card has-disabled:opacity-100 dark:has-disabled:bg-input/30">
-        <InputGroupTextarea
+    <form
+      className="o-search o-lens o-thick o-cast o-sam-composer"
+      data-glass="search"
+      onSubmit={handleSubmit}
+    >
+      <label className="o-q">
+        <span className="o-sr">{t("sam.message_sam")}</span>
+        <textarea
           value={value}
           onChange={(event) => setValue(event.target.value)}
           onKeyDown={handleKey}
           rows={1}
           placeholder={t("sam.placeholder")}
-          className="max-h-40 min-h-0 px-3 leading-relaxed"
         />
-        <InputGroupAddon align="inline-end">
-          {busy ? (
-            <InputGroupButton
-              variant="secondary"
-              size="icon-sm"
-              className="rounded-full"
-              aria-label={t("sam.stop")}
-              onClick={onStop}
-            >
-              <Square className="size-3.5 fill-current" />
-            </InputGroupButton>
-          ) : (
-            <InputGroupButton
-              type="submit"
-              variant="default"
-              size="icon-sm"
-              className="rounded-full"
-              aria-label={t("sam.send")}
-              disabled={!value.trim()}
-            >
-              <ArrowUp />
-            </InputGroupButton>
-          )}
-        </InputGroupAddon>
-      </InputGroup>
+      </label>
+      <div className="o-search-tools">
+        {busy ? (
+          <button
+            type="button"
+            className="o-btn o-btn-secondary o-icon-btn o-sam-send"
+            aria-label={t("sam.stop")}
+            title={t("sam.stop")}
+            onClick={onStop}
+          >
+            <SquareIcon aria-hidden />
+          </button>
+        ) : (
+          <button
+            type="submit"
+            className="o-btn o-btn-primary o-icon-btn o-sam-send"
+            aria-label={t("sam.send")}
+            title={t("sam.send_title")}
+            disabled={!value.trim()}
+          >
+            <ArrowUpIcon aria-hidden />
+          </button>
+        )}
+      </div>
     </form>
   );
 }

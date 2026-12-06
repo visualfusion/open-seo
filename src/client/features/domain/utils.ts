@@ -4,6 +4,7 @@ import type {
   PageRow,
   SortOrder,
 } from "@/client/features/domain/types";
+import { getTranslation } from "@/client/lib/i18n";
 import { parseResearchTarget } from "@/shared/researchScope";
 
 export function toSortMode(value: string | null): DomainSortMode | undefined {
@@ -61,30 +62,19 @@ export function getResearchInputPath(input: string): string {
   return parsed.ok ? parsed.target.path : "";
 }
 
-export function formatNumber(value: number | null | undefined) {
-  if (value == null) return "-";
-  return new Intl.NumberFormat().format(value);
-}
-
-export function formatRounded(value: number | null | undefined) {
-  if (value == null) return "-";
-  return new Intl.NumberFormat().format(Math.round(value));
-}
-
-export function formatMetric(
-  value: number | null | undefined,
-  hasData: boolean | undefined,
-) {
-  // The page's "Not enough data" banner explains the empty values.
-  if (!hasData) return "-";
-  return formatRounded(value);
-}
-
 type ExportTable = { headers: string[]; rows: (string | number | null)[][] };
 
 export function keywordsToTable(rows: KeywordRow[]): ExportTable {
   return {
-    headers: ["Keyword", "Rank", "Volume", "Traffic", "CPC", "URL", "Score"],
+    headers: [
+      getTranslation("domain.keywords_table.keyword"),
+      getTranslation("domain.keywords_table.rank"),
+      getTranslation("domain.keywords_table.volume"),
+      getTranslation("domain.keywords_table.traffic"),
+      getTranslation("domain.keywords_table.cpc"),
+      getTranslation("domain.keywords_table.url"),
+      getTranslation("domain.keywords_table.score"),
+    ],
     rows: rows.map((row) => [
       row.keyword,
       row.position,
@@ -99,19 +89,11 @@ export function keywordsToTable(rows: KeywordRow[]): ExportTable {
 
 export function pagesToTable(rows: PageRow[]): ExportTable {
   return {
-    headers: ["Page", "Organic Traffic", "Keywords"],
+    headers: [
+      getTranslation("domain.pages_table.page"),
+      getTranslation("domain.pages_table.organic_traffic"),
+      getTranslation("domain.pages_table.keywords"),
+    ],
     rows: rows.map((row) => [row.page, row.organicTraffic, row.keywords]),
-  };
-}
-
-/** Adapts the URL-driven domain sort to the shared `SortableHeader`. */
-export function domainSortColumn(
-  isActive: boolean,
-  order: SortOrder,
-  onClick: () => void,
-) {
-  return {
-    getIsSorted: () => (isActive ? order : false),
-    getToggleSortingHandler: () => onClick,
   };
 }

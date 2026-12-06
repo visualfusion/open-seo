@@ -1,14 +1,18 @@
 import type { CsvValue } from "@/client/lib/csv";
-import { KEYWORD_RESEARCH_HEADERS } from "@/client/features/keywords/state/keywordControllerActions";
-import type { SavedKeywordRow } from "@/types/keywords";
+import { getTranslation, type Locale } from "@/client/lib/i18n";
+import { getKeywordResearchHeaders } from "@/client/features/keywords/state/keywordControllerActions";
+import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import type { GetSavedKeywordsInput } from "@/types/schemas/keywords";
 
 export const SAVED_KEYWORD_PAGE_SIZES = [50, 100, 250] as const;
-export const SAVED_KEYWORD_EXPORT_HEADERS = [
-  ...KEYWORD_RESEARCH_HEADERS,
-  "Tags",
-  "Fetched At",
-];
+
+export function getSavedKeywordExportHeaders() {
+  return [
+    ...getKeywordResearchHeaders(),
+    getTranslation("saved_keywords.optic.tags_col"),
+    getTranslation("saved_keywords.optic.fetched_at_col"),
+  ];
+}
 
 export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
   return [
@@ -23,9 +27,11 @@ export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
   ];
 }
 
+type SavedKeywordSort = GetSavedKeywordsInput["sort"];
+
 export function toSavedKeywordSort(
   value: string | undefined,
-): GetSavedKeywordsInput["sort"] {
+): SavedKeywordSort {
   if (
     value === "keyword" ||
     value === "searchVolume" ||
@@ -39,12 +45,50 @@ export function toSavedKeywordSort(
   return "createdAt";
 }
 
-export function formatSavedKeywordNumber(value: number | null | undefined) {
-  if (value == null) return "-";
-  return new Intl.NumberFormat().format(value);
+export function toKeywordIntent(value: string | null): KeywordIntent {
+  switch (value) {
+    case "informational":
+    case "commercial":
+    case "transactional":
+    case "navigational":
+      return value;
+    default:
+      return "unknown";
+  }
 }
 
-export function formatSavedKeywordDate(value: string | null | undefined) {
-  if (!value) return "-";
-  return new Date(value).toLocaleDateString();
+const dayFormatEn = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+});
+const dayYearFormatEn = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+const dayFormatDe = new Intl.DateTimeFormat("de-DE", {
+  month: "short",
+  day: "numeric",
+});
+const dayYearFormatDe = new Intl.DateTimeFormat("de-DE", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+});
+
+/** "Today", "Nov 3", or "Nov 3, 2025" outside this year. */
+export function formatFetchedDate(
+  value: string,
+  now = new Date(),
+  locale: Locale = "en",
+) {
+  const date = new Date(value);
+  if (date.toDateString() === now.toDateString()) {
+    return getTranslation("saved_keywords.optic.today", locale);
+  }
+  const dayFormat = locale === "de" ? dayFormatDe : dayFormatEn;
+  const dayYearFormat = locale === "de" ? dayYearFormatDe : dayYearFormatEn;
+  return date.getFullYear() === now.getFullYear()
+    ? dayFormat.format(date)
+    : dayYearFormat.format(date);
 }

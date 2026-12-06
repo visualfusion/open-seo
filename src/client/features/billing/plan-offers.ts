@@ -1,6 +1,5 @@
-import { getTranslation } from "@/client/lib/i18n";
 import {
-  AUTUMN_AGENCY_PLAN_ID,
+  AUTUMN_MAX_PLAN_ID,
   AUTUMN_PAID_PLAN_ID,
   AUTUMN_PRO_PLAN_ID,
   type CheckoutPlanId,
@@ -30,17 +29,9 @@ export const PRO_PLAN_OFFER: PlanOffer = {
   monthlyCreditsUsd: 36,
 };
 
-export const AGENCY_PLAN_OFFER: PlanOffer = {
-  planId: AUTUMN_AGENCY_PLAN_ID,
-  name: "Agency Plan",
+export const MAX_PLAN_OFFER: PlanOffer = {
+  planId: AUTUMN_MAX_PLAN_ID,
+  name: "Max Plan",
   priceUsd: 100,
   monthlyCreditsUsd: 120,
 };
-
-export function monthlyCreditsFeature(offer: PlanOffer) {
-  return getTranslation(
-    "billing.details.includes_value_of_usage_credits_each_month",
-    undefined,
-    { v1: offer.monthlyCreditsUsd.toFixed(2) },
-  );
-}

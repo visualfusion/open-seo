@@ -1,14 +1,15 @@
-import { useLocale } from "@/client/lib/i18n";
 import {
   Link,
   Outlet,
   createFileRoute,
   useMatch,
 } from "@tanstack/react-router";
+import { cn } from "cn";
 import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { useHostedAuthRouteGuard } from "@/client/features/auth/useHostedAuthRouteGuard";
 import { PageLoading } from "@/client/components/Spinner";
-import { Button } from "@/client/components/ui/button";
+import { btnClass } from "@/client/components/optic";
+import { useLocale } from "@/client/lib/i18n";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -31,17 +32,12 @@ function AuthenticatedShellLayout() {
     return (
       <AuthPageShell>
         <AuthPageCard
-          title={t("ui.details.not_available")}
-          helperText="This page isn't available right now."
+          title={t("auth.details.not_available")}
+          helperText={t("auth.details.page_unavailable")}
         >
-          <Button
-            nativeButton={false}
-            render={<Link to="/" />}
-            variant="secondary"
-            className="w-full"
-          >
+          <Link to="/" className={cn(btnClass("secondary", "lg"), "w-full")}>
             {t("auth.auth_error.back_to_openseo")}
-          </Button>
+          </Link>
         </AuthPageCard>
       </AuthPageShell>
     );

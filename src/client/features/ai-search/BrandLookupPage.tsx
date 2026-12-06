@@ -1,29 +1,45 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "@tanstack/react-router";
-import { BarChart3, Quote, Sparkles, TrendingUp } from "lucide-react";
+import {
+  ChartBarIcon,
+  ClockCounterClockwiseIcon,
+  QuotesIcon,
+  TrendUpIcon,
+} from "@phosphor-icons/react";
+import {
+  PageFrame,
+  PageHead,
+  usePageShortcuts,
+} from "@/client/components/optic";
 import { lookupBrand } from "@/serverFunctions/ai-search";
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
-import { ResearchPageShell } from "@/client/features/ai-search/ResearchPageShell";
-import { PromptTrackingWithoutUpgradeButton } from "@/client/features/ai-visibility/shared";
-import { BrandLookupResults } from "@/client/features/ai-search/components/BrandLookupResults";
-import { BrandLookupSearchCard } from "@/client/features/ai-search/components/BrandLookupSearchCard";
-import { RecentSearches } from "@/client/components/RecentSearches";
-import { BackLink } from "@/client/components/PageHeader";
-import { Badge } from "@/client/components/ui/badge";
+import { aiTrackerQueryOptions } from "@/client/features/ai-visibility/shared";
+import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { useBrandLookupSearchHistory } from "@/client/hooks/useBrandLookupSearchHistory";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
+import { isDefaultProjectName, ownBrandName } from "@/shared/ai-visibility";
+import { detectTarget } from "@/shared/targetDetection";
+import {
+  parseResearchTarget,
+  toScopeSearchParam,
+  type ResearchScope,
+} from "@/shared/researchScope";
 import {
   BRAND_LOOKUP_MAX_INPUT_LENGTH,
   parseCompetitorList,
 } from "@/types/schemas/ai-search";
-import { detectTarget } from "@/shared/targetDetection";
+import { BrandLookupLoadingState } from "./components/BrandLookupLoadingState";
+import { BrandLookupResults } from "./components/BrandLookupResults";
 import {
-  parseResearchTarget,
-  RESEARCH_SCOPE_LABELS,
-  toScopeSearchParam,
-  type ResearchScope,
-} from "@/shared/researchScope";
-import { useLocale } from "@/client/lib/i18n";
+  BrandSearchBar,
+  MAX_COMPETITORS,
+  type BrandLookupError,
+} from "./components/BrandSearchBar";
+import { BrandStartPanels } from "./components/BrandStartPanels";
+import { PlanGate } from "@/client/features/billing/PlanGate";
+import { SearchError } from "./components/SearchError";
+import { useSearchLifecycle } from "./useSearchLifecycle";
 
 type Props = {
   projectId: string;
@@ -37,7 +53,43 @@ type Props = {
   ) => void;
 };
 
-export function BrandLookupPage({
+/**
+ * Brand Lookup in the Optic finish: the search bar sits under the title, and
+ * a lookup reads summary first (mentions, demand, share of voice), then the
+ * prompts and pages behind it.
+ */
+export function BrandLookupPage(props: Props) {
+  const { t } = useLocale();
+  const gateFeatures = [
+    {
+      icon: TrendUpIcon,
+      title: t("brand_lookup.bullet1_title"),
+      body: t("brand_lookup.details.gate_bullet1_body"),
+    },
+    {
+      icon: QuotesIcon,
+      title: t("brand_lookup.bullet2_title"),
+      body: t("brand_lookup.bullet2_body"),
+    },
+    {
+      icon: ChartBarIcon,
+      title: t("brand_lookup.bullet3_title"),
+      body: t("brand_lookup.bullet3_body"),
+    },
+  ];
+  return (
+    <PlanGate
+      projectId={props.projectId}
+      feature={t("brand_lookup.title")}
+      description={t("brand_lookup.details.gate_desc")}
+      features={gateFeatures}
+    >
+      <BrandLookup {...props} />
+    </PlanGate>
+  );
+}
+
+function BrandLookup({
   projectId,
   initialQuery,
   initialCompetitors,
@@ -46,29 +98,36 @@ export function BrandLookupPage({
 }: Props) {
   const { t } = useLocale();
   const planStatus = useHostedPlanGate();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState(initialQuery);
+  // The user's explicit scope pick, or undefined to follow the input's default.
   const [scopeChoice, setScopeChoice] = useState<ResearchScope | undefined>(
     initialScope,
   );
-  const [competitorsInput, setCompetitorsInput] = useState(
-    initialCompetitors.join(", "),
-  );
-  const [validationError, setValidationError] = useState<{
-    field: "query" | "competitors";
-    message: string;
-  } | null>(null);
+  const [competitors, setCompetitors] = useState<string[]>(initialCompetitors);
+  const [competitorsOpen, setCompetitorsOpen] = useState(false);
+  // Field-tagged so the error styling lands on the input that caused it.
+  const [validationError, setValidationError] =
+    useState<BrandLookupError | null>(null);
 
   const trimmedInitialQuery = initialQuery.trim();
   const hasActiveQuery = trimmedInitialQuery.length > 0;
+  // The URL `c` param is the source of truth for the active lookup; the local
+  // competitor list only drives the bar until the next submit. A stable string
+  // key, since `initialCompetitors` is a fresh array each render.
   const competitorKey = initialCompetitors.join(",");
 
+  // Scope only applies to domain/URL inputs. The pick always stays selectable
+  // — an invalid one (Subfolder without a path) errors on submit instead of
+  // the control changing under the user.
   const scopeTarget = useMemo(() => {
     if (detectTarget(query).type !== "domain") return null;
     const parsed = parseResearchTarget(query);
     return parsed.ok ? parsed.target : null;
   }, [query]);
-
   const selectedScope = scopeChoice ?? scopeTarget?.scope ?? "domain";
+  // Only grey the control once the input is clearly a brand keyword — an
+  // empty box shouldn't look disabled before the user has typed anything.
   const scopeDisabledReason =
     query.trim() !== "" && !scopeTarget
       ? t("brand_lookup.scope_reason")
@@ -91,6 +150,9 @@ export function BrandLookupPage({
           scope: initialScope,
         },
       }),
+    // Client-side gate is a UX optimization only; the paywall is enforced
+    // server-side (lookupBrand → assertPaidPlan) before any DataForSEO spend,
+    // so a stale free-plan window here just yields a rejected request, not cost.
     enabled: hasActiveQuery && planStatus === "paid",
     staleTime: 5 * 60 * 1000,
     retry: false,
@@ -103,47 +165,128 @@ export function BrandLookupPage({
     removeHistoryItem,
   } = useBrandLookupSearchHistory(projectId);
 
+  // Suggestions: the project's own site, alone and against the competitors
+  // Prompt Tracking already follows.
+  const projectsQuery = useQuery(projectsQueryOptions());
+  const trackerQuery = useQuery(aiTrackerQueryOptions(projectId));
+  const project = projectsQuery.data?.find((row) => row.id === projectId);
+  const trackedCompetitors = (trackerQuery.data?.brands ?? [])
+    .filter((brand) => !brand.own)
+    .map((brand) => brand.domain || brand.name)
+    .filter(Boolean);
+  const ownDomain = project?.domain ?? null;
+  const ownName =
+    project && !isDefaultProjectName(ownBrandName(project))
+      ? ownBrandName(project)
+      : null;
+  const suggestions = [
+    ...(ownDomain
+      ? [
+          {
+            query: ownDomain,
+            competitors: [],
+            note: t("brand_lookup.details.suggestion_own_website"),
+          },
+        ]
+      : []),
+    ...(ownDomain && trackedCompetitors.length > 0
+      ? [
+          {
+            query: ownDomain,
+            competitors: trackedCompetitors.slice(0, MAX_COMPETITORS),
+            note: t("brand_lookup.details.suggestion_tracked_competitors"),
+          },
+        ]
+      : []),
+    ...(ownName && ownName.toLowerCase() !== ownDomain?.toLowerCase()
+      ? [
+          {
+            query: ownName,
+            competitors: [],
+            note: t("brand_lookup.details.suggestion_brand_name"),
+          },
+        ]
+      : []),
+  ];
+
+  // The project is part of both keys, so switching projects resets the form
+  // and records the search in the new project's history.
+  const historyKey = `${projectId}::${trimmedInitialQuery}::${competitorKey}::${initialScope ?? ""}`;
+
+  useSearchLifecycle({
+    // The form resets whenever the URL `q`/`c`/`scope` changes, including
+    // browser back and history links.
+    urlKey: `${initialQuery}::${historyKey}`,
+    onUrlChange: () => {
+      setQuery(initialQuery);
+      setCompetitors(competitorKey ? competitorKey.split(",") : []);
+      setScopeChoice(initialScope);
+      setValidationError(null);
+    },
+    historyKey,
+    succeeded: hasActiveQuery && lookupQuery.isSuccess,
+    onSuccess: () =>
+      addSearch({
+        query: trimmedInitialQuery,
+        competitors: competitorKey ? competitorKey.split(",") : [],
+        scope: initialScope,
+      }),
+  });
+
+  usePageShortcuts({
+    "/": () => inputRef.current?.focus(),
+    f: () =>
+      document
+        .querySelector<HTMLButtonElement>("[data-filter-trigger]")
+        ?.click(),
+  });
+
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
     const trimmed = query.trim();
     if (trimmed.length === 0) {
       setValidationError({
         field: "query",
-        message: t("brand_lookup.err_enter_query"),
+        message: t("brand_lookup.details.err_enter_query"),
       });
+      inputRef.current?.focus();
       return;
     }
     if (trimmed.length > BRAND_LOOKUP_MAX_INPUT_LENGTH) {
       setValidationError({
         field: "query",
-        message: t("brand_lookup.err_max_length", {
+        message: t("brand_lookup.details.err_max_length", {
           max: BRAND_LOOKUP_MAX_INPUT_LENGTH,
         }),
       });
       return;
     }
-    const competitors = parseCompetitorList(competitorsInput);
-    const tooLong = competitors.find(
+    const parsedCompetitors = parseCompetitorList(competitors.join(","));
+    // Mirror the server's input schema (per-item max) and its competitor
+    // resolution (a competitor that resolves to the target is dropped) so the
+    // user gets an inline message instead of a generic server error or a
+    // silently missing Share of Voice section.
+    const tooLong = parsedCompetitors.find(
       (competitor) => competitor.length > BRAND_LOOKUP_MAX_INPUT_LENGTH,
     );
     if (tooLong) {
       setValidationError({
         field: "competitors",
-        message: t("brand_lookup.err_comp_max_length", {
+        message: t("brand_lookup.details.err_comp_max_length", {
           max: BRAND_LOOKUP_MAX_INPUT_LENGTH,
         }),
       });
       return;
     }
     const targetValue = detectTarget(trimmed).value.toLowerCase();
-    const matchesTarget = competitors.find(
+    const matchesTarget = parsedCompetitors.find(
       (competitor) =>
         detectTarget(competitor).value.toLowerCase() === targetValue,
     );
     if (matchesTarget) {
       setValidationError({
         field: "competitors",
-        message: t("brand_lookup.err_comp_matches_target", {
+        message: t("brand_lookup.details.err_comp_matches_target", {
           match: matchesTarget,
         }),
       });
@@ -156,51 +299,54 @@ export function BrandLookupPage({
     ) {
       setValidationError({
         field: "query",
-        message: t("brand_lookup.err_subfolder_path"),
+        message: t("brand_lookup.details.err_subfolder_path"),
       });
       return;
     }
     setValidationError(null);
+    // Keyword lookups never carry a scope; domain lookups omit it when it
+    // matches the query's implied default.
     const explicitScope = scopeTarget
       ? toScopeSearchParam(trimmed, selectedScope)
       : undefined;
-    onSearchChange(trimmed, competitors, explicitScope);
+    onSearchChange(trimmed, parsedCompetitors, explicitScope);
   };
 
-  const historyKey = `${projectId}::${trimmedInitialQuery}::${competitorKey}::${initialScope ?? ""}`;
-
-  const brandLookupBullets = [
-    {
-      icon: TrendingUp,
-      title: t("brand_lookup.bullet1_title"),
-      body: t("brand_lookup.bullet1_body"),
-    },
-    {
-      icon: Quote,
-      title: t("brand_lookup.bullet2_title"),
-      body: t("brand_lookup.bullet2_body"),
-    },
-    {
-      icon: BarChart3,
-      title: t("brand_lookup.bullet3_title"),
-      body: t("brand_lookup.bullet3_body"),
-    },
-  ];
+  const errorMessage =
+    hasActiveQuery && lookupQuery.isError
+      ? getStandardErrorMessage(
+          lookupQuery.error,
+          t("brand_lookup.details.lookup_didnt_go_through"),
+        )
+      : null;
+  const result = hasActiveQuery ? lookupQuery.data : undefined;
+  const retry = () => void lookupQuery.refetch();
 
   return (
-    <ResearchPageShell
-      title={t("brand_lookup.title")}
-      description={t("brand_lookup.subtitle")}
-      gate={{
-        feature: t("brand_lookup.title"),
-        description: t("brand_lookup.gate_desc"),
-        features: brandLookupBullets,
-        alternative: (
-          <PromptTrackingWithoutUpgradeButton projectId={projectId} />
-        ),
-      }}
-      form={
-        <BrandLookupSearchCard
+    <PageFrame
+      head={
+        hasActiveQuery ? (
+          <header className="o-head">
+            <h1>{t("brand_lookup.title")}</h1>
+            <span className="bl-grow" />
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm"
+              onClick={() => onSearchChange("", [], undefined)}
+            >
+              <ClockCounterClockwiseIcon aria-hidden />
+              {t("brand_lookup.details.recent_lookups")}
+            </button>
+          </header>
+        ) : (
+          <PageHead
+            title={t("brand_lookup.title")}
+            description={t("brand_lookup.details.page_description")}
+          />
+        )
+      }
+      band={
+        <BrandSearchBar
           query={query}
           onQueryChange={(next) => {
             setQuery(next);
@@ -209,91 +355,64 @@ export function BrandLookupPage({
           scope={selectedScope}
           onScopeChange={setScopeChoice}
           scopeDisabledReason={scopeDisabledReason}
-          competitors={competitorsInput}
+          competitors={competitors}
           onCompetitorsChange={(next) => {
-            setCompetitorsInput(next);
+            setCompetitors(next);
             if (validationError) setValidationError(null);
           }}
+          competitorsOpen={competitorsOpen}
+          onCompetitorsOpenChange={setCompetitorsOpen}
+          competitorSuggestions={trackedCompetitors}
           onSubmit={handleSubmit}
-          isLoading={hasActiveQuery && lookupQuery.isPending}
           validationError={validationError}
+          inputRef={inputRef}
         />
       }
-      query={lookupQuery}
-      hasActiveQuery={hasActiveQuery}
-      errorFallback={t("brand_lookup.err_load_failed")}
-      urlKey={`${initialQuery}::${historyKey}`}
-      onUrlChange={() => {
-        setQuery(initialQuery);
-        setCompetitorsInput(competitorKey.split(",").join(", "));
-        setScopeChoice(initialScope);
-        setValidationError(null);
-      }}
-      historyKey={historyKey}
-      onSuccess={() =>
-        addSearch({
-          query: trimmedInitialQuery,
-          competitors: competitorKey ? competitorKey.split(",") : [],
-          scope: initialScope,
-        })
-      }
-      backLink={
-        <BackLink
-          from="/p/$projectId/brand-lookup"
-          to="/p/$projectId/brand-lookup"
-          params={{ projectId }}
-          search={{ q: undefined, c: undefined, scope: undefined }}
-          replace
-        >
-          {t("brand_lookup.recent_searches")}
-        </BackLink>
-      }
-      renderResults={(result) => (
-        <BrandLookupResults result={result} projectId={projectId} />
-      )}
-      history={
-        <RecentSearches
-          items={history}
-          loaded={historyLoaded}
+    >
+      {!hasActiveQuery ? (
+        <BrandStartPanels
+          projectId={projectId}
+          history={history}
+          historyLoaded={historyLoaded}
           onRemove={removeHistoryItem}
-          emptyIcon={Sparkles}
-          emptyTitle={t("brand_lookup.empty_history")}
-          getTitle={(item) => (
-            <>
-              {item.query}
-              {item.scope ? (
-                <Badge variant="secondary" className="ml-2">
-                  {RESEARCH_SCOPE_LABELS[item.scope]}
-                </Badge>
-              ) : null}
-            </>
-          )}
-          getSubtitle={(item) =>
-            item.competitors.length > 0
-              ? t("ui.details.vs_value", {
-                  v1: item.competitors.join(", "),
-                })
-              : null
-          }
-          renderLink={(item, props) => (
-            <Link
-              from="/p/$projectId/brand-lookup"
-              to="/p/$projectId/brand-lookup"
-              params={{ projectId }}
-              search={{
-                q: item.query,
-                c:
-                  item.competitors.length > 0
-                    ? item.competitors.join(",")
-                    : undefined,
-                scope: item.scope,
-              }}
-              replace
-              {...props}
-            />
-          )}
+          suggestions={suggestions}
         />
-      }
-    />
+      ) : lookupQuery.isPending ? (
+        <BrandLookupLoadingState query={trimmedInitialQuery} />
+      ) : result ? (
+        <>
+          {errorMessage ? (
+            <SearchError
+              title={t("brand_lookup.details.this_lookup_didnt_go_through")}
+              error={lookupQuery.error}
+              message={`${errorMessage} ${t("brand_lookup.details.showing_earlier_results")}`}
+              onRetry={retry}
+              retrying={lookupQuery.isFetching}
+              inline
+            />
+          ) : null}
+          <BrandLookupResults
+            result={result}
+            projectId={projectId}
+            onAddCompetitors={() => setCompetitorsOpen(true)}
+            onRetry={retry}
+            retrying={lookupQuery.isFetching}
+            onSearchAgain={() => {
+              inputRef.current?.focus();
+              inputRef.current?.select();
+            }}
+          />
+        </>
+      ) : errorMessage ? (
+        <SearchError
+          title={t("brand_lookup.details.this_lookup_didnt_go_through")}
+          error={lookupQuery.error}
+          message={errorMessage}
+          onRetry={retry}
+          retrying={lookupQuery.isFetching}
+          inline={false}
+        />
+      ) : null}
+    </PageFrame>
   );
 }

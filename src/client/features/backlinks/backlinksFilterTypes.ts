@@ -1,4 +1,3 @@
-import { getTranslation } from "@/client/lib/i18n";
 import type {
   BacklinksRowsFilters,
   ReferringDomainsFilters,
@@ -77,40 +76,6 @@ export const EMPTY_TOP_PAGES_FILTERS: TopPagesFilterValues = {
   maxRank: "",
 };
 
-export const BACKLINKS_FILTER_FIELDS = [
-  "include",
-  "exclude",
-  "minDomainRank",
-  "maxDomainRank",
-  "minLinkAuthority",
-  "maxLinkAuthority",
-  "minSpamScore",
-  "maxSpamScore",
-  "linkType",
-  "hideLost",
-  "hideBroken",
-] as const satisfies ReadonlyArray<keyof BacklinksTabFilterValues>;
-export const REFERRING_DOMAINS_FILTER_FIELDS = [
-  "include",
-  "exclude",
-  "minBacklinks",
-  "maxBacklinks",
-  "minRank",
-  "maxRank",
-  "minSpamScore",
-  "maxSpamScore",
-] as const satisfies ReadonlyArray<keyof ReferringDomainsFilterValues>;
-export const TOP_PAGES_FILTER_FIELDS = [
-  "include",
-  "exclude",
-  "minBacklinks",
-  "maxBacklinks",
-  "minReferringDomains",
-  "maxReferringDomains",
-  "minRank",
-  "maxRank",
-] as const satisfies ReadonlyArray<keyof TopPagesFilterValues>;
-
 export function countActiveFilters(values: Record<string, string>): number {
   return Object.values(values).filter((v) => v.trim() !== "").length;
 }
@@ -133,14 +98,12 @@ export function backlinksFilterBudgetError(
 ): string | null {
   const limit = backlinksFilterConditionLimit(scope, hideSpam);
   if (countFilterConditions(values) <= limit) return null;
-  return getTranslation(
-    "ui.details.these_filters_exceed_the_this_view",
-    undefined,
-    {
-      v1: limit,
-      v2: hideSpam ? getTranslation("ui.details.filter_recovery") : "",
-    },
-  );
+  return getTranslation("backlinks.optic.budget_error", undefined, {
+    limit,
+    recovery: hideSpam
+      ? getTranslation("backlinks.optic.budget_error_recovery")
+      : "",
+  });
 }
 
 /**
@@ -217,6 +180,7 @@ export function toTopPagesFiltersPayload(
     maxRank: toNumberOrUndefined(values.maxRank),
   };
 }
+import { getTranslation } from "@/client/lib/i18n";
 import { MAX_DATAFORSEO_FILTER_CONDITIONS } from "@/types/schemas/domain";
 import {
   BACKLINKS_SUBFOLDER_FILTER_CONDITIONS,

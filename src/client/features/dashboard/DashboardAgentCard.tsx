@@ -1,17 +1,12 @@
-import { useLocale } from "@/client/lib/i18n";
 import type { ComponentType, ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { cn } from "cn";
-import { Bot, X } from "lucide-react";
-import { CopyButton } from "@/client/components/CopyButton";
-import { Button } from "@/client/components/ui/button";
-import { Card } from "@/client/components/ui/card";
+import { TerminalWindowIcon, XIcon } from "@phosphor-icons/react";
 import { ONE_CLICK_INSTALLS } from "@/client/features/ai-mcp/agentInstalls";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { dismissDashboardAgentCard } from "@/serverFunctions/dashboard";
 import { listMcpConnections } from "@/serverFunctions/mcp-connections";
-
-const actionClassName = "h-9 px-3 text-xs sm:text-sm";
+import { CopyButton } from "@/client/components/optic";
+import { useLocale } from "@/client/lib/i18n";
 
 // For people who haven't connected an agent.
 export function DashboardAgentCard({ projectId }: { projectId: string }) {
@@ -26,12 +21,12 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
       )}
     >
       {ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
-        <Button
+        <a
           key={agent}
-          variant="outline"
-          className={actionClassName}
-          nativeButton={false}
-          render={<a href={href} target="_blank" rel="noreferrer" />}
+          className="o-btn o-btn-secondary o-sm"
+          href={href}
+          target="_blank"
+          rel="noreferrer"
           onClick={() =>
             captureClientEvent("onboarding:add_to_agent_click", {
               agent,
@@ -39,9 +34,9 @@ export function DashboardAgentCard({ projectId }: { projectId: string }) {
             })
           }
         >
-          <Icon data-icon="inline-start" />
-          {t("dashboard.details.add_to")} {name}
-        </Button>
+          <Icon aria-hidden />
+          {t("dashboard.details.add_to_agent", { name })}
+        </a>
       ))}
     </AgentCard>
   );
@@ -71,46 +66,42 @@ export function DashboardAgentPromptCard({
       grants.length === 0 || grants.some((grant) => grant.webChat === agent),
   );
   const prompt = t("dashboard.details.use_openseo_to_audit_the_3", {
-    v1: domain ?? "my website",
+    v1: domain ?? t("dashboard.details.my_website"),
   });
 
   return (
     <AgentCard
       projectId={projectId}
-      icons={chats.length > 0 ? chats.map(({ Icon }) => Icon) : [Bot]}
+      icons={
+        chats.length > 0 ? chats.map(({ Icon }) => Icon) : [TerminalWindowIcon]
+      }
       title={t("dashboard.details.ask_value_about_your_site", {
         v1:
           chats.length === 1
             ? chats[0].name
             : t("dashboard.details.your_agent"),
       })}
-      description={t("dashboard.details.try_value", {
-        v1: prompt,
-      })}
+      description={t("dashboard.details.try_value", { v1: prompt })}
     >
       {chats.map(({ agent, name, newChatUrl, Icon }) => (
-        <Button
+        <a
           key={agent}
-          variant="outline"
-          className={actionClassName}
-          nativeButton={false}
-          render={
-            <a href={newChatUrl(prompt)} target="_blank" rel="noreferrer" />
-          }
+          className="o-btn o-btn-secondary o-sm"
+          href={newChatUrl(prompt)}
+          target="_blank"
+          rel="noreferrer"
           onClick={() =>
             captureClientEvent("dashboard:open_in_agent_click", { agent })
           }
         >
-          <Icon data-icon="inline-start" />
+          <Icon aria-hidden />
           {t("dashboard.details.open_in")} {name}
-        </Button>
+        </a>
       ))}
       <CopyButton
         value={prompt}
-        successMessage="Prompt copied"
+        successMessage={t("settings.indexnow.agent_copy_success")}
         label={t("settings.indexnow.agent_copy_label")}
-        size="default"
-        className={actionClassName}
         onCopy={() => captureClientEvent("dashboard:agent_prompt_copy")}
       />
     </AgentCard>
@@ -143,43 +134,32 @@ function AgentCard({
   });
 
   return (
-    <Card
+    <section
       role="region"
       aria-label={title}
-      className="relative flex-row flex-wrap items-center gap-x-6 gap-y-4 p-5 pr-9 shadow-none"
+      className="o-panel o-thick o-cast o-dash-agent"
     >
-      <div className="flex min-w-0 flex-1 basis-[32rem] items-center gap-4">
-        <div className="flex shrink-0 items-center" aria-hidden>
-          {icons.map((Icon, index) => (
-            <span
-              key={index}
-              className={cn(
-                "flex size-10 items-center justify-center rounded-lg border border-border",
-                index === 0 ? "bg-card" : "-ml-2 mt-3 bg-muted",
-              )}
-            >
-              <Icon className="size-5" />
-            </span>
-          ))}
-        </div>
-        <div className="min-w-0 space-y-1">
-          <h2 className="text-sm font-semibold">{title}</h2>
-          <p className="text-pretty text-sm text-muted-foreground">
-            {description}
-          </p>
-        </div>
+      <div className="o-dash-agent-icons" aria-hidden>
+        {icons.map((Icon, index) => (
+          <span key={index}>
+            <Icon className="size-4" />
+          </span>
+        ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2">{children}</div>
-      <Button
-        variant="ghost"
-        size="icon-xs"
-        className="absolute right-1 top-1 text-muted-foreground"
+      <div className="o-dash-agent-text">
+        <h2>{title}</h2>
+        <p>{description}</p>
+      </div>
+      <div className="o-dash-action-row">{children}</div>
+      <button
+        type="button"
+        className="o-btn o-btn-quiet o-sm o-icon-btn o-dash-agent-x"
         aria-label={t("dashboard.details.dismiss_chatbot_card")}
         disabled={dismiss.isPending}
         onClick={() => dismiss.mutate()}
       >
-        <X />
-      </Button>
-    </Card>
+        <XIcon aria-hidden />
+      </button>
+    </section>
   );
 }

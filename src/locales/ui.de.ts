@@ -47,6 +47,8 @@ export const uiDe = {
   sheets_modal: {
     copied_badge_one: "1 Zeile in die Zwischenablage kopiert",
     copied_badge: "{rows} Zeilen in die Zwischenablage kopiert",
+    copied_title_one: "1 Zeile in die Zwischenablage kopiert",
+    copied_title: "{rows} Zeilen in die Zwischenablage kopiert",
     open_sheets: "Neues Google Sheet öffnen",
   },
   ai_visibility_ext: {

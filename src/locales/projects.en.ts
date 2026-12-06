@@ -22,6 +22,8 @@ export const projectsEn = {
     scan_notice:
       "Adding your website starts a 50-page scan with JavaScript rendering. Rendering uses your credits.",
     domain: "Domain",
+    website: "Website",
+    optional_badge: "optional",
     domain_description:
       "You can connect Search Console and set up rank tracking after creating the project.",
     domain_placeholder: "example.com",
@@ -37,11 +39,37 @@ export const projectsEn = {
       "Each project has its own Search Console, rank tracking, and audits.",
     new_project: "New project",
     error_loading: "Failed to load projects",
+    error_refreshing: "We couldn't refresh your projects.",
+    loading_projects: "Loading projects",
     current_badge: "Current",
     no_domain: "No domain set",
+    no_website: "No website",
+    unknown_market: "Unknown market",
+    col_project: "Project",
+    col_website: "Website",
+    col_market: "Market",
+    active_section: "Active",
+    filter_placeholder: "Filter by name or website",
+    clear_filter: "Clear filter",
+    no_match_query: "No projects match “{query}”",
+    no_active_projects: "No active projects",
+    no_active_desc: "Create one to start tracking a site.",
     restored: "Project restored",
+    deleted: "Project deleted",
     archived_section: "Archived",
+    archived_desc:
+      "Archived projects keep their data and stop scheduled checks.",
+    archived_table_label: "Archived projects",
     restore: "Restore",
+    delete_confirm_title: "Delete “{name}” for good?",
+    delete_confirm_button: "Delete permanently",
+    delete_confirm_desc:
+      "This deletes the project and all of its data: audits, rank tracking, saved keywords, reports, AI visibility, and chats. It can't be undone.",
+  },
+  no_access: {
+    title: "No projects yet",
+    description:
+      "You don't have access to any projects in this organization. Ask an admin to add you to one.",
   },
   initial_audit: {
     unavailable: "Website saved. The first scan could not start.",

@@ -1,19 +1,13 @@
-import type { ReactNode } from "react";
-import { CircleAlert, TriangleAlert } from "lucide-react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/client/components/ui/card";
-import { Progress } from "@/client/components/ui/progress";
+import { WarningCircleIcon, WarningIcon } from "@phosphor-icons/react";
+import { Panel } from "@/client/components/optic";
 import { BASE_PLAN_OFFER } from "@/client/features/billing/plan-offers";
 import { useCreditBalance } from "@/client/features/billing/useCreditBalance";
+import { useLocale } from "@/client/lib/i18n";
 
 /** What is left to spend: the total first, then the monthly credits against
- *  the plan's allowance and the top-up credits. The ways to get more credits
- *  (`children`, BillingRows) sit under it in the same card. */
-export function CreditsCard({ children }: { children?: ReactNode }) {
+ *  the plan's allowance and the top-up credits. */
+export function CreditsCard() {
+  const { t } = useLocale();
   const {
     accountQuery,
     isFreePlan,
@@ -27,101 +21,91 @@ export function CreditsCard({ children }: { children?: ReactNode }) {
   const monthlyCreditsUsd = accountQuery.data?.monthlyCreditsUsd ?? 0;
 
   return (
-    <Card className="gap-0 pb-0">
-      <CardHeader>
-        <CardTitle>
-          <h2>Credits</h2>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-x-12 gap-y-5 pt-4 pb-4 md:grid-cols-2 md:items-start">
-        <div className="space-y-2">
-          <p className="flex items-baseline gap-1.5">
-            <span className="text-3xl font-semibold tracking-tight tabular-nums">
-              ${totalRemaining.toFixed(2)}
-            </span>
-            <span className="text-sm text-muted-foreground">remaining</span>
-          </p>
-          {isOutOfCredits ? (
-            <p className="flex gap-1.5 text-sm text-red-700 dark:text-destructive">
-              <CircleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {isFreePlan
-                ? "You’ve used your free credits. Upgrade your plan to continue."
-                : `You’ve used this month’s credits. Buy more below to keep going${
-                    refillDate
-                      ? `, or wait for them to refill on ${refillDate}`
-                      : ""
-                  }.`}
-            </p>
-          ) : isLowCredits ? (
-            <p className="flex gap-1.5 text-sm text-amber-700 dark:text-amber-500">
-              <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-              <span>
-                You&rsquo;re running low on credits.{" "}
-                {isFreePlan
-                  ? `Upgrade to get $${BASE_PLAN_OFFER.monthlyCreditsUsd}/month.`
-                  : "Buy more credits below."}
-              </span>
-            </p>
-          ) : isFreePlan ? (
-            <p className="text-sm text-muted-foreground">
-              Your free credits don&rsquo;t refill.
+    <Panel className="o-ws-sum" labelledBy="billing-credits-title">
+      <h2 className="o-ws-sum-label" id="billing-credits-title">
+        {t("billing.details.credits")}
+      </h2>
+      <p className="o-ws-sum-value">
+        <span className="o-tnum">${totalRemaining.toFixed(2)}</span>
+        <small>{t("billing.details.remaining")}</small>
+      </p>
+      {isOutOfCredits ? (
+        <p className="o-ws-sum-alert" data-tone="bad">
+          <WarningCircleIcon aria-hidden />
+          {isFreePlan
+            ? t("billing.details.you_ve_used_your_plan_to")
+            : t("billing.details.you_ve_used_this_more_below", {
+                v1: refillDate
+                  ? t("billing.details.or_wait_for_them_on_value", {
+                      v1: refillDate,
+                    })
+                  : "",
+              })}
+        </p>
+      ) : isLowCredits ? (
+        <p className="o-ws-sum-alert" data-tone="warn">
+          <WarningIcon aria-hidden />
+          <span>
+            {t("billing.details.you_re_running_low_on_credits")}{" "}
+            {isFreePlan
+              ? t("billing.details.upgrade_to_get_per_month", {
+                  v1: BASE_PLAN_OFFER.monthlyCreditsUsd,
+                })
+              : t("billing.details.buy_more_credits_below")}
+          </span>
+        </p>
+      ) : isFreePlan ? (
+        <p className="o-ws-sum-line">
+          {t("billing.details.free_credits_dont_refill")}
+        </p>
+      ) : null}
+
+      {isFreePlan ? null : (
+        <dl className="o-ws-balances">
+          <div>
+            <dt>{t("billing.details.monthly_label")}</dt>
+            <dd className="o-tnum">
+              ${monthlyRemaining.toFixed(2)}
+              {monthlyCreditsUsd > 0 ? (
+                <span>
+                  {" "}
+                  {t("billing.details.of_amount", {
+                    v1: monthlyCreditsUsd.toFixed(2),
+                  })}
+                </span>
+              ) : null}
+            </dd>
+          </div>
+          {monthlyCreditsUsd > 0 ? (
+            <div
+              className="o-ws-meter"
+              role="meter"
+              aria-label={t("billing.details.monthly_credits_left")}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              // Credits carried over from an upgrade can top the allowance.
+              aria-valuenow={Math.round(
+                Math.min(monthlyRemaining / monthlyCreditsUsd, 1) * 100,
+              )}
+            >
+              <i
+                style={{
+                  width: `${Math.min(monthlyRemaining / monthlyCreditsUsd, 1) * 100}%`,
+                }}
+              />
+            </div>
+          ) : null}
+          {refillDate ? (
+            <p className="o-ws-sum-note">
+              {t("billing.details.refills_on", { v1: refillDate })}
             </p>
           ) : null}
-        </div>
-
-        {isFreePlan ? null : (
-          <div className="space-y-4 text-sm">
-            <div className="space-y-2">
-              <BalanceLine label="Monthly">
-                ${monthlyRemaining.toFixed(2)}
-                {monthlyCreditsUsd > 0 ? (
-                  <span className="text-muted-foreground">
-                    {" "}
-                    of ${monthlyCreditsUsd.toFixed(2)}
-                  </span>
-                ) : null}
-              </BalanceLine>
-              {monthlyCreditsUsd > 0 ? (
-                <Progress
-                  aria-label="Monthly credits left"
-                  // Credits carried over from an upgrade can top the allowance.
-                  value={
-                    Math.min(monthlyRemaining / monthlyCreditsUsd, 1) * 100
-                  }
-                />
-              ) : null}
-              {refillDate ? (
-                <p className="text-xs text-muted-foreground">
-                  Refills {refillDate}
-                </p>
-              ) : null}
-            </div>
-            <BalanceLine label="Top-ups">
-              ${topUpRemaining.toFixed(2)}
-            </BalanceLine>
+          <div>
+            <dt>{t("billing.details.top_ups_label")}</dt>
+            <dd className="o-tnum">${topUpRemaining.toFixed(2)}</dd>
           </div>
-        )}
-      </CardContent>
-      {children ? (
-        <div className="divide-y divide-border border-t border-border">
-          {children}
-        </div>
-      ) : null}
-    </Card>
-  );
-}
-
-function BalanceLine({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <p className="flex items-baseline justify-between gap-4">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="tabular-nums">{children}</span>
-    </p>
+        </dl>
+      )}
+    </Panel>
   );
 }

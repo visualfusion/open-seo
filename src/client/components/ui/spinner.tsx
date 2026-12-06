@@ -1,11 +1,11 @@
 import { useLocale } from "@/client/lib/i18n";
 import { cn } from "cn";
-import { Loader2Icon } from "lucide-react";
+import { CircleNotchIcon } from "@phosphor-icons/react";
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
   const { t } = useLocale();
   return (
-    <Loader2Icon
+    <CircleNotchIcon
       data-slot="spinner"
       role="status"
       aria-label={t("ui.details.loading")}

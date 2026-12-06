@@ -1,8 +1,8 @@
-import { useLocale } from "@/client/lib/i18n";
 import { Link } from "@tanstack/react-router";
-import { Settings, User } from "lucide-react";
+import { GearSixIcon, UserIcon } from "@phosphor-icons/react";
 import { ThemePreferenceDropdownItems } from "@/client/components/ThemePreferenceMenuItems";
-import { Button } from "@/client/components/ui/button";
+import { cn } from "cn";
+import { btnClass } from "@/client/components/optic";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/client/components/ui/dropdown-menu";
+import { useLocale } from "@/client/lib/i18n";
 import { signOutAndRedirect } from "@/lib/auth-client";
 
 // Shared account menu for onboarding and standalone plan pages.
@@ -20,18 +21,13 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
   if (!email) return null;
 
   return (
-    <div className="fixed top-4 right-4 z-20">
+    <div className="o-auth-account">
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={t("shell.open_account_menu")}
-            />
-          }
+          className={cn(btnClass("quiet"), "o-icon-btn")}
+          aria-label={t("billing.details.open_account_menu")}
         >
-          <User className="size-5" />
+          <UserIcon aria-hidden />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuGroup>
@@ -40,7 +36,7 @@ export function PlanPageAccountMenu({ email }: { email: string | undefined }) {
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuItem render={<Link to="/settings" />}>
-            <Settings className="size-4" /> {t("nav.settings")}
+            <GearSixIcon /> {t("nav.settings")}
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <ThemePreferenceDropdownItems />

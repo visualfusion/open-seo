@@ -1,9 +1,8 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useId, useState } from "react";
-import { FormDialog } from "@/client/components/FormDialog";
-import { Button } from "@/client/components/ui/button";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Input } from "@/client/components/ui/input";
+import { useLocale } from "@/client/lib/i18n";
 
 /** Renames a topic. A saved topic's name moves its prompts into that topic. */
 export function RenameTopicDialog({
@@ -16,31 +15,16 @@ export function RenameTopicDialog({
   onRename: (name: string) => void;
 }) {
   const { t } = useLocale();
-  const formId = useId();
   const inputId = useId();
   const [name, setName] = useState(topic);
   const next = name.trim();
   return (
-    <FormDialog
+    <GlassDialog
       title={t("ai_visibility.topic_rename")}
+      closeButton
       onClose={onClose}
-      actions={
-        <>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            disabled={!next || next === topic}
-          >
-            {t("ai_visibility.details.rename")}
-          </Button>
-        </>
-      }
     >
       <form
-        id={formId}
         onSubmit={(event) => {
           event.preventDefault();
           onRename(next);
@@ -58,7 +42,19 @@ export function RenameTopicDialog({
             onChange={(event) => setName(event.target.value)}
           />
         </Field>
+        <div className="o-dialog-actions">
+          <Btn variant="quiet" onClick={onClose}>
+            {t("common.cancel")}
+          </Btn>
+          <Btn
+            type="submit"
+            variant="primary"
+            disabled={!next || next === topic}
+          >
+            {t("ai_visibility.details.rename")}
+          </Btn>
+        </div>
       </form>
-    </FormDialog>
+    </GlassDialog>
   );
 }

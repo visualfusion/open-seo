@@ -1,45 +1,32 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { QueryState } from "@/client/components/QueryState";
-import { Trash2 } from "lucide-react";
+import {
+  ArrowUpRightIcon,
+  KeyIcon,
+  PlusIcon,
+  TrashIcon,
+} from "@phosphor-icons/react";
 import { useState } from "react";
 import { revalidateLogic } from "@tanstack/react-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { ConfirmDialog } from "@/client/components/ConfirmDialog";
-import { SectionHeader } from "@/client/components/PageHeader";
+import {
+  Btn,
+  ConfirmAction,
+  CopyButton,
+  DataGrid,
+  GlassDialog,
+  type GridColumn,
+  SectionMessage,
+} from "@/client/components/optic";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
-import { RowActionsMenu } from "@/client/components/RowActionsMenu";
-import { DropdownMenuItem } from "@/client/components/ui/dropdown-menu";
-import {
-  Table,
-  TableBody,
-  TableCard,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/client/components/ui/table";
-import { CopyButton } from "@/client/components/CopyButton";
 import { useOrganizations } from "@/client/features/settings/useOrganizations";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { useLocale } from "@/client/lib/i18n";
+import { getCurrentLocale, useLocale } from "@/client/lib/i18n";
 import { authClient } from "@/lib/auth-client";
+import { GhostRows, LoadError, Section } from "./optic/layout";
 
 // Better Auth rejects longer names with INVALID_NAME_LENGTH.
 const MAX_KEY_NAME_LENGTH = 32;
-
-const createKeySchema = z.object({
-  name: z.string().trim().min(1, "Name is required"),
-});
 
 // Stamped server-side when the key is created (see the /api-key/create hook
 // in lib/auth.ts). Older keys were backfilled; only keys whose user had no
@@ -50,6 +37,9 @@ const apiKeyMetadataSchema = z.looseObject({
 
 export function ApiKeySettings() {
   const { t } = useLocale();
+  const createKeySchema = z.object({
+    name: z.string().trim().min(1, t("settings.details.name_required")),
+  });
   const queryClient = useQueryClient();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
@@ -62,12 +52,19 @@ export function ApiKeySettings() {
     organizationName,
   } = useOrganizations();
 
+  const mcpUrl =
+    typeof window === "undefined"
+      ? "https://app.openseo.so/mcp"
+      : `${window.location.origin}/mcp`;
+
   const apiKeysQuery = useQuery({
     queryKey: ["apiKeys"],
     queryFn: async () => {
       const result = await authClient.apiKey.list();
       if (result.error) {
-        throw new Error(result.error.message ?? "Failed to load API keys");
+        throw new Error(
+          result.error.message ?? t("settings.details.load_failed_err"),
+        );
       }
       return result.data.apiKeys.map((key) => ({
         id: key.id,
@@ -86,7 +83,9 @@ export function ApiKeySettings() {
     mutationFn: async (keyName: string) => {
       const result = await authClient.apiKey.create({ name: keyName });
       if (result.error || !result.data?.key) {
-        throw new Error(result.error?.message ?? "Failed to create the key");
+        throw new Error(
+          result.error?.message ?? t("settings.details.create_failed_err"),
+        );
       }
       return result.data.key;
     },
@@ -101,7 +100,9 @@ export function ApiKeySettings() {
     mutationFn: async (keyId: string) => {
       const result = await authClient.apiKey.delete({ keyId });
       if (result.error) {
-        throw new Error(result.error.message ?? "Failed to revoke the key");
+        throw new Error(
+          result.error.message ?? t("settings.details.revoke_failed_err"),
+        );
       }
     },
     onSuccess: () => {
@@ -127,216 +128,237 @@ export function ApiKeySettings() {
     form.reset();
   };
 
-  return (
-    <section className="space-y-3">
-      <SectionHeader title={t("settings.api_keys.title")} />
-      <div className="flex items-start justify-between gap-6">
-        <div>
-          <p className="text-sm">{t("settings.api_keys.subtitle")}</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t("settings.api_keys.helper")}
-          </p>
-          <p className="mt-1 text-sm">
-            <a
-              className="text-primary underline-offset-4 hover:underline"
-              href="https://openseo.so/docs/mcp"
-              target="_blank"
-              rel="noreferrer"
-            >
-              {t("settings.api_keys.setup_guide")}
-            </a>
-          </p>
-        </div>
-        <Button size="sm" onClick={() => setIsCreateOpen(true)}>
-          {t("settings.api_keys.create_button")}
-        </Button>
-      </div>
+  type ApiKey = NonNullable<typeof apiKeysQuery.data>[number];
+  const dateLocale = getCurrentLocale();
+  const columns: GridColumn<ApiKey>[] = [
+    {
+      id: "name",
+      header: t("settings.api_keys.table.name"),
+      width: "minmax(160px, 1fr)",
+      cell: (key) => (
+        <span className="o-ws-strong">
+          {key.name || t("settings.api_keys.table.unnamed")}
+        </span>
+      ),
+    },
+    {
+      id: "key",
+      header: t("settings.api_keys.table.key"),
+      width: "120px",
+      cell: (key) => (
+        <span className="o-ws-mono o-ws-muted" data-ph-mask>
+          {key.start || "oseo_"}…
+        </span>
+      ),
+    },
+    ...(showOrganization
+      ? [
+          {
+            id: "organization",
+            header: t("settings.api_keys.table.organization"),
+            width: "minmax(120px, 0.8fr)",
+            hideBelow: 640,
+            cell: (key: ApiKey) => (
+              <span className="o-ws-muted">
+                {organizationName(key.organizationId) ?? "—"}
+              </span>
+            ),
+          },
+        ]
+      : []),
+    {
+      id: "created",
+      header: t("settings.api_keys.table.created"),
+      width: "110px",
+      hideBelow: 560,
+      cell: (key) => (
+        <span className="o-ws-muted">
+          {key.createdAt.toLocaleDateString(dateLocale)}
+        </span>
+      ),
+    },
+    {
+      id: "lastUsed",
+      header: t("settings.api_keys.table.last_used"),
+      width: "110px",
+      cell: (key) => (
+        <span className="o-ws-muted">
+          {key.lastRequest
+            ? key.lastRequest.toLocaleDateString(dateLocale)
+            : t("settings.api_keys.table.never")}
+        </span>
+      ),
+    },
+  ];
 
-      <QueryState
-        query={apiKeysQuery}
-        errorFallback={t("settings.api_keys.error_loading")}
-      >
-        {(apiKeys) =>
-          apiKeys.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("settings.api_keys.empty")}
-            </p>
-          ) : (
-            <TableCard>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("settings.api_keys.table.name")}</TableHead>
-                    <TableHead>{t("settings.api_keys.table.key")}</TableHead>
-                    {showOrganization ? (
-                      <TableHead>
-                        {t("settings.api_keys.table.organization")}
-                      </TableHead>
-                    ) : null}
-                    <TableHead>
-                      {t("settings.api_keys.table.created")}
-                    </TableHead>
-                    <TableHead>
-                      {t("settings.api_keys.table.last_used")}
-                    </TableHead>
-                    <TableHead className="w-10" />
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {apiKeys.map((key) => (
-                    <TableRow key={key.id}>
-                      <TableCell className="max-w-[220px] truncate font-medium">
-                        {key.name || t("settings.api_keys.table.unnamed")}
-                      </TableCell>
-                      <TableCell
-                        className="font-mono text-xs text-muted-foreground"
-                        data-ph-mask
-                      >
-                        {key.start || "oseo_"}…
-                      </TableCell>
-                      {showOrganization ? (
-                        <TableCell className="text-xs text-muted-foreground">
-                          {organizationName(key.organizationId) ?? "—"}
-                        </TableCell>
-                      ) : null}
-                      <TableCell className="text-xs text-muted-foreground">
-                        {key.createdAt.toLocaleDateString()}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {key.lastRequest
-                          ? key.lastRequest.toLocaleDateString()
-                          : t("settings.api_keys.table.never")}
-                      </TableCell>
-                      <TableCell>
-                        <RowActionsMenu
-                          label={t("settings.api_keys.table.actions_label", {
-                            name:
-                              key.name || t("settings.api_keys.table.unnamed"),
-                          })}
-                        >
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() =>
-                              setRevoking({
-                                id: key.id,
-                                name:
-                                  key.name ||
-                                  t("settings.api_keys.table.unnamed"),
-                              })
-                            }
-                          >
-                            <Trash2 />
-                            {t("settings.api_keys.table.revoke")}
-                          </DropdownMenuItem>
-                        </RowActionsMenu>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableCard>
-          )
-        }
-      </QueryState>
+  return (
+    <Section
+      title={t("settings.api_keys.title")}
+      count={apiKeysQuery.data?.length || undefined}
+      description={
+        <>
+          {t("settings.details.desc_prefix")}{" "}
+          <a
+            className="o-ws-link"
+            href="https://openseo.so/docs/mcp"
+            target="_blank"
+            rel="noreferrer"
+          >
+            {t("settings.api_keys.setup_guide")}
+            <ArrowUpRightIcon aria-hidden />
+          </a>
+        </>
+      }
+      actions={
+        <Btn
+          size="sm"
+          icon={<PlusIcon aria-hidden />}
+          onClick={() => setIsCreateOpen(true)}
+        >
+          {t("settings.api_keys.create_button")}
+        </Btn>
+      }
+      flush
+    >
+      {apiKeysQuery.isPending ? (
+        <GhostRows rows={2} label={t("settings.details.loading_keys")} />
+      ) : apiKeysQuery.data === undefined ? (
+        <LoadError
+          error={apiKeysQuery.error}
+          fallback={t("settings.api_keys.error_loading")}
+          onRetry={() => void apiKeysQuery.refetch()}
+          retrying={apiKeysQuery.isFetching}
+        />
+      ) : apiKeysQuery.data.length === 0 ? (
+        <SectionMessage
+          compact
+          icon={KeyIcon}
+          title={t("settings.details.empty_title")}
+        />
+      ) : (
+        <DataGrid
+          label={t("settings.api_keys.title")}
+          columns={columns}
+          rows={apiKeysQuery.data}
+          getRowId={(key) => key.id}
+          actionsWidth="48px"
+          rowActions={(key) => (
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm o-icon-btn o-ws-quiet-danger"
+              aria-label={t("settings.details.revoke_aria", {
+                name: key.name || t("settings.details.api_key_fallback"),
+              })}
+              title={t("settings.api_keys.table.revoke")}
+              onClick={() =>
+                setRevoking({
+                  id: key.id,
+                  name: key.name || t("settings.api_keys.table.unnamed"),
+                })
+              }
+            >
+              <TrashIcon aria-hidden />
+            </button>
+          )}
+        />
+      )}
 
       {revoking ? (
-        <ConfirmDialog
-          title={t("settings.api_keys.revoke_dialog.title")}
-          confirmLabel={t("settings.api_keys.revoke_dialog.confirm")}
-          destructive
+        <ConfirmAction
+          title={t("settings.details.revoke_confirm_title", {
+            name: revoking.name,
+          })}
+          confirmLabel={t("settings.details.revoke_confirm_button")}
           pending={revokeMutation.isPending}
           onClose={() => setRevoking(null)}
           onConfirm={() => revokeMutation.mutate(revoking.id)}
         >
-          {t("settings.api_keys.revoke_dialog.desc", { name: revoking.name })}
-        </ConfirmDialog>
+          {t("settings.details.revoke_confirm_desc")}
+        </ConfirmAction>
       ) : null}
 
-      <Dialog
-        open={isCreateOpen}
-        // The key is shown once, so only Done closes the reveal step. Escape
-        // and an outside click close the name step.
-        onOpenChange={(open) => {
-          if (!open && createdKey == null) closeCreateModal();
-        }}
-      >
-        <DialogContent
-          showCloseButton={false}
-          // A minmax(0, 1fr) track, so the long key scrolls in its box and does
-          // not push the Copy and Done buttons out of the dialog.
-          className="grid-cols-1 sm:max-w-md"
-        >
-          {createdKey ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  {t("settings.api_keys.create_dialog.save_title")}
-                </DialogTitle>
-                <DialogDescription>
-                  {t("settings.api_keys.create_dialog.save_desc")}
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex items-center gap-2">
-                <code
-                  className="min-w-0 flex-1 overflow-x-auto rounded bg-muted px-2.5 py-2 font-mono text-xs"
-                  data-ph-mask
-                >
-                  {createdKey}
-                </code>
-                <CopyButton
-                  value={createdKey}
-                  successMessage={t("settings.api_keys.table.copied")}
-                  label={t("settings.api_keys.create_dialog.copy")}
-                  variant="ghost"
-                  size="icon-sm"
-                />
-              </div>
-              <DialogFooter>
-                <Button onClick={closeCreateModal}>
-                  {t("settings.api_keys.create_dialog.done")}
-                </Button>
-              </DialogFooter>
-            </>
-          ) : (
+      {isCreateOpen ? (
+        createdKey ? (
+          <GlassDialog
+            title={t("settings.details.copy_key_title")}
+            // The key is shown once, so only Done closes the reveal step.
+            busy
+            onClose={closeCreateModal}
+            description={
+              <>
+                {t("settings.details.copy_key_desc_before")}
+                <code>Authorization: Bearer</code>
+                {t("settings.details.copy_key_desc_mid")}
+                <code className="o-ws-break">{mcpUrl}</code>.
+              </>
+            }
+          >
+            <div className="o-ws-cmd">
+              <pre data-ph-mask>
+                <code>{createdKey}</code>
+              </pre>
+              <CopyButton
+                value={createdKey}
+                successMessage={t("settings.details.copy_key_success")}
+                label={t("settings.details.copy_key_label")}
+                variant="quiet"
+                iconOnly
+              />
+            </div>
+            <div className="o-dialog-actions">
+              <Btn variant="primary" onClick={closeCreateModal}>
+                {t("settings.api_keys.create_dialog.done")}
+              </Btn>
+            </div>
+          </GlassDialog>
+        ) : (
+          <GlassDialog
+            title={t("settings.api_keys.create_dialog.title")}
+            description={
+              showOrganization
+                ? t("settings.details.this_key_works_in_org", {
+                    org: activeOrganizationName ?? "",
+                  })
+                : undefined
+            }
+            onClose={closeCreateModal}
+            busy={createMutation.isPending}
+            size="sm"
+          >
             <form.AppForm>
-              <form.Form className="grid gap-4">
-                <DialogHeader>
-                  <DialogTitle>
-                    {t("settings.api_keys.create_dialog.title")}
-                  </DialogTitle>
-                </DialogHeader>
+              <form.Form>
                 <form.AppField name="name">
                   {(field) => (
                     <field.TextField
                       label={t("settings.api_keys.create_dialog.name_label")}
-                      placeholder={t(
-                        "settings.api_keys.create_dialog.name_placeholder",
-                      )}
+                      placeholder={t("settings.details.name_placeholder_optic")}
                       maxLength={MAX_KEY_NAME_LENGTH}
                       required
                       autoFocus
                     />
                   )}
                 </form.AppField>
-                {showOrganization ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("settings.details.this_key_works_in")}{" "}
-                    {activeOrganizationName}.
-                  </p>
-                ) : null}
-                <DialogFooter>
-                  <Button variant="ghost" onClick={closeCreateModal}>
+                <div className="o-dialog-actions">
+                  <Btn variant="quiet" onClick={closeCreateModal}>
                     {t("settings.api_keys.create_dialog.cancel")}
-                  </Button>
-                  <form.SubmitButton>
-                    {t("settings.api_keys.create_dialog.submit")}
-                  </form.SubmitButton>
-                </DialogFooter>
+                  </Btn>
+                  <form.Subscribe selector={(state) => state.isSubmitting}>
+                    {(isSubmitting) => (
+                      <Btn
+                        type="submit"
+                        variant="primary"
+                        pending={isSubmitting}
+                      >
+                        {t("settings.details.create_submit")}
+                      </Btn>
+                    )}
+                  </form.Subscribe>
+                </div>
               </form.Form>
             </form.AppForm>
-          )}
-        </DialogContent>
-      </Dialog>
-    </section>
+          </GlassDialog>
+        )
+      ) : null}
+    </Section>
   );
 }

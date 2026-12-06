@@ -1,33 +1,29 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
-import { Skeleton } from "@/client/components/ui/skeleton";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import { UpdateCardButton } from "@/client/features/billing/AutoReloadNotice";
 import type { PlanOffer } from "@/client/features/billing/plan-offers";
 import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import { queryClient } from "@/client/tanstack-db";
 import { previewPlanUpgrade, upgradePlan } from "@/serverFunctions/billing";
 import { BILLING_ROUTE } from "@/shared/billing";
 
 const usd = (amount: number) => `$${amount.toFixed(2)}`;
 
-function upgradeErrorMessage(error: unknown, fallback: string) {
+function upgradeErrorMessage(
+  error: unknown,
+  fallback: string,
+  t: (key: string) => string,
+) {
   // A charge that got no answer may still land, so ask for a look before
   // another try. The standard message for the code is about auto-reload.
   if (getErrorCode(error) === "PAYMENT_ACTION_REQUIRED") {
-    return "Your bank needs more time or a confirmation for this charge. Check your plan on the Billing page in a minute before trying again.";
+    return t("billing.details.upgrade_action_required");
   }
   return getStandardErrorMessage(error, fallback);
 }
@@ -36,21 +32,20 @@ function upgradeErrorMessage(error: unknown, fallback: string) {
  * Confirms an upgrade with what it charges today, the credits the
  * organization will have and when the plan renews. The plan starts over
  * today, and credits left from the current plan carry over until then.
+ * Render it only while open.
  */
 export function UpgradePlanDialog({
-  open,
-  onOpenChange,
+  onClose,
   offer,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   offer: PlanOffer;
 }) {
+  const { t, locale } = useLocale();
   const navigate = useNavigate();
   const previewQuery = useQuery({
     queryKey: ["billing", "upgrade-preview", offer.planId],
     queryFn: () => previewPlanUpgrade({ data: { planId: offer.planId } }),
-    enabled: open,
     // The charge depends on today's balance and plan.
     staleTime: 0,
     retry: false,
@@ -70,7 +65,9 @@ export function UpgradePlanDialog({
         queryKey: ["billing"],
         predicate: (query) => query.queryKey[1] !== "upgrade-preview",
       });
-      toast.success(`You're on the ${offer.name}`);
+      toast.success(
+        t("billing.details.you_re_on_the_value", { v1: offer.name }),
+      );
       void navigate({ to: BILLING_ROUTE });
     },
   });
@@ -79,69 +76,87 @@ export function UpgradePlanDialog({
   const preview = previewQuery.data;
   const error = mutation.error ?? previewQuery.error;
 
-  function handleOpenChange(next: boolean) {
-    if (upgrading) return;
-    // A failed attempt's error belongs to that attempt.
-    if (!next) mutation.reset();
-    onOpenChange(next);
-  }
-
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Upgrade to the {offer.name}</DialogTitle>
-          <DialogDescription>
-            Your plan starts over today. Credits you haven&rsquo;t used carry
-            over until it renews.
-          </DialogDescription>
-        </DialogHeader>
-
+    <GlassDialog
+      title={t("billing.details.upgrade_to_plan", { v1: offer.name })}
+      description={t("billing.details.upgrade_dialog_desc")}
+      busy={upgrading}
+      onClose={onClose}
+      actions={
+        <>
+          <Btn variant="quiet" disabled={upgrading} onClick={onClose}>
+            {t("common.cancel")}
+          </Btn>
+          <Btn
+            variant="primary"
+            pending={upgrading}
+            disabled={!preview}
+            onClick={() => mutation.mutate()}
+          >
+            {preview
+              ? t("billing.details.pay_and_upgrade", {
+                  v1: usd(preview.chargeUsd),
+                })
+              : t("billing.details.upgrade")}
+          </Btn>
+        </>
+      }
+    >
+      <div className="flex flex-col gap-4">
         {preview ? (
           // What they pay, then, set apart below, the credits they get: both
           // are dollar amounts, so they must not read as one list.
-          <dl className="space-y-3 text-sm">
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Due today</dt>
-              <dd className="font-medium tabular-nums">
-                {usd(preview.chargeUsd)}
+          <dl className="o-plan-charge">
+            <div>
+              <dt>{t("billing.details.due_today")}</dt>
+              <dd>
+                <b>{usd(preview.chargeUsd)}</b>
               </dd>
             </div>
-            <div className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">Then</dt>
-              <dd className="tabular-nums">{usd(preview.renewalUsd)}/month</dd>
+            <div>
+              <dt>{t("billing.details.then_label")}</dt>
+              <dd>
+                {t("billing.details.renewal_per_month", {
+                  v1: usd(preview.renewalUsd),
+                })}
+              </dd>
             </div>
-            <div className="flex justify-between gap-4 border-t border-border pt-3">
-              <dt className="text-muted-foreground">
-                Usage credits until {renewalDate(preview.renewsAt)}
+            <div className="o-plan-charge-credits">
+              <dt>
+                {t("billing.details.usage_credits_until", {
+                  v1: renewalDate(preview.renewsAt, locale),
+                })}
                 {preview.carriedUsd > 0 ? (
-                  <span className="block text-xs tabular-nums">
-                    {usd(offer.monthlyCreditsUsd)} plan +{" "}
-                    {usd(preview.carriedUsd)} unused
-                  </span>
+                  <small>
+                    {t("billing.details.carried_credits_breakdown", {
+                      plan: usd(offer.monthlyCreditsUsd),
+                      carried: usd(preview.carriedUsd),
+                    })}
+                  </small>
                 ) : null}
               </dt>
-              <dd className="font-medium tabular-nums">
-                {usd(offer.monthlyCreditsUsd + preview.carriedUsd)}
+              <dd>
+                <b>{usd(offer.monthlyCreditsUsd + preview.carriedUsd)}</b>
               </dd>
             </div>
           </dl>
         ) : previewQuery.isPending ? (
-          <div aria-busy className="space-y-3">
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-5 w-2/3" />
+          <div aria-busy className="flex flex-col gap-3">
+            <span className="o-ghost" style={{ width: "100%" }} />
+            <span className="o-ghost" style={{ width: "100%" }} />
+            <span className="o-ghost" style={{ width: "66%" }} />
           </div>
         ) : null}
 
         {error ? (
-          <div className="space-y-2">
-            <p role="alert" className="text-sm text-destructive">
+          <div className="flex flex-col gap-2">
+            <p role="alert" className="o-auth-error">
               {upgradeErrorMessage(
                 error,
                 mutation.error
-                  ? "We couldn't upgrade your plan. Please try again."
-                  : "We couldn't work out the price of this upgrade. Please try again.",
+                  ? t("billing.details.couldn_t_upgrade_plan")
+                  : t("billing.details.couldn_t_calculate_upgrade"),
+                t,
               )}
             </p>
             {getErrorCode(error) === "PAYMENT_METHOD_REQUIRED" ? (
@@ -149,32 +164,18 @@ export function UpgradePlanDialog({
             ) : null}
           </div>
         ) : null}
-
-        <DialogFooter>
-          <Button
-            variant="outline"
-            disabled={upgrading}
-            onClick={() => handleOpenChange(false)}
-          >
-            Cancel
-          </Button>
-          <Button
-            pending={upgrading}
-            disabled={!preview || upgrading}
-            onClick={() => mutation.mutate()}
-          >
-            {preview ? `Pay ${usd(preview.chargeUsd)} and upgrade` : "Upgrade"}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      </div>
+    </GlassDialog>
   );
 }
 
 // e.g. "Dec 21", like the refill date on the Billing page.
-function renewalDate(at: number) {
-  return new Date(at).toLocaleDateString(undefined, {
-    month: "short",
-    day: "numeric",
-  });
+function renewalDate(at: number, locale: string) {
+  return new Date(at).toLocaleDateString(
+    locale === "de" ? "de-DE" : undefined,
+    {
+      month: "short",
+      day: "numeric",
+    },
+  );
 }

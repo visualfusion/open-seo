@@ -1,3 +1,5 @@
+import { aiVisibilityExtraDe } from "./aiVisibilityExtra.de";
+
 export const aiVisibilityDetailsDe = {
   we_couldn_t_set_up_ai_visibility:
     "KI-Sichtbarkeit konnte nicht eingerichtet werden",
@@ -222,4 +224,126 @@ export const aiVisibilityDetailsDe = {
   observation_failed: "fehlgeschlagen",
   no_overview: "Keine KI-Übersicht angezeigt",
   no_answer: "Keine inhaltliche Antwort",
+  research_gate_description:
+    "Finde Fragen, die Menschen zu deinem Markt stellen, sieh dir an, wie ChatGPT sie beantwortet, und prüfe, welche Websites in den Antworten zitiert werden.",
+  you_can_leave_the_page: "Du kannst diese Seite verlassen.",
+  setup_heading: "Sieh, wann KI dich empfiehlt",
+  setup_body:
+    "Wir recherchieren deine Marke, schlagen Fragen vor, die deine Kunden KIs stellen, und verfolgen, welche Antworten dich erwähnen oder zitieren.",
+  we_couldn_t_finish_it_needs_treg:
+    "KI-Sichtbarkeit konnte nicht eingerichtet werden. DataForSEO und OpenRouter müssen auf deinem Every-App-Gateway eingerichtet sein. Ein Inhaber oder Administrator führt dazu pnpm everyapp secret set DATAFORSEO_API_KEY OPENROUTER_API_KEY (oder TREG_API_TOKEN statt DATAFORSEO_API_KEY) aus. Versuche es danach erneut.",
+  start_research: "Recherche starten",
+  setup_cost_everyapp:
+    "Die Recherche und ein erster Durchlauf deiner Prompts nutzen die DataForSEO- und OpenRouter-Schlüssel auf deinem Every-App-Gateway.",
+  setup_cost_credits:
+    "Die Recherche und ein erster Durchlauf deiner Prompts verbrauchen eine kleine Menge Nutzungsguthaben.",
+  openrouter_setup_guide: "OpenRouter-API-Schlüssel-Einrichtungsanleitung",
+  confirm_api_key: "API-Schlüssel bestätigen",
+  open_openrouter_keys: "OpenRouter-Schlüssel öffnen",
+  this_collection_excluded_from_rates:
+    "Diese Abfrage wird bei den Sichtbarkeitsraten nicht mitgezählt.",
+  answer_cut_short:
+    "Diese Antwort wurde gekürzt. Die angezeigten Inhalte sind möglicherweise unvollständig.",
+  no_answer_text_captured:
+    "Es wurde kein Antworttext erfasst. Das wird nicht negativ für deine Marke gewertet.",
+  brands_in_this_answer: "Marken in dieser Antwort",
+  value_of_value_mentioned: "{v1} von {v2} erwähnt",
+  no_brand_results_captured: "Es wurden keine Markenergebnisse erfasst.",
+  yours: "Eigene",
+  answer_cited_no_pages:
+    "Die Antwort hat keine Seiten zitiert. Das Modell hat aus seinem vorhandenen Wissen geantwortet.",
+  no_answer_short: "Keine Antwort",
+  mentioned_and_cited: "Erwähnt und zitiert",
+  cited_not_mentioned: "Zitiert, nicht erwähnt",
+  position_in_this_answer: "Position in dieser Antwort",
+  source_ref: "Quelle {n}",
+  answers_by_model_and_run: "Antworten nach KI-Modell und Durchlauf",
+  ai_model: "KI-Modell",
+  first_run: "Erster Durchlauf",
+  mentions_and_cites_you: "Erwähnt und zitiert dich",
+  mentions_you: "Erwähnt dich",
+  cites_you_without_mentioning: "Zitiert dich ohne Erwähnung",
+  doesnt_mention_you: "Erwähnt dich nicht",
+  asked_as: "Gefragt als: {v1}",
+  engine_didnt_return_answer: "{engine} hat diese Antwort nicht geliefert",
+  answer_not_available_yet: "Diese Antwort ist noch nicht verfügbar.",
+  left_out_of_visibility_rates:
+    "Sie wird bei den Sichtbarkeitsraten nicht mitgezählt.",
+  open_source: "{name} öffnen",
+  engine_answer_count_one: "{engine}: 1 Antwort",
+  engine_answer_count_many: "{engine}: {count} Antworten",
+  cited_in_answers_one: "Zitiert in Antworten auf 1 Prompt",
+  cited_in_answers_many: "Zitiert in Antworten auf {count} Prompts",
+  no_citations_yet: "Noch keine Zitate",
+  run_prompts_to_see_citations:
+    "Führe deine Prompts aus, um zu sehen, welche Seiten KI-Antworten zitieren.",
+  no_citations_match_short: "Keine passenden Zitate",
+  cited_pages_appear_here:
+    "Zitierte Seiten erscheinen hier, sobald Antworten eingehen.",
+  try_another_owner_or_models:
+    "Wähle einen anderen Inhaber oder mehr KI-Modelle.",
+  cited_sites: "Zitierte Websites",
+  cited_pages: "Zitierte Seiten",
+  expand: "Aufklappen",
+  site: "Website",
+  owner: "Inhaber",
+  answers_from_engine: "Antworten von {engine}",
+  group_citations_by: "Zitate gruppieren nach",
+  sites: "Websites",
+  all_owners: "Alle Inhaber",
+  filter_ai_models: "KI-Modelle filtern",
+  range_of_sites: "{start}–{end} von {total} Websites",
+  range_of_pages: "{start}–{end} von {total} Seiten",
+  competitors_saved_one: "1 Wettbewerber gespeichert",
+  competitors_saved_many: "{count} Wettbewerber gespeichert",
+  no_competitors_saved_title: "Noch keine Wettbewerber gespeichert",
+  competitors_run_prompts_desc:
+    "{names}. Führe deine Prompts aus, um zu sehen, wie oft KI-Antworten die einzelnen Wettbewerber nennen und zitieren.",
+  no_competitors_saved_desc:
+    "Füge deine Wettbewerber im Projektkontext hinzu und führe dann deine Prompts zum Vergleich aus.",
+  no_answers_match_filter: "Keine Antworten entsprechen diesem Filter",
+  brands_appear_here: "Marken erscheinen hier, sobald Antworten eingehen.",
+  choose_more_models: "Wähle mehr KI-Modelle aus, um Marken zu vergleichen.",
+  brands_in_ai_answers: "Marken in KI-Antworten",
+  share_of_voice_help:
+    "Anteil dieser Marke an allen Erwähnungen beobachteter Marken",
+  mentioned_help: "Antworten, die die Marke nennen",
+  cited_help: "Antworten, die die Website der Marke zitieren",
+  avg_position_help:
+    "Durchschnittliche Position der Markennennung in Antworten (1 = zuerst)",
+  mentioned_in_engine: "Erwähnt in {engine}",
+  non_branded_latest_run: "Prompts ohne Markenbezug im letzten Durchlauf",
+  engine_value_of_value_answers: "{engine}: {v1} von {v2} Antworten",
+  engine_no_answers: "{engine}: keine Antworten",
+  edit_keywords: "Keywords bearbeiten",
+  save_keywords: "Keywords speichern",
+  keywords_label: "Keywords",
+  topics_always_listed:
+    "Themen aus deinem Tracker werden immer aufgeführt und hier nicht bearbeitet.",
+  eg_running_shoes: "z. B. Laufschuhe",
+  could_not_save_keywords: "Diese Keywords konnten nicht gespeichert werden.",
+  all_ai_models: "Alle KI-Modelle",
+  count_ai_models: "{count} KI-Modelle",
+  no_ai_models: "Keine KI-Modelle",
+  prompt_no_answers_can_run:
+    "Klicke auf „Jetzt ausführen“, um zu erfassen, was jedes KI-Modell antwortet, wen es nennt und was es zitiert.",
+  prompt_no_answers_paused:
+    "Für diesen Prompt gibt es noch keine Antworten. Setze ihn fort, um beim nächsten Durchlauf Antworten zu erfassen.",
+  answers_in_this_period: "Antworten in diesem Zeitraum",
+  in_value_of_value_answers: "in {v1} von {v2} Antworten",
+  avg_position_you_help:
+    "Durchschnittliche Position, an der du in Antworten erwähnt wirst (1 = zuerst erwähnt)",
+  when_mentioned: "bei Erwähnung",
+  of_brand_mentions: "der Markenerwähnungen",
+  brands_in_these_answers: "Marken in diesen Antworten",
+  mentioned_and_cited_in_answers:
+    "In {mentioned} von {answers} Antworten erwähnt, in {cited} zitiert",
+  show_fewer: "Weniger anzeigen",
+  no_answers_in_this_period: "Keine Antworten in diesem Zeitraum",
+  choose_longer_period:
+    "Wähle einen längeren Zeitraum, um die Antworten zu diesem Prompt zu sehen.",
+  show_all_history: "Gesamten Verlauf anzeigen",
+  history_covers_50_runs:
+    "Der Verlauf umfasst die letzten 50 Projektdurchläufe. Ältere Antworten sind in diesen Zahlen nicht enthalten.",
+  ...aiVisibilityExtraDe,
 };

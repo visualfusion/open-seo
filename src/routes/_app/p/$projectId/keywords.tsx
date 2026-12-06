@@ -9,9 +9,10 @@ import {
 } from "@/client/features/keywords/keywordSearchParams";
 import { keywordsSearchSchema } from "@/types/schemas/keywords";
 import { pageHead } from "@/client/lib/pageHead";
+import { getTranslation } from "@/client/lib/i18n";
 
 export const Route = createFileRoute("/_app/p/$projectId/keywords")({
-  head: () => pageHead("Keyword Research"),
+  head: () => pageHead(getTranslation("nav.keywords")),
   validateSearch: keywordsSearchSchema,
   // The project switcher keeps this page; filter drafts must not follow.
   remountDeps: ({ params }) => params.projectId,

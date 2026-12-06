@@ -1,9 +1,9 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Alert, AlertDescription } from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { WarningIcon } from "@phosphor-icons/react";
+import { Spinner } from "@/client/components/optic";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
+import { useLocale } from "@/client/lib/i18n";
 import {
   getWorkspaceMergeStatus,
   mergeLegacyWorkspaces,
@@ -29,7 +29,10 @@ export function WorkspaceMergeBanner() {
       toast.success(
         t(
           "dashboard.details.migrated_value_organizationvalue_into_the_shared_organization",
-          { v1: mergedWorkspaces, v2: mergedWorkspaces === 1 ? "" : "s" },
+          {
+            v1: mergedWorkspaces,
+            v2: mergedWorkspaces === 1 ? "" : "s",
+          },
         ),
       );
       // The merge changes projects, connections, and the banner's own status —
@@ -43,20 +46,28 @@ export function WorkspaceMergeBanner() {
   }
 
   return (
-    <Alert variant="warning" className="p-5">
-      <AlertDescription className="max-w-3xl text-foreground">
-        {t("dashboard.details.when_self_hosting_on_bug_where")}
-      </AlertDescription>
-      <Button
-        size="sm"
-        className="mt-4 justify-self-start"
-        pending={mergeMutation.isPending}
-        onClick={() => mergeMutation.mutate()}
-      >
-        {mergeMutation.isPending
-          ? t("dashboard.details.migrating")
-          : t("dashboard.details.migrate_organizations")}
-      </Button>
-    </Alert>
+    <section
+      className="o-panel o-thick o-cast o-dash-merge"
+      role="region"
+      aria-label={t("dashboard.details.shared_workspace_migration")}
+    >
+      <span className="o-dash-merge-ic">
+        <WarningIcon aria-hidden />
+      </span>
+      <div>
+        <p>{t("dashboard.details.when_self_hosting_on_bug_where")}</p>
+        <button
+          type="button"
+          className="o-btn o-btn-primary o-sm"
+          disabled={mergeMutation.isPending}
+          onClick={() => mergeMutation.mutate()}
+        >
+          {mergeMutation.isPending ? <Spinner size="xs" /> : null}
+          {mergeMutation.isPending
+            ? t("dashboard.details.migrating")
+            : t("dashboard.details.migrate_organizations")}
+        </button>
+      </div>
+    </section>
   );
 }

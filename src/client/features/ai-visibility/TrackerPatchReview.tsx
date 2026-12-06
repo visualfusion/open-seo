@@ -1,17 +1,9 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useId, useState, type ReactNode } from "react";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
-import { Loader2, X } from "lucide-react";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { Btn, GlassDialog } from "@/client/components/optic";
 import { Field, FieldLabel } from "@/client/components/ui/field";
 import { Textarea } from "@/client/components/ui/textarea";
+import { useLocale } from "@/client/lib/i18n";
 import {
   estimateAiVisibilityCost,
   saveAiVisibilityTracker,
@@ -61,71 +53,50 @@ export function TrackerPatchReview({
   });
   const needsEstimate = state.tracker?.enabled;
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open && !save.isPending) onClose();
-      }}
+    <GlassDialog
+      title={t("ai_visibility.details.review_tracking_change")}
+      busy={save.isPending}
+      closeButton
+      onClose={onClose}
     >
-      <DialogContent className="sm:max-w-lg" showCloseButton={false}>
-        <DialogHeader className="flex-row items-center justify-between gap-3">
-          <DialogTitle className="text-lg">
-            {t("ai_visibility.details.review_tracking_change")}
-          </DialogTitle>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            disabled={save.isPending}
-            onClick={onClose}
-            aria-label={t("ai_visibility.details.close_review")}
-          >
-            <X />
-          </Button>
-        </DialogHeader>
-        {children}
-        {patch.prompts?.map((prompt) => (
-          <p
-            key={prompt.id ?? prompt.text}
-            className="rounded-lg bg-muted/60 p-3 text-sm whitespace-pre-wrap"
-            data-ph-mask
-          >
-            {prompt.text}
-          </p>
-        ))}
-        {needsEstimate && estimate.isPending ? (
-          <AiLoading />
-        ) : estimate.isError ? (
-          <AiQueryError
-            error={estimate.error}
-            retry={() => {
-              void estimate.refetch();
-            }}
-          />
-        ) : (
-          <>
-            {save.error && <AiQueryError error={save.error} />}
-            <DialogFooter>
-              <Button
-                variant="ghost"
-                disabled={save.isPending}
-                onClick={onClose}
-              >
-                {t("common.cancel")}
-              </Button>
-              <Button
-                disabled={
-                  save.isPending || !canSave || estimate.isPlaceholderData
-                }
-                onClick={() => save.mutate()}
-              >
-                {save.isPending && <Loader2 className="size-4 animate-spin" />}
-                {t("ai_visibility.details.save_change")}
-              </Button>
-            </DialogFooter>
-          </>
-        )}
-      </DialogContent>
-    </Dialog>
+      {children}
+      {patch.prompts?.map((prompt) => (
+        <p
+          key={prompt.id ?? prompt.text}
+          className="av-review-box whitespace-pre-wrap"
+          data-ph-mask
+        >
+          {prompt.text}
+        </p>
+      ))}
+      {needsEstimate && estimate.isPending ? (
+        <AiLoading />
+      ) : estimate.isError ? (
+        <AiQueryError
+          error={estimate.error}
+          retry={() => {
+            void estimate.refetch();
+          }}
+        />
+      ) : (
+        <>
+          {save.error && <AiQueryError error={save.error} />}
+          <div className="o-dialog-actions">
+            <Btn variant="quiet" disabled={save.isPending} onClick={onClose}>
+              {t("common.cancel")}
+            </Btn>
+            <Btn
+              variant="primary"
+              disabled={!canSave || estimate.isPlaceholderData}
+              pending={save.isPending}
+              onClick={() => save.mutate()}
+            >
+              {t("ai_visibility.details.save_change")}
+            </Btn>
+          </div>
+        </>
+      )}
+    </GlassDialog>
   );
 }
 
@@ -154,64 +125,49 @@ export function PromptEditor({
   // The server compares trimmed wording, so whitespace alone is no rewording.
   const reworded = text.trim() !== prompt.text;
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => {
-        if (!open) onClose();
-      }}
+    <GlassDialog
+      title={t("ai_visibility.prompt_edit")}
+      size="lg"
+      closeButton
+      onClose={onClose}
     >
-      <DialogContent className="sm:max-w-xl" showCloseButton={false}>
-        <DialogHeader className="flex-row items-center justify-between gap-3">
-          <DialogTitle className="text-lg">
-            {t("ai_visibility.prompt_edit")}
-          </DialogTitle>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            onClick={onClose}
-            aria-label={t("ai_visibility.details.close_prompt_editor")}
-          >
-            <X />
-          </Button>
-        </DialogHeader>
-        <Field>
-          <FieldLabel htmlFor={textId}>
-            {t("ai_visibility.details.exact_prompt")}
-          </FieldLabel>
-          <Textarea
-            id={textId}
-            className="min-h-28"
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            maxLength={2000}
-            data-ph-mask
-          />
-        </Field>
-        <TopicField topics={state.topics} value={topic} onChange={setTopic} />
-        <DialogFooter>
-          <Button variant="ghost" onClick={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <Button
-            disabled={
-              pending ||
-              !text.trim() ||
-              !topic.trim() ||
-              (!reworded && topic === prompt.topic)
-            }
-            onClick={() => {
-              const patch = { prompts: [{ id: prompt.id, text, topic }] };
-              if (reworded) onReview(patch);
-              else onMove(patch);
-            }}
-          >
-            {pending && <Loader2 className="size-4 animate-spin" />}
-            {reworded
-              ? t("ai_visibility.details.review_change")
-              : t("common.save")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      <Field>
+        <FieldLabel htmlFor={textId}>
+          {t("ai_visibility.details.exact_prompt")}
+        </FieldLabel>
+        <Textarea
+          id={textId}
+          className="min-h-28"
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          maxLength={2000}
+          data-ph-mask
+        />
+      </Field>
+      <TopicField topics={state.topics} value={topic} onChange={setTopic} />
+      <div className="o-dialog-actions">
+        <Btn variant="quiet" onClick={onClose}>
+          {t("common.cancel")}
+        </Btn>
+        <Btn
+          variant="primary"
+          disabled={
+            !text.trim() ||
+            !topic.trim() ||
+            (!reworded && topic === prompt.topic)
+          }
+          pending={pending}
+          onClick={() => {
+            const patch = { prompts: [{ id: prompt.id, text, topic }] };
+            if (reworded) onReview(patch);
+            else onMove(patch);
+          }}
+        >
+          {reworded
+            ? t("ai_visibility.details.review_change")
+            : t("common.save")}
+        </Btn>
+      </div>
+    </GlassDialog>
   );
 }

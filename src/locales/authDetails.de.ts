@@ -43,4 +43,21 @@ export const authDetailsDe = {
     "Der Berechtigungsdialog wurde geschlossen oder abgelehnt. Du kannst es jederzeit erneut versuchen.",
   something_went_wrong_talking_provider:
     "Bei der Kommunikation mit {v1} ist ein Fehler aufgetreten. Bitte versuche es erneut – falls das Problem weiterhin besteht, kontaktiere den Support.",
+  not_available: "Nicht verfügbar",
+  page_unavailable: "Diese Seite ist derzeit nicht verfügbar.",
+  oauth_perm_read: "Deine Projekte, Keywords und Audits lesen",
+  oauth_perm_run: "Tools ausführen und Ergebnisse speichern",
+  connection_error: "Verbindungsfehler",
+  forgot_password_sent_desc_spam:
+    "Falls ein Konto für {email} existiert, erhältst du in Kürze eine E-Mail mit Anweisungen zum Zurücksetzen deines Passworts. Nichts gesehen? Prüfe deinen Spam-Ordner.",
+  reset_invalid_token_retry:
+    "Dieser Link zum Zurücksetzen ist nicht mehr gültig. Fordere einen neuen Link an und versuche es erneut.",
+  connect_page_title: "Verbinden",
+  connecting_title: "OpenSEO wird verbunden",
+  connecting_helper:
+    "Das dauert nur wenige Sekunden. Danach kehrst du automatisch zu deiner KI-App zurück.",
+  already_have_account: "Du hast bereits ein OpenSEO-Konto?",
+  sign_up_page_title: "Registrieren",
+  onboarding_page_title: "Loslegen",
+  accept_invitation_page_title: "Einladung annehmen",
 };

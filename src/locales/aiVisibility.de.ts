@@ -95,7 +95,7 @@ export const aiVisibilityDe = {
   next_run: "Nächster Durchlauf: {date}",
   pause: "Pausieren",
   incomplete_notice:
-    "In einem Zeitraum wurden weniger als 90 % der geplanten Antworten erfasst, daher wird keine Veränderung angezeigt. Fehlgeschlagene Abfragen zählen nicht als Sichtbarkeitsverlust.",
+    "In einem Zeitraum wurden weniger als 90% der geplanten Antworten erfasst, daher wird keine Veränderung angezeigt. Fehlgeschlagene Abfragen zählen nicht als Sichtbarkeitsverlust.",
   scope_changed_notice:
     "Kein Prompt und Modell verfügt in beiden Zeiträumen über Antworten für denselben Markt und dieselbe Marke. Der Beobachtungsumfang hat sich geändert, daher ist kein direkter Vergleich möglich.",
   no_data_collecting:

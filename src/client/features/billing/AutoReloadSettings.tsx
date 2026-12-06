@@ -1,14 +1,7 @@
-import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/client/components/ui/field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-} from "@/client/components/ui/input-group";
+import { Btn } from "@/client/components/optic";
 import {
   AutoReloadNotice,
   UpdateCardButton,
@@ -21,6 +14,7 @@ import {
   getErrorCode,
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
+import { useLocale } from "@/client/lib/i18n";
 import { queryClient } from "@/client/tanstack-db";
 import { setAutoReload } from "@/serverFunctions/billing";
 import {
@@ -95,6 +89,7 @@ export function AutoReloadSettings() {
     isValid,
     chargesNow,
     topUpRemaining,
+    t,
   });
 
   const mutation = useMutation({
@@ -109,11 +104,9 @@ export function AutoReloadSettings() {
       });
       setEditing(false);
       toast.success(
-        t(
-          input.enabled
-            ? "billing.details.auto_reload_on"
-            : "billing.details.auto_reload_off",
-        ),
+        input.enabled
+          ? t("billing.details.auto_reload_on")
+          : t("billing.details.auto_reload_off"),
       );
     },
   });
@@ -168,42 +161,41 @@ export function AutoReloadSettings() {
         on ? (
           <>
             <span className="font-medium text-foreground">
-              {t("backlinks.toolbar.on")}
+              {t("billing.details.on_label")}
             </span>{" "}
-            {t("billing.details.adds")}
-            {on.amountUsd} {t("billing.details.when_top_ups_drop_to")}
-            {AUTO_RELOAD_THRESHOLD_USD} &middot; ${on.spentUsd.toFixed(2)}{" "}
-            {t("billing.details.of")}
-            {on.monthlyLimitUsd} {t("billing.details.monthly_budget_used")}
-            {refillDate
-              ? t("billing.details.resets_value", {
-                  v1: refillDate,
-                })
-              : ""}
+            &middot;{" "}
+            {t("billing.details.auto_reload_on_summary", {
+              amount: on.amountUsd,
+              threshold: AUTO_RELOAD_THRESHOLD_USD,
+              spent: on.spentUsd.toFixed(2),
+              limit: on.monthlyLimitUsd,
+              resets: refillDate
+                ? t("billing.details.resets_value", { v1: refillDate })
+                : "",
+            })}
           </>
         ) : (
-          <>
-            {t("billing.details.off_buy_more_automatically_drop_to")}
-            {AUTO_RELOAD_THRESHOLD_USD}
-          </>
+          t("billing.details.auto_reload_off_summary", {
+            threshold: AUTO_RELOAD_THRESHOLD_USD,
+          })
         )
       }
       action={
         editing ? null : (
-          <Button variant="outline" size="sm" onClick={openForm}>
+          <Btn size="sm" onClick={openForm}>
             {!on
               ? t("billing.details.turn_on")
               : chargesNow
-                ? t("keywords.results.serp.retry")
-                : t("common.edit")}
-          </Button>
+                ? t("billing.details.retry")
+                : t("billing.details.edit")}
+          </Btn>
         )
       }
     >
       {notice}
       {editing ? (
-        <div className="max-w-xl space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
+        <div className="o-ws-reload-form">
+          <div className="o-ws-two">
             <AmountField
               id="auto-reload-amount"
               label={t("billing.details.add_each_time")}
@@ -237,14 +229,15 @@ export function AutoReloadSettings() {
               }
             />
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="o-ws-faint">
             {t("billing.details.the_budget_caps_what_up_credits")}
           </p>
 
-          {hint ? <p className="text-xs text-amber-600">{hint}</p> : null}
+          {hint ? <p className="o-ws-warn-line">{hint}</p> : null}
 
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+          <div className="o-ws-reload-actions">
+            <Btn
+              variant="primary"
               size="sm"
               pending={saving}
               disabled={mutation.isPending || !canSubmit}
@@ -254,39 +247,41 @@ export function AutoReloadSettings() {
               }
             >
               {saveLabel}
-            </Button>
-            <Button
-              variant="ghost"
+            </Btn>
+            <Btn
+              variant="quiet"
               size="sm"
               disabled={mutation.isPending}
               onClick={() => setEditing(false)}
             >
               {t("common.cancel")}
-            </Button>
+            </Btn>
             {on ? (
-              <Button
-                variant="ghost"
+              <Btn
+                variant="quiet"
                 size="sm"
-                className="ml-auto text-muted-foreground"
+                className="o-ws-push"
                 pending={turningOff}
                 disabled={mutation.isPending}
                 onClick={() => mutation.mutate({ enabled: false })}
               >
                 {t("billing.details.turn_off_auto_reload")}
-              </Button>
+              </Btn>
             ) : null}
           </div>
 
           {mutation.isError ? (
-            <div className="space-y-2">
-              <p role="alert" className="text-sm text-destructive">
+            <div className="o-ws-note o-ws-note-bad" role="alert">
+              <div className="o-ws-note-text">
                 {getStandardErrorMessage(
                   mutation.error,
-                  "We couldn't save auto-reload. Please try again.",
+                  t("billing.details.couldn_t_save_auto_reload"),
                 )}
-              </p>
+              </div>
               {getErrorCode(mutation.error) === "PAYMENT_METHOD_REQUIRED" ? (
-                <UpdateCardButton />
+                <div className="o-ws-note-action">
+                  <UpdateCardButton />
+                </div>
               ) : null}
             </div>
           ) : null}
@@ -317,6 +312,7 @@ function hintCopy({
   isValid,
   chargesNow,
   topUpRemaining,
+  t,
 }: {
   saved: AutoReload | null;
   on: AutoReload | null;
@@ -324,41 +320,33 @@ function hintCopy({
   isValid: boolean;
   chargesNow: boolean;
   topUpRemaining: number;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }) {
   if (
     saved &&
     isBudgetUnderSpend(saved, values.monthlyLimitUsd) &&
     (!on || values.monthlyLimitUsd !== on.monthlyLimitUsd)
   ) {
-    return getTranslation(
-      "billing.details.you_ve_already_spent_credits_this",
-      undefined,
-      {
-        v1: saved.spentUsd.toFixed(2),
-        v2: Math.ceil(saved.spentUsd + AUTO_RELOAD_THRESHOLD_USD),
-      },
-    );
+    return t("billing.details.you_ve_already_spent_credits_this", {
+      v1: saved.spentUsd.toFixed(2),
+      v2: Math.ceil(saved.spentUsd + AUTO_RELOAD_THRESHOLD_USD),
+    });
   }
   if (!chargesNow || !isValid) return null;
   if (on) {
-    return getTranslation(
-      "billing.details.retrying_charges_your_card_value_now",
-      undefined,
-      { v1: values.amountUsd },
-    );
+    return t("billing.details.retrying_charges_your_card_value_now", {
+      v1: values.amountUsd,
+    });
   }
   if (topUpRemaining > 0) {
-    return getTranslation(
-      "billing.details.your_top_up_credits_so_turning",
-      undefined,
-      { v1: topUpRemaining.toFixed(2), v2: values.amountUsd },
-    );
+    return t("billing.details.your_top_up_credits_so_turning", {
+      v1: topUpRemaining.toFixed(2),
+      v2: values.amountUsd,
+    });
   }
-  return getTranslation(
-    "billing.details.you_have_no_top_turning_this",
-    undefined,
-    { v1: values.amountUsd },
-  );
+  return t("billing.details.you_have_no_top_turning_this", {
+    v1: values.amountUsd,
+  });
 }
 
 function AmountField({
@@ -375,23 +363,31 @@ function AmountField({
   onChange: (value: string) => void;
 }) {
   return (
-    <Field data-invalid={error !== undefined}>
-      <FieldLabel htmlFor={id} className="text-xs">
+    <div className="o-ws-stack">
+      <label htmlFor={id} className="o-ws-faint">
         {label}
-      </FieldLabel>
-      <InputGroup>
-        <InputGroupAddon>$</InputGroupAddon>
-        <InputGroupInput
+      </label>
+      <span
+        className="o-ws-money"
+        data-invalid={error !== undefined ? "" : undefined}
+      >
+        <span aria-hidden>$</span>
+        <input
           id={id}
           type="number"
           step={1}
           inputMode="numeric"
           aria-invalid={error !== undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           value={value}
           onChange={(event) => onChange(event.target.value)}
         />
-      </InputGroup>
-      {error ? <FieldError>{error}</FieldError> : null}
-    </Field>
+      </span>
+      {error ? (
+        <p id={`${id}-error`} className="o-ws-hint o-ws-error">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }

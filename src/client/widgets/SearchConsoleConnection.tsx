@@ -1,6 +1,10 @@
-import { useLocale } from "@/client/lib/i18n";
-import { ExternalLink, MessageSquare, RefreshCw } from "lucide-react";
+import {
+  ArrowSquareOutIcon,
+  ChatCenteredIcon,
+  ArrowClockwiseIcon,
+} from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
+import { useLocale } from "@/client/lib/i18n";
 import { safeHttpUrl } from "@/shared/safe-url";
 import type { SearchConsoleData } from "@/shared/mcp-contracts";
 import type { WidgetHost } from "./host";
@@ -26,7 +30,7 @@ export function SearchConsoleConnection({
           {setupUrl
             ? t("widgets.details.set_up_google_search_console")
             : connection
-              ? t("auth.onboarding.gsc.title")
+              ? t("widgets.details.connect_google_search_console")
               : t("widgets.details.couldn_t_load_search_console_data")}
         </h1>
         <p className="mt-2 text-sm text-muted-foreground">
@@ -44,11 +48,11 @@ export function SearchConsoleConnection({
             onClick={() => host.open((setupUrl ?? connectUrl)!)}
           >
             {setupUrl
-              ? t("ai.setup.instructions")
+              ? t("widgets.details.setup_instructions")
               : connection
                 ? t("widgets.details.connect_in_openseo")
                 : t("widgets.details.check_connection_in_openseo")}
-            <ExternalLink />
+            <ArrowSquareOutIcon />
           </Button>
         )}
         <Button
@@ -56,7 +60,7 @@ export function SearchConsoleConnection({
           pending={busy}
           onClick={() => host.call(host.snapshot!.context)}
         >
-          <RefreshCw />
+          <ArrowClockwiseIcon />
           {connection
             ? t("widgets.details.check_connection")
             : t("ui.error_boundary.try_again")}
@@ -74,7 +78,7 @@ export function SearchConsoleConnection({
               )
             }
           >
-            <MessageSquare />
+            <ChatCenteredIcon />
             {t("widgets.details.research_a_keyword_instead")}
           </Button>
         </div>

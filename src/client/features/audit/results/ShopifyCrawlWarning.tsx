@@ -1,7 +1,10 @@
-import { useLocale } from "@/client/lib/i18n";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ShieldAlert, ShieldCheck } from "lucide-react";
+import {
+  ArrowClockwiseIcon,
+  ShieldWarningIcon,
+  ShieldCheckIcon,
+} from "@phosphor-icons/react";
 import {
   CrawlerAccessForm,
   CrawlerAccessSetupHint,
@@ -9,15 +12,12 @@ import {
   crawlerCredentialsQueryKey,
   saveCrawlerCredentialMutationKey,
 } from "@/client/features/crawler-access/CrawlerAccessForm";
-import {
-  Alert,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { Spinner } from "@/client/components/optic";
 import type { AuditResultsData } from "@/client/features/audit/results/types";
 import { useRerunAudit } from "@/client/features/audit/results/useRerunAudit";
 import { extractHostname } from "@/client/features/audit/shared";
+import { Notice } from "@/client/features/audit/display";
+import { useLocale } from "@/client/lib/i18n";
 import { listCrawlerCredentials } from "@/serverFunctions/crawlerAccess";
 import {
   SHOPIFY_CRAWLER_ACCESS_DOC_URL,
@@ -25,14 +25,14 @@ import {
 } from "@/shared/crawler-access";
 
 /**
- * Shown instead of the generic bot-protection warning when a Shopify
+ * Shown instead of the generic bot-protection notice when a Shopify
  * storefront blocked the crawl without rate limiting it (429s get
  * ShopifyRateLimitAlert). Shopify's own fix is a crawler-access signature the
  * merchant creates in admin, so the report asks for it first.
  *
  * The setup steps only show while the domain has no usable signature. Once
  * one is saved they collapse to a single line with the re-run button. Where
- * CRAWLER_ACCESS_SECRET is optional (Every App and self-hosts), the warning
+ * CRAWLER_ACCESS_SECRET is optional (Every App and self-hosts), the notice
  * says to set it first when it isn't: a signature created too early only runs
  * down its expiry.
  */
@@ -43,7 +43,7 @@ export function ShopifyCrawlWarning({
   projectId: string;
   audit: AuditResultsData["audit"];
 }) {
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
   const host = extractHostname(audit.startUrl);
   const usedCredentialId = audit.config.crawlerCredentialId;
 
@@ -52,12 +52,6 @@ export function ShopifyCrawlWarning({
     queryFn: () => listCrawlerCredentials(),
   });
   const canStoreCrawlerAccess = !useCrawlerAccessNeedsSetup(projectId);
-  const setupHint = canStoreCrawlerAccess ? null : (
-    <p className="text-muted-foreground">
-      {t("audit.details.a_signature_can_t_crawler_access")}{" "}
-      <CrawlerAccessSetupHint />
-    </p>
-  );
   // A recorded credential id names the signature this crawl used, whatever
   // else is stored for the host on another project. If that one has expired
   // since (possibly mid-crawl), expiry is the explanation. Without a recorded
@@ -89,17 +83,19 @@ export function ShopifyCrawlWarning({
   });
 
   const rerunButton = (
-    <Button
-      variant="outline"
-      size="sm"
-      pending={rerunMutation.isPending}
-      disabled={isSaving}
+    <button
+      type="button"
+      className="o-btn o-btn-secondary o-sm"
+      disabled={rerunMutation.isPending || isSaving}
       onClick={() => rerunMutation.mutate()}
     >
-      {rerunMutation.isPending
-        ? t("audit.details.starting")
-        : t("audit.details.re_run_audit")}
-    </Button>
+      {rerunMutation.isPending ? (
+        <Spinner size="xs" />
+      ) : (
+        <ArrowClockwiseIcon aria-hidden />
+      )}
+      {t("audit.details.optic.run_again")}
+    </button>
   );
 
   // Until the list loads we can't tell which state applies; don't flash the
@@ -108,104 +104,115 @@ export function ShopifyCrawlWarning({
 
   if (liveCredential) {
     const signedAndStillLimited = liveCredential.id === usedCredentialId;
-    return (
-      <Alert variant={signedAndStillLimited ? "warning" : "success"}>
-        {signedAndStillLimited ? <ShieldAlert /> : <ShieldCheck />}
-        <AlertDescription className="text-foreground">
-          {signedAndStillLimited ? (
-            <>
-              {t("audit.details.shopify_limited_this_crawl_check_that")}{" "}
-              <span className="font-mono">{host}</span>
-              {t("audit.details.paste_it_again_in")}{" "}
-              <Link
-                to="/p/$projectId/settings/integrations"
-                params={{ projectId }}
-              >
-                {t("projects.switcher.project_settings")}
-              </Link>
-              {t("audit.details.if_it_was_shopify_store_re")}
-            </>
-          ) : (
-            <>
-              {t("audit.details.crawler_access_is_saved_for")}{" "}
-              <span className="font-mono">{host}</span>
-              {t("audit.details.re_run_the_audit_with_it")}
-            </>
-          )}
-        </AlertDescription>
-        <div className="col-start-2 mt-2">{rerunButton}</div>
-      </Alert>
+    return signedAndStillLimited ? (
+      <Notice
+        icon={<ShieldWarningIcon />}
+        title={
+          t("audit.details.shopify_limited_this_crawl_check_that").split(".")[0]
+        }
+        actions={rerunButton}
+      >
+        {t("audit.details.shopify_limited_this_crawl_check_that")}{" "}
+        <code>{host}</code>
+        {t("audit.details.paste_it_again_in")}{" "}
+        <Link
+          className="o-link"
+          to="/p/$projectId/settings/integrations"
+          params={{ projectId }}
+        >
+          {t("audit.details.optic.project_settings")}
+        </Link>
+        {t("audit.details.optic.shopify_throttled_after")}
+      </Notice>
+    ) : (
+      <Notice
+        tone="ok"
+        icon={<ShieldCheckIcon />}
+        title={
+          <>
+            {t("audit.details.crawler_access_is_saved_for")} <code>{host}</code>
+          </>
+        }
+        actions={rerunButton}
+      >
+        {t("audit.details.re_run_the_audit_with_it").replace(/^\.\s*/, "")}
+      </Notice>
     );
   }
 
+  const setupHint = canStoreCrawlerAccess ? null : (
+    <p>
+      {t("audit.details.a_signature_can_t_crawler_access")}{" "}
+      <CrawlerAccessSetupHint />
+    </p>
+  );
+
   return (
-    <Alert variant="warning">
-      <ShieldAlert />
-      <div className="min-w-0 space-y-3">
-        {expiredCredential?.expiresAt ? (
-          <>
-            <AlertTitle>
-              {t("audit.details.your_shopify_signature_for_has_expired")}
-            </AlertTitle>
-            {setupHint}
-            <p className="text-muted-foreground">
-              {t("audit.details.it_ran_out_on")}{" "}
-              {new Date(expiredCredential.expiresAt).toLocaleDateString()}
-              {t("audit.details.so_requests_after_that_shopify_limited")}
-              {canStoreCrawlerAccess
-                ? " Signatures can't be renewed: create a fresh one in Shopify admin and paste it below to replace the stored values."
-                : null}
-            </p>
-          </>
-        ) : (
-          <>
-            <AlertTitle>
-              {t("audit.details.shopify_limited_this_crawl")}
-            </AlertTitle>
-            {setupHint}
-            <p className="text-muted-foreground">
-              {t("audit.details.shopify_rate_limits_crawlers_so_parts")}
-              {canStoreCrawlerAccess
-                ? t("audit.details.if_you_own_this_about_a")
-                : null}
-            </p>
-          </>
-        )}
-
-        {canStoreCrawlerAccess ? (
-          <>
-            <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
-              <li>{t("audit.details.in_shopify_admin_go_crawler_access")}</li>
-              <li>
-                {t("audit.details.pick_the_domain")}{" "}
-                <span className="font-mono">{host}</span>{" "}
-                {t("audit.details.and_an_expiry_up_to_3_months")}
-              </li>
-              <li>{t("audit.details.paste_the_two_values_below")}</li>
-            </ol>
-
-            {/* Keyed by hosthe report stays mounted when the audit changes. */}
-            <CrawlerAccessForm
-              key={host}
-              projectId={projectId}
-              initialHost={host}
-              lockHost
-            />
-          </>
-        ) : null}
-
-        <div className="flex flex-wrap items-center gap-4">
+    <Notice
+      icon={<ShieldWarningIcon />}
+      title={
+        expiredCredential?.expiresAt
+          ? t("audit.details.your_shopify_signature_for_has_expired").replace(
+              /\.$/,
+              "",
+            )
+          : t("audit.details.shopify_limited_this_crawl").replace(/\.$/, "")
+      }
+      actions={
+        <>
           {rerunButton}
           <a
-            className="text-primary underline underline-offset-3"
+            className="o-btn o-btn-quiet o-sm"
             href={SHOPIFY_CRAWLER_ACCESS_DOC_URL}
             target="_blank"
             rel="noreferrer"
           >
             {t("audit.details.shopify_s_crawler_access_guide")}
           </a>
-        </div>
-      </div>
-    </Alert>
+        </>
+      }
+    >
+      {expiredCredential?.expiresAt ? (
+        <p>
+          {t("audit.details.it_ran_out_on")}{" "}
+          {new Date(expiredCredential.expiresAt).toLocaleDateString(
+            locale === "de" ? "de-DE" : "en-US",
+          )}
+          {t("audit.details.so_requests_after_that_shopify_limited")}
+          {canStoreCrawlerAccess
+            ? t("audit.details.optic.shopify_expired_renew")
+            : null}
+        </p>
+      ) : (
+        <p>
+          {t("audit.details.shopify_rate_limits_crawlers_so_parts")}
+          {canStoreCrawlerAccess
+            ? t("audit.details.if_you_own_this_about_a")
+            : null}
+        </p>
+      )}
+      {setupHint}
+      {canStoreCrawlerAccess ? (
+        <>
+          <ol className="o-steps-list">
+            <li>{t("audit.details.in_shopify_admin_go_crawler_access")}</li>
+            <li>
+              {t("audit.details.pick_the_domain")} <code>{host}</code>{" "}
+              {t("audit.details.and_an_expiry_up_to_3_months")}
+            </li>
+            <li>{t("audit.details.paste_the_two_values_below")}</li>
+          </ol>
+          <div className="o-crawler-form">
+            {/* Keyed by host: the report stays mounted when the audit changes. */}
+            <CrawlerAccessForm
+              key={host}
+              projectId={projectId}
+              initialHost={host}
+              lockHost
+            />
+          </div>
+        </>
+      ) : null}
+    </Notice>
   );
 }

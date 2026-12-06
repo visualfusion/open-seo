@@ -1,5 +1,4 @@
-import { getTranslation, useLocale } from "@/client/lib/i18n";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { CaretLeftIcon, CaretRightIcon } from "@phosphor-icons/react";
 import { useEffect, type ReactNode } from "react";
 import { Button } from "@/client/components/ui/button";
 import {
@@ -10,6 +9,7 @@ import {
   SelectValue,
 } from "@/client/components/ui/select";
 import { Spinner } from "@/client/components/ui/spinner";
+import { useLocale } from "@/client/lib/i18n";
 
 export type PageButtonProps = {
   page: number;
@@ -74,7 +74,7 @@ export function TablePagination<TSize extends number>({
     <div className="flex flex-col gap-3 border-t border-border px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-center gap-2 text-sm text-muted-foreground tabular-nums">
         <span className="whitespace-nowrap">
-          {formatRange(currentPage, pageSize, totalCount, pageRange)}
+          {formatRange(currentPage, pageSize, totalCount, pageRange, t)}
         </span>
         {isLoading ? <Spinner className="size-3.5" /> : null}
       </div>
@@ -112,22 +112,21 @@ export function TablePagination<TSize extends number>({
 
         <div className="flex items-center gap-2">
           <span className="whitespace-nowrap text-sm tabular-nums text-muted-foreground">
-            {t(
-              totalPages == null
-                ? "ui.details.page_number"
-                : "ui.table.page_of",
-              {
-                page: currentPage.toLocaleString(),
-                total: totalPages?.toLocaleString() ?? "",
-              },
-            )}
+            {totalPages != null
+              ? t("ui.table.page_of", {
+                  page: currentPage.toLocaleString(),
+                  total: totalPages.toLocaleString(),
+                })
+              : t("ui.details.page_number", {
+                  page: currentPage.toLocaleString(),
+                })}
           </span>
           <div className="flex items-center gap-1">
             {renderPageButton({
               page: currentPage - 1,
               disabled: !canGoPrev || isLoading,
               label: t("ui.table.previous_page"),
-              children: <ChevronLeft />,
+              children: <CaretLeftIcon />,
               onPageChange,
             })}
             {isLastPage && loadMoreLabel != null ? (
@@ -138,14 +137,14 @@ export function TablePagination<TSize extends number>({
                 onClick={() => onPageChange(currentPage + 1)}
               >
                 {loadMoreLabel}
-                <ChevronRight data-icon="inline-end" />
+                <CaretRightIcon data-icon="inline-end" />
               </Button>
             ) : (
               renderPageButton({
                 page: currentPage + 1,
                 disabled: !canGoNext || isLoading,
                 label: t("ui.table.next_page"),
-                children: <ChevronRight />,
+                children: <CaretRightIcon />,
                 onPageChange,
               })
             )}
@@ -181,6 +180,7 @@ function formatRange(
   pageSize: number,
   totalCount: number | null,
   pageRange: Props<number>["pageRange"],
+  t: (key: string, params?: Record<string, string | number>) => string,
 ) {
   if (totalCount === 0) return "0";
   const start = pageRange?.start ?? (page - 1) * pageSize + 1;
@@ -189,7 +189,7 @@ function formatRange(
     return `${start.toLocaleString()}–${pageEnd.toLocaleString()}`;
   }
   const end = Math.min(totalCount, pageEnd);
-  return getTranslation("ui.details.range_total", undefined, {
+  return t("ui.details.range_total", {
     start: start.toLocaleString(),
     end: end.toLocaleString(),
     total: totalCount.toLocaleString(),

@@ -1,9 +1,8 @@
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight } from "lucide-react";
+import { ArrowRightIcon } from "@phosphor-icons/react";
 import * as React from "react";
 import { toast } from "sonner";
-import { Button } from "@/client/components/ui/button";
-import { Switch } from "@/client/components/ui/switch";
+import { Btn, Switch } from "@/client/components/optic";
 import {
   updatePrivacyChoices,
   usePrivacyChoices,
@@ -15,6 +14,9 @@ import { setProductUpdatesOptIn } from "@/serverFunctions/product-updates";
 import type { PrivacyChoices } from "@/shared/privacy-choices";
 import { PRIVACY_URL } from "@/shared/terms";
 
+/** Onboarding step for usage analytics and product-update emails. Each switch
+ *  starts from the current choice, which is the region default until the user
+ *  picks. Continue saves both. */
 export function AnalyticsOnboardingStep({
   onBack,
   onNext,
@@ -25,10 +27,13 @@ export function AnalyticsOnboardingStep({
   const { t } = useLocale();
   const choices = usePrivacyChoices();
   const { data: session, refetch } = useSession();
+  // Unset until the user flips a switch.
   const [analytics, setAnalytics] = React.useState<boolean>();
   const [productUpdates, setProductUpdates] = React.useState<boolean>();
 
   const save = useMutation({
+    // The email choice is only sent when the switch was flipped: signup
+    // already applied the region default.
     mutationFn: async (next: {
       privacy: PrivacyChoices;
       productUpdates: boolean | undefined;
@@ -39,8 +44,11 @@ export function AnalyticsOnboardingStep({
           ? null
           : setProductUpdatesOptIn({ data: { optIn: next.productUpdates } }),
       ]);
+      // The session is served from a signed cookie cache, so bypass it for
+      // Settings to show the saved email choice.
       await refetch({ query: { disableCookieCache: true } });
     },
+    // A failed email sync shouldn't trap anyone in onboarding.
     onError: () =>
       toast.error(t("auth.onboarding.analytics.save_failed_toast")),
     onSettled: onNext,
@@ -54,28 +62,21 @@ export function AnalyticsOnboardingStep({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {t("auth.onboarding.analytics.title")}
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">
+        <h1 className="o-ob-title">{t("auth.onboarding.analytics.title")}</h1>
+        <p className="o-ob-lede">
           {t("auth.onboarding.analytics.subtitle_prefix")}
-          <a
-            href={PRIVACY_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="text-foreground underline underline-offset-2"
-          >
+          <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
             {t("auth.onboarding.analytics.privacy_link")}
           </a>
           .
         </p>
       </div>
-      <div className="flex items-start justify-between gap-6">
+      <div className="o-ob-setting">
         <div>
-          <p className="text-sm">
+          <p className="o-ob-setting-label">
             {t("auth.onboarding.analytics.usage_title")}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="o-ob-setting-desc">
             {t("auth.onboarding.analytics.usage_desc")}
           </p>
         </div>
@@ -85,12 +86,12 @@ export function AnalyticsOnboardingStep({
           aria-label={t("auth.onboarding.analytics.usage_aria")}
         />
       </div>
-      <div className="flex items-start justify-between gap-6">
+      <div className="o-ob-setting">
         <div>
-          <p className="text-sm">
+          <p className="o-ob-setting-label">
             {t("auth.onboarding.analytics.updates_title")}
           </p>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="o-ob-setting-desc">
             {t("auth.onboarding.analytics.updates_desc")}
           </p>
         </div>
@@ -103,9 +104,8 @@ export function AnalyticsOnboardingStep({
       <WizardFooter
         onBack={onBack}
         continueAction={
-          <Button
-            type="button"
-            className="font-semibold"
+          <Btn
+            variant="primary"
             pending={save.isPending}
             onClick={() =>
               save.mutate({
@@ -115,8 +115,8 @@ export function AnalyticsOnboardingStep({
             }
           >
             {t("auth.onboarding.continue")}
-            <ArrowRight className="size-4" />
-          </Button>
+            <ArrowRightIcon aria-hidden />
+          </Btn>
         }
       />
     </div>

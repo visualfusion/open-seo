@@ -1,7 +1,8 @@
 import { useLocale } from "@/client/lib/i18n";
 import { createRoot } from "react-dom/client";
+import { IconContext } from "@phosphor-icons/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ExternalLink, RefreshCw } from "lucide-react";
+import { ArrowSquareOutIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
 import { Button } from "@/client/components/ui/button";
 import { Alert, AlertDescription } from "@/client/components/ui/alert";
 import { Skeleton } from "@/client/components/ui/skeleton";
@@ -73,7 +74,7 @@ function WidgetBody({ host }: { host: WidgetHost }) {
         <p role="alert">
           {host.conversation
             ? t("widgets.details.could_not_read_these_to_run")
-            : "Ergebnisse konnten nicht gelesen werden. Bitte zum erneuten Laden aktualisieren."}
+            : t("widgets.details.could_not_read_results_refresh")}
         </p>
       ) : null}
       {host.notice && (
@@ -87,6 +88,7 @@ function WidgetBody({ host }: { host: WidgetHost }) {
 
 /** Inside an MCP client's conversation. */
 function McpWidget() {
+  const { t } = useLocale();
   const host = useMcpHost();
   const meta = mcpMetaOutputSchema.safeParse(host.snapshot?.data.meta);
   const appUrl = safeHttpUrl(meta.success ? meta.data.url : undefined);
@@ -100,8 +102,8 @@ function McpWidget() {
             disabled={!host.isConnected || host.busy}
             onClick={() => host.open(appUrl)}
           >
-            Open in OpenSEO
-            <ExternalLink />
+            {t("widgets.details.open_in_openseo")}
+            <ArrowSquareOutIcon />
           </Button>
         )}
       </header>
@@ -127,13 +129,14 @@ function EmbeddedWidget({
 
 /** An embed link's page, framed by another dashboard. */
 function EmbedWidgets({ page }: { page: EmbedPage }) {
+  const { t } = useLocale();
   return (
     <main className="space-y-8 p-4">
       <header className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <span className="font-medium">OpenSEO</span>
         <Button variant="ghost" onClick={() => window.location.reload()}>
-          <RefreshCw />
-          Refresh
+          <ArrowClockwiseIcon />
+          {t("widgets.details.refresh")}
         </Button>
       </header>
       {page.widgets.map((widget) => (
@@ -148,12 +151,18 @@ const embed = document.getElementById(EMBED_PAGE_ELEMENT_ID)?.textContent;
 const queryClient = new QueryClient({
   defaultOptions: { mutations: { retry: false } },
 });
+// Bold weight, as in the app. Icons without a size of their own render at
+// 24px, not Phosphor's 1em.
+const ICON_DEFAULTS = { size: 24, weight: "bold" } as const;
+
 createRoot(document.getElementById("root")!).render(
   <QueryClientProvider client={queryClient}>
-    {embed ? (
-      <EmbedWidgets page={embedPageSchema.parse(JSON.parse(embed))} />
-    ) : (
-      <McpWidget />
-    )}
+    <IconContext.Provider value={ICON_DEFAULTS}>
+      {embed ? (
+        <EmbedWidgets page={embedPageSchema.parse(JSON.parse(embed))} />
+      ) : (
+        <McpWidget />
+      )}
+    </IconContext.Provider>
   </QueryClientProvider>,
 );

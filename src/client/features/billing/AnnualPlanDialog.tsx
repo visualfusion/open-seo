@@ -1,64 +1,44 @@
-import { useLocale } from "@/client/lib/i18n";
-import { Button } from "@/client/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/client/components/ui/dialog";
+import { Btn, btnClass, GlassDialog } from "@/client/components/optic";
 import { SUPPORT_EMAIL } from "@/client/lib/support";
+import { useLocale } from "@/client/lib/i18n";
 
 // Checkout sells the yearly plans to organizations without a plan. A monthly
 // subscriber who picks one on /subscribe is sent to support, who credit what
-// is left of the month they paid for.
+// is left of the month they paid for. Render it only while open.
 export function AnnualPlanDialog({
-  open,
-  onOpenChange,
+  onClose,
   planName,
   annualPriceUsd,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  onClose: () => void;
   planName: string;
   annualPriceUsd: number;
 }) {
-  const { locale, t } = useLocale();
+  const { t } = useLocale();
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>
-            {t("billing.details.yearly_plans_are_set_for_now")}
-          </DialogTitle>
-          <DialogDescription>
-            {t("billing.details.switch_yearly_support_desc", {
-              email: SUPPORT_EMAIL,
-              plan: planName,
-              price: annualPriceUsd.toLocaleString(
-                locale === "de" ? "de-DE" : "en-US",
-              ),
-            })}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <Button
-            nativeButton={false}
-            render={
-              <a
-                href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
-                  t("billing.details.yearly_value", {
-                    v1: planName,
-                  }),
-                )}`}
-              />
-            }
+    <GlassDialog
+      title={t("billing.details.annual_switch_title")}
+      description={t("billing.details.switch_yearly_support_desc", {
+        email: SUPPORT_EMAIL,
+        plan: planName,
+        price: annualPriceUsd.toLocaleString(),
+      })}
+      onClose={onClose}
+      actions={
+        <>
+          <Btn variant="quiet" onClick={onClose}>
+            {t("common.close")}
+          </Btn>
+          <a
+            className={btnClass("primary")}
+            href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(
+              t("billing.details.yearly_value", { v1: planName }),
+            )}`}
           >
             {t("billing.details.email_us")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </a>
+        </>
+      }
+    />
   );
 }

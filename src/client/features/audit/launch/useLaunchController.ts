@@ -1,4 +1,4 @@
-import { useLocale } from "@/client/lib/i18n";
+import { getCurrentLocale, getTranslation, useLocale } from "@/client/lib/i18n";
 import { AuditStatus } from "@/shared/audit-status";
 import { useRef, useState } from "react";
 import { useForm, useStore } from "@tanstack/react-form";
@@ -36,9 +36,13 @@ function getLaunchValidationErrors(
   // Untouched fields stay quiet until the form is submitted.
   validate: { url: boolean; excludePaths: boolean },
 ) {
+  const locale = getCurrentLocale();
   return createFormValidationErrors({
     fields: {
-      url: !value.url.trim() && validate.url ? "Please enter a URL." : null,
+      url:
+        !value.url.trim() && validate.url
+          ? getTranslation("audit.details.optic.enter_url_error", locale)
+          : null,
       excludePathsInput: validate.excludePaths
         ? getExcludePathsError(value)
         : null,
@@ -58,7 +62,11 @@ function getExcludePathsError(value: LaunchFormValues) {
     /^https?:\/\//i.test(url) ? url : `https://${url}`,
   );
   return excludingPath
-    ? `"${excludingPath}" excludes the URL the audit starts from.`
+    ? getTranslation(
+        "audit.details.optic.excluding_start_url_error",
+        getCurrentLocale(),
+        { path: excludingPath },
+      )
     : null;
 }
 
@@ -137,7 +145,10 @@ export function useLaunchController({
         setOutOfCredits(creditsShort);
         const message = creditsShort
           ? renderingCreditsNeededText(effectiveMaxPages)
-          : getStandardErrorMessage(error, "Failed to start audit");
+          : getStandardErrorMessage(
+              error,
+              t("audit.details.optic.failed_to_start_audit"),
+            );
         formApi.setErrorMap({
           onSubmit: createFormValidationErrors({ form: message }),
         });

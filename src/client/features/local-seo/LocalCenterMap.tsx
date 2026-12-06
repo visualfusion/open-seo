@@ -1,19 +1,21 @@
 import { useRef } from "react";
 import { divIcon, type LatLng, type Marker as LeafletMarker } from "leaflet";
-import {
-  CircleMarker,
-  MapContainer,
-  Marker,
-  useMapEvents,
-} from "react-leaflet";
+import { MapContainer, Marker, useMapEvents } from "react-leaflet";
 import { buildLocalGrid } from "@/shared/local-seo";
+import { useLocale } from "@/client/lib/i18n";
 import { GoogleMapsTiles } from "./GoogleMapsTiles";
 
 export type LocalCenter = { latitude: number; longitude: number };
 
 const centerIcon = divIcon({
-  className: "local-grid-center",
-  iconSize: [22, 22],
+  className: "o-ls-pin-wrap",
+  iconSize: [24, 24],
+  html: '<span class="o-ls-center-pin" aria-hidden="true"></span>',
+});
+const pointIcon = divIcon({
+  className: "o-ls-pin-wrap",
+  iconSize: [14, 14],
+  html: '<span class="o-ls-pin" data-state="preview"></span>',
 });
 
 function toCenter(latLng: LatLng): LocalCenter {
@@ -47,6 +49,7 @@ export default function LocalCenterMap({
   spacingKm: number;
   onCenterChange: (center: LocalCenter) => void;
 }) {
+  const { t } = useLocale();
   const marker = useRef<LeafletMarker>(null);
   const points = buildLocalGrid(center, gridSize, spacingKm);
   return (
@@ -55,23 +58,18 @@ export default function LocalCenterMap({
       boundsOptions={{ padding: [28, 28] }}
       scrollWheelZoom={false}
       attributionControl={false}
-      className="z-0 h-full w-full"
-      aria-label="Grid center on a Google Maps basemap"
+      className="o-ls-leaflet o-ls-leaflet-edit"
+      aria-label={t("local_seo.center_map_aria")}
     >
       <GoogleMapsTiles projectId={projectId} />
       <MoveOnClick onMove={onCenterChange} />
       {points.map((point) => (
-        <CircleMarker
+        <Marker
           key={`${point.row}-${point.col}`}
-          center={[point.latitude, point.longitude]}
-          radius={7}
+          position={[point.latitude, point.longitude]}
+          icon={pointIcon}
           interactive={false}
-          pathOptions={{
-            fillColor: "#2563eb",
-            fillOpacity: 0.9,
-            color: "#ffffff",
-            weight: 2,
-          }}
+          keyboard={false}
         />
       ))}
       <Marker
@@ -79,7 +77,8 @@ export default function LocalCenterMap({
         position={[center.latitude, center.longitude]}
         icon={centerIcon}
         draggable
-        title="Grid center"
+        title={t("local_seo.center_pin_title")}
+        zIndexOffset={1000}
         eventHandlers={{
           dragend: () => {
             if (marker.current)

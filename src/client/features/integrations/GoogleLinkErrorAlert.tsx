@@ -1,14 +1,8 @@
-import { useLocale } from "@/client/lib/i18n";
 import * as React from "react";
-import { X } from "lucide-react";
-import {
-  Alert,
-  AlertAction,
-  AlertDescription,
-  AlertTitle,
-} from "@/client/components/ui/alert";
-import { Button } from "@/client/components/ui/button";
+import { WarningIcon, XIcon } from "@phosphor-icons/react";
+import { Btn } from "@/client/components/optic";
 import { googleAuthErrorCopy } from "./googleAuthErrorCopy";
+import { useLocale } from "@/client/lib/i18n";
 import {
   clearGoogleLinkError,
   getGoogleLinkError,
@@ -16,9 +10,9 @@ import {
 } from "./googleLinkError";
 import type { GoogleLinkProvider } from "@/shared/google-link";
 
-const PROVIDER_LABELS: Record<GoogleLinkProvider, string> = {
-  gsc: "Search Console",
-  ga4: "Google Analytics",
+const PROVIDER_LABEL_KEYS: Record<GoogleLinkProvider, string> = {
+  gsc: "integrations.details.gsc_name",
+  ga4: "integrations.details.ga4_name",
 };
 
 /**
@@ -31,10 +25,8 @@ const PROVIDER_LABELS: Record<GoogleLinkProvider, string> = {
  */
 export function GoogleLinkErrorAlert({
   provider,
-  className,
 }: {
   provider: GoogleLinkProvider;
-  className?: string;
 }) {
   const { t } = useLocale();
   const [error] = React.useState(() => getGoogleLinkError(provider));
@@ -45,25 +37,32 @@ export function GoogleLinkErrorAlert({
   }, [error]);
 
   if (!error || dismissed) return null;
-  const copy = googleAuthErrorCopy(error.code, PROVIDER_LABELS[provider]);
+  const copy = googleAuthErrorCopy(
+    error.code,
+    t(PROVIDER_LABEL_KEYS[provider]),
+  );
 
+  // A bad note, written out rather than `Note` so the dismiss stays in the
+  // corner on a phone instead of wrapping under the text like a note action.
   return (
-    <Alert variant="destructive" className={className}>
-      <AlertTitle>{copy.title}</AlertTitle>
-      <AlertDescription>{copy.description}</AlertDescription>
-      <AlertAction>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={t("integrations.dashboard_ext.merge_banner.dismiss")}
-          onClick={() => {
-            setDismissed(true);
-            clearGoogleLinkError();
-          }}
-        >
-          <X />
-        </Button>
-      </AlertAction>
-    </Alert>
+    <div className="o-ws-note o-ws-note-bad" role="alert">
+      <WarningIcon aria-hidden />
+      <div className="o-ws-note-text">
+        <p className="font-medium">{copy.title}</p>
+        <p>{copy.description}</p>
+      </div>
+      <Btn
+        variant="quiet"
+        size="sm"
+        className="o-icon-btn -my-1 flex-none"
+        aria-label={t("shell.dismiss")}
+        onClick={() => {
+          setDismissed(true);
+          clearGoogleLinkError();
+        }}
+      >
+        <XIcon aria-hidden />
+      </Btn>
+    </div>
   );
 }

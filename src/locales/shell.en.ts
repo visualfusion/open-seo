@@ -20,4 +20,11 @@ export const shellEn = {
   missing_setup_desc_everyapp:
     "Keyword, domain, backlink and rank data comes from DataForSEO through your Every App gateway. An owner or admin sets it once for every app with pnpm everyapp secret set DATAFORSEO_API_KEY; the setup guide has the steps.",
   missing_setup_desc: "Add your DataForSEO API key to start using OpenSEO.",
+  dataforseo_warning_everyapp_prefix:
+    "DataForSEO isn't set up on your Every App gateway yet. An owner or admin sets it with",
+  dataforseo_warning_everyapp_or: ", or",
+  dataforseo_warning_everyapp_treg: "to use treg instead. Steps on the",
+  missing_setup_desc_everyapp_prefix:
+    "An owner or admin sets it on your Every App gateway with",
+  missing_setup_desc_everyapp_treg: "to use treg instead.",
 };

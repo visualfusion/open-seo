@@ -1,3 +1,96 @@
 export const settingsDetailsDe = {
   this_key_works_in: "Dieser Schlüssel funktioniert in",
+  this_key_works_in_org: "Dieser Schlüssel funktioniert in {org}.",
+  name_required: "Name ist erforderlich",
+  load_failed_err: "API-Schlüssel konnten nicht geladen werden",
+  create_failed_err: "Schlüssel konnte nicht erstellt werden",
+  revoke_failed_err: "Schlüssel konnte nicht widerrufen werden",
+  desc_prefix:
+    "Für MCP-Clients, bei denen die Anmeldung per OAuth nicht funktioniert, wie Remote-Agenten wie Hermes.",
+  loading_keys: "API-Schlüssel werden geladen",
+  empty_title: "Noch keine API-Schlüssel",
+  revoke_aria: "„{name}“ widerrufen",
+  api_key_fallback: "API-Schlüssel",
+  revoke_confirm_title: "„{name}“ widerrufen?",
+  revoke_confirm_button: "Schlüssel widerrufen",
+  revoke_confirm_desc:
+    "Clients, die diesen Schlüssel verwenden, funktionieren dann nicht mehr.",
+  copy_key_title: "Neuen API-Schlüssel kopieren",
+  copy_key_desc_before: "Er wird nicht erneut angezeigt. Sende ihn als ",
+  copy_key_desc_mid: " an ",
+  copy_key_label: "API-Schlüssel kopieren",
+  copy_key_success: "API-Schlüssel kopiert",
+  name_placeholder_optic: "Claude Code auf dem Laptop",
+  create_submit: "Erstellen",
+  shopify_desc_short:
+    "Erlaube dem Audit-Crawler den Zugriff durch Shopifys Bot-Schutz.",
+  shopify_table_label: "Shopify-Crawler-Zugriff",
+  remove_confirm_title: "Crawler-Zugriff für {host} entfernen?",
+  remove_confirm_button: "Entfernen",
+  remove_confirm_desc:
+    "Audits von {host} senden diese Signatur nicht mehr, sodass Shopify den Crawler wieder blockieren kann.",
+  crawler_setup_hint_everyapp_before: "Ein Admin setzt ",
+  crawler_setup_hint_everyapp_with: " mit ",
+  crawler_setup_hint_selfhost_before: "Ein Admin setzt ",
+  crawler_setup_hint_selfhost_after:
+    " in der Umgebung des Deployments auf mindestens 32 zufällige Zeichen und deployt danach neu.",
+  other_member_one: "1 weiteres Mitglied",
+  other_member_many: "{count} weitere Mitglieder",
+  blocker_text:
+    "Du bist Inhaber von „{org}“, das {others} hat. Wenn du dein Konto löschst, bleibt der Workspace ohne Inhaber. Entferne die Mitglieder in den Organisationseinstellungen oder schreibe an support@openseo.so, um den Workspace an eines von ihnen zu übergeben.",
+  cancel_paid_plan: "das kostenpflichtige Abo kündigen",
+  turn_off_auto_reload: "automatisches Aufladen deaktivieren",
+  and_joiner: " und ",
+  billing_text: "„{org}“: Wir werden {stops}.",
+  del_err_forbidden:
+    "Melde dich zu deiner Sicherheit ab und wieder an und versuche es erneut.",
+  del_err_validation:
+    "Dein Konto kann noch nicht gelöscht werden. Klicke erneut auf „Konto löschen“, um den Grund zu sehen.",
+  del_err_conflict: "Dein Konto ist bereits zur Löschung vorgemerkt.",
+  del_section_title: "Konto löschen",
+  del_row_label: "Dein Konto löschen",
+  del_delay_days: "{days} Tagen",
+  del_delay_two_weeks: "zwei Wochen",
+  del_row_desc:
+    "Lösche dein Konto sowie jeden Workspace, in dem du das einzige Mitglied bist, samt allen Projekten und Daten endgültig. Du wirst sofort abgemeldet und die Löschung erfolgt nach {delay}.",
+  del_reauth_title: "Erneut anmelden, um fortzufahren",
+  del_reauth_desc:
+    "Melde dich zu deiner Sicherheit ab und wieder an, bevor du dein Konto löschst.",
+  del_blocked_title: "Du kannst dein Konto noch nicht löschen",
+  del_scheduled_toast: "Dein Konto wird am {date} gelöscht.",
+  del_confirm_title: "Konto löschen?",
+  del_type_label: "Gib deine E-Mail-Adresse zur Bestätigung ein",
+  del_billing_note_title: "Beim Löschen deines Kontos endet die Abrechnung.",
+  del_billing_note_foot:
+    "Ein gekündigtes Abo verlängert sich nicht mehr, und dein Guthaben bleibt bis zum Löschdatum erhalten.",
+  del_confirm_desc:
+    "Du wirst jetzt abgemeldet, und alle kostenpflichtigen Abos sowie automatisches Aufladen für Workspaces, die mit deinem Konto gelöscht werden, werden gekündigt. Nach dem Löschdatum kann dies nicht rückgängig gemacht werden.",
+  distance_unit: "Entfernungseinheit",
+  add_website_first: "Füge zuerst deine Website hinzu",
+  general_settings: "Allgemeine Einstellungen",
+  creates_key_desc:
+    "Erstellt einen Schlüssel, der bestätigt, dass {domain} dir gehört.",
+  urls_one_per_line: "URLs, eine pro Zeile",
+  loading_agents: "Verbundene Agenten werden geladen",
+  empty_agents_desc:
+    "Agenten, die du über die Agenten-Einrichtung verbindest, erscheinen hier.",
+  disconnect_aria: "„{name}“ trennen",
+  retry: "Erneut versuchen",
+  loading: "Wird geladen",
+  embed_overview: "Übersicht",
+  embed_rank_tracking: "Rank-Tracking",
+  embed_search_console: "Search Console",
+  embed_title: "Einbettungs-Links",
+  embed_desc:
+    "Aktuelle, schreibgeschützte Ansichten dieses Projekts für jede Website, die Seiten einbetten kann.",
+  embed_load_error: "Einbettungs-Links konnten nicht geladen werden.",
+  embed_toggle_label: "Dieses Projekt in einem anderen Dashboard anzeigen",
+  embed_toggle_on_desc:
+    "Wenn du das deaktivierst, funktionieren alle Einbettungs-Links dieses Projekts nicht mehr.",
+  embed_toggle_off_desc: "Jeder mit diesem Link kann die Ansicht aufrufen.",
+  embed_link_label: "Link",
+  embed_view_label: "Ansicht",
+  embed_input_aria: "Einbettungs-Link",
+  embed_copied: "Link kopiert",
+  embed_copy_label: "Link kopieren",
 };

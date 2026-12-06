@@ -3,13 +3,11 @@ import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { PageLoading } from "@/client/components/Spinner";
 import { useAppForm } from "@/client/components/form/useAppForm";
-import { Button } from "@/client/components/ui/button";
+import { Btn } from "@/client/components/optic";
 import {
   AuthPageCard,
   AuthMethodChooser,
   TermsAgreementNotice,
-  authInputClassName,
-  authSubmitClassName,
   authRedirectSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
@@ -55,9 +53,14 @@ const signUpSchema = z
   });
 
 export const Route = createFileRoute("/_auth/sign-up")({
-  head: () => pageHead("Sign up"),
+  head: () => pageHead(getTranslation("auth.details.sign_up_page_title")),
   validateSearch: authRedirectSearchSchema.extend({
+    // A site checked with the marketing site's free tool; onboarding
+    // prefills it, and the website step validates it on save.
     domain: z.string().optional().catch(undefined),
+    // An ad's campaign tags, which the marketing site's landing pages carry
+    // onto the sign-up link. Passed on through the post-signup redirect so the
+    // server can save the campaign on the new account.
     utm_source: z.string().optional().catch(undefined),
     utm_medium: z.string().optional().catch(undefined),
     utm_campaign: z.string().optional().catch(undefined),
@@ -168,6 +171,7 @@ function SignUpPage() {
         });
 
         if (result.error) {
+          // Turnstile tokens are single-use; re-challenge so a retry can succeed.
           if (isTurnstileEnabled) captcha.reset();
           formApi.setErrorMap({
             onSubmit: {
@@ -182,6 +186,9 @@ function SignUpPage() {
           redirect_to: redirectTo,
         });
         if (standalone) {
+          // Nothing to verify here, and autoSignIn is off so the operator's
+          // create-user never mints a session: sign in explicitly, and the
+          // layout sends the new session to redirectTo.
           const signedIn = await authClient.signIn.email({
             email,
             password: value.password,
@@ -222,11 +229,11 @@ function SignUpPage() {
         title={t("auth.sign_up.closed_title")}
         helperText={t("auth.sign_up.closed_helper")}
         footer={
-          <p className="text-sm">
+          <p>
             <Link
               to="/sign-in"
               search={getSignInSearch(redirectTo)}
-              className="text-muted-foreground hover:text-foreground transition-colors"
+              className="o-auth-link o-auth-link-quiet"
             >
               {t("auth.common.back_to_sign_in")}
             </Link>
@@ -253,12 +260,12 @@ function SignUpPage() {
       footer={
         standalone ? (
           firstAccount ? null : (
-            <p className="text-sm text-foreground/50">
+            <p>
               {t("auth.sign_up.has_account")}{" "}
               <Link
                 to="/sign-in"
                 search={getSignInSearch(redirectTo)}
-                className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+                className="o-auth-link"
               >
                 {t("auth.sign_up.sign_in_link")}
               </Link>
@@ -268,7 +275,7 @@ function SignUpPage() {
           showEmailForm ? (
             <button
               type="button"
-              className="text-sm text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
+              className="o-auth-link"
               onClick={() => {
                 setShowEmailForm(false);
                 google.clearError();
@@ -277,18 +284,16 @@ function SignUpPage() {
               {t("auth.sign_up.back_to_signup")}
             </button>
           ) : (
-            <div className="space-y-4">
-              <p className="text-sm text-foreground/50">
-                {t("auth.sign_up.has_account")}{" "}
-                <Link
-                  to="/sign-in"
-                  search={getSignInSearch(redirectTo)}
-                  className="text-foreground underline underline-offset-2 hover:text-foreground/80 transition-colors"
-                >
-                  {t("auth.sign_up.sign_in_link")}
-                </Link>
-              </p>
-            </div>
+            <p>
+              {t("auth.sign_up.has_account")}{" "}
+              <Link
+                to="/sign-in"
+                search={getSignInSearch(redirectTo)}
+                className="o-auth-link"
+              >
+                {t("auth.sign_up.sign_in_link")}
+              </Link>
+            </p>
           )
         ) : null
       }
@@ -310,9 +315,7 @@ function SignUpPage() {
             <TermsAgreementNotice action={t("auth.common.by_continuing")} />
           ) : null}
           {(google.error ?? chatGpt.error) ? (
-            <p className="text-sm text-destructive">
-              {google.error ?? chatGpt.error}
-            </p>
+            <p className="o-auth-error">{google.error ?? chatGpt.error}</p>
           ) : null}
         </>
       ) : (
@@ -323,7 +326,6 @@ function SignUpPage() {
                 <field.TextField
                   label={t("auth.common.email_label")}
                   hideLabel
-                  className={authInputClassName}
                   type="email"
                   placeholder={t("auth.common.email_placeholder")}
                   autoComplete="email"
@@ -336,7 +338,6 @@ function SignUpPage() {
                 <field.TextField
                   label={t("auth.common.password_label")}
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder={t("auth.common.password_placeholder")}
                   autoComplete="new-password"
@@ -349,7 +350,6 @@ function SignUpPage() {
                 <field.TextField
                   label={t("auth.sign_up.confirm_password_label")}
                   hideLabel
-                  className={authInputClassName}
                   type="password"
                   placeholder={t("auth.sign_up.confirm_password_placeholder")}
                   autoComplete="new-password"
@@ -376,19 +376,19 @@ function SignUpPage() {
                 return (
                   <>
                     {errorMessage ? (
-                      <p className="text-sm text-destructive">{errorMessage}</p>
+                      <p className="o-auth-error">{errorMessage}</p>
                     ) : null}
-                    <Button
+                    <Btn
                       type="submit"
-                      variant="secondary"
-                      className={authSubmitClassName}
+                      size="lg"
+                      className="w-full"
                       pending={isSubmitting}
                       disabled={isTurnstileEnabled && !captcha.hasToken}
                     >
                       {isSubmitting
                         ? t("auth.sign_up.submitting")
                         : t("auth.sign_up.submit")}
-                    </Button>
+                    </Btn>
                     {isHostedMode ? (
                       <TermsAgreementNotice
                         action={t("auth.common.by_creating_account")}
