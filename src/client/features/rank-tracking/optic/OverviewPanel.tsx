@@ -117,6 +117,9 @@ export function OverviewPanel({
                     <span className="rt-moved">
                       <span
                         data-dir="up"
+                        data-zero={
+                          summary.up + summary.entered === 0 ? "" : undefined
+                        }
                         title={t("ranks.details.moved_up_title", {
                           up: summary.up,
                           entered: summary.entered,
@@ -126,6 +129,9 @@ export function OverviewPanel({
                       </span>
                       <span
                         data-dir="down"
+                        data-zero={
+                          summary.down + summary.lost === 0 ? "" : undefined
+                        }
                         title={t("ranks.details.moved_down_title", {
                           down: summary.down,
                           lost: summary.lost,

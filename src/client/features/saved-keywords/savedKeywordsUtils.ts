@@ -1,6 +1,7 @@
 import type { CsvValue } from "@/client/lib/csv";
 import { getTranslation, type Locale } from "@/client/lib/i18n";
 import { getKeywordResearchHeaders } from "@/client/features/keywords/state/keywordControllerActions";
+import { fromUsd, type Money } from "@/client/lib/money";
 import type { KeywordIntent, SavedKeywordRow } from "@/types/keywords";
 import type { GetSavedKeywordsInput } from "@/types/schemas/keywords";
 
@@ -14,11 +15,14 @@ export function getSavedKeywordExportHeaders() {
   ];
 }
 
-export function savedKeywordExportRow(row: SavedKeywordRow): CsvValue[] {
+export function savedKeywordExportRow(
+  row: SavedKeywordRow,
+  money: Money,
+): CsvValue[] {
   return [
     row.keyword,
     row.searchVolume ?? "",
-    row.cpc ?? "",
+    row.cpc == null ? "" : fromUsd(row.cpc, money),
     row.competition ?? "",
     row.keywordDifficulty ?? "",
     row.intent ?? "",

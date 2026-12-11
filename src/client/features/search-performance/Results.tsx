@@ -11,13 +11,13 @@ import type { DetailSelection } from "./searchPerformanceQueries";
 /**
  * Where to act, then everything: Opportunities (queries one push from the
  * top results), and the full Queries and Pages tables. The tabs are a
- * segmented control in the panel head; Discover and Google News have pages
- * only.
+ * segmented control in the panel head; views without queries show pages only.
  */
 export function Results({
   report,
   stale,
-  isWeb,
+  hasQueries,
+  showPosition,
   tab,
   onTab,
   page,
@@ -37,7 +37,8 @@ export function Results({
   report: Report;
   /** The previous filters' data is on screen while the next loads. */
   stale: boolean;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   tab: SearchPerformanceTab;
   onTab: (tab: SearchPerformanceTab) => void;
   page: number;
@@ -94,7 +95,7 @@ export function Results({
               ? t("search_performance.tabs.queries")
               : t("search_performance.tabs.pages")}
         </h2>
-        {isWeb ? (
+        {hasQueries ? (
           <Seg
             label={t("search_performance.optic.table_aria")}
             value={tab}
@@ -162,7 +163,7 @@ export function Results({
           // Each table keeps its own sort.
           key={tab}
           dimension={tab === "queries" ? "query" : "page"}
-          showPosition={isWeb}
+          showPosition={showPosition}
           query={tableQuery}
           page={page}
           pageSize={pageSize}

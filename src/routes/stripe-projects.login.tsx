@@ -7,6 +7,7 @@ import { AuthPageCard, AuthPageShell } from "@/client/features/auth/AuthPage";
 import { Note } from "@/client/features/settings/optic/layout";
 import { clearLastProjectId } from "@/client/lib/active-project";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode } from "@/lib/auth-mode";
@@ -20,7 +21,10 @@ const loginResultSchema = z.object({ path: z.string() });
  * the visitor in to that person's account.
  */
 export const Route = createFileRoute("/stripe-projects/login")({
-  head: () => pageHead(getTranslation("auth.sign_in.title")),
+  head: () => ({
+    ...pageHead(getTranslation("auth.sign_in.title")),
+    links: wordmarkPreloadLinks,
+  }),
   beforeLoad: () => {
     if (!isHostedClientAuthMode()) throw notFound();
   },

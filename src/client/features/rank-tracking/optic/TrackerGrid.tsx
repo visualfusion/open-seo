@@ -55,12 +55,15 @@ export function TrackerGrid({
   all,
   onOpen,
   onArchive,
+  loading = false,
 }: {
   projectId: string;
   rows: ConfigSummary[];
   all: ConfigSummary[];
   onOpen: (summary: ConfigSummary) => void;
   onArchive: (summary: ConfigSummary) => void;
+  /** Ghost rows in the table's own columns, so nothing moves when it fills. */
+  loading?: boolean;
 }) {
   const { locale, t } = useLocale();
   // The language only tells apart trackers that differ by language alone;
@@ -78,7 +81,16 @@ export function TrackerGrid({
     {
       id: "domain",
       header: t("ranks.details.domain_label"),
-      width: "minmax(200px, 1.4fr)",
+      width: "minmax(140px, 1.4fr)",
+      ghost: (index) => (
+        <span className="rt-domain">
+          <span className="o-ghost" style={{ width: 16, height: 16 }} />
+          <span
+            className="o-ghost"
+            style={{ width: `${[62, 48, 56][index % 3]}%` }}
+          />
+        </span>
+      ),
       cell: (summary) => (
         <span className="rt-domain">
           <Favicon domain={summary.domain} />
@@ -104,6 +116,7 @@ export function TrackerGrid({
       header: t("ranks.modals.country_label"),
       width: "minmax(150px, 1fr)",
       hideBelow: 620,
+      ghost: () => <span className="o-ghost" style={{ width: 96 }} />,
       cell: (summary) => (
         <span className="rt-market" title={summary.locationName ?? undefined}>
           <CountryFlag locationCode={summary.locationCode} className="o-flag" />
@@ -116,6 +129,7 @@ export function TrackerGrid({
       header: t("ranks.modals.devices_label"),
       width: "136px",
       hideBelow: 980,
+      ghost: () => <span className="o-ghost" style={{ width: 72 }} />,
       cell: (summary) => (
         <span className="rt-dim2">
           {formatDevicesLabel(summary.devices, locale)}
@@ -139,6 +153,7 @@ export function TrackerGrid({
       header: t("ranks.schedule.label"),
       width: "minmax(150px, 0.9fr)",
       hideBelow: 820,
+      ghost: () => <span className="o-ghost" style={{ width: 88 }} />,
       cell: (summary) => (
         <span className="rt-dim2">
           {formatScheduleLabel(summary.scheduleInterval, locale)}
@@ -163,6 +178,7 @@ export function TrackerGrid({
       header: t("ranks.last_checked"),
       width: "132px",
       hideBelow: 720,
+      ghost: () => <span className="o-ghost" style={{ width: 72 }} />,
       cell: (summary) => <LastCheck summary={summary} />,
     },
   ];
@@ -174,6 +190,7 @@ export function TrackerGrid({
       rows={rows}
       getRowId={(summary) => summary.id}
       onRowOpen={onOpen}
+      loading={loading}
       actionsWidth="76px"
       rowActions={(summary) => (
         <>

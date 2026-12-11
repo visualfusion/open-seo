@@ -103,18 +103,19 @@ export function StatusLine({
       <span className="av-status" role="status">
         <span>{t("ai_visibility.details.collecting_answers")}</span>
         {run.trigger === "manual" ? (
-          <>
-            <Sep />
-            <span className="av-status-dim">
-              {t("ai_visibility.details.ready_in", {
-                duration: localizedLiveRunDuration(left, t),
-              })}
-            </span>
-          </>
+          <span className="av-status-dim av-then">
+            {t("ai_visibility.details.ready_in", {
+              duration: localizedLiveRunDuration(left, t),
+            })}
+          </span>
         ) : null}
       </span>
     );
   }
+  // A schedule whose time has passed is about to run; don't word it as future.
+  const runDue =
+    tracker?.nextCheckAt != null &&
+    Date.parse(tracker.nextCheckAt) < Date.now();
   return (
     <span className="av-status">
       <span
@@ -130,47 +131,32 @@ export function StatusLine({
           : t("ai_visibility.details.not_scheduled")}
       </span>
       {tracker?.enabled ? (
-        <>
-          <Sep />
-          <span className="av-status-dim">
-            {t("ai_visibility.next_run", {
-              date: aiDate(tracker.nextCheckAt),
-            })}
-          </span>
-        </>
+        <span className="av-status-dim av-then">
+          {runDue
+            ? t("ai_visibility.details.run_due")
+            : t("ai_visibility.next_run", {
+                date: aiDate(tracker.nextCheckAt),
+              })}
+        </span>
       ) : null}
       {run ? (
-        <>
-          <Sep />
-          <span className="av-status-dim">
-            {t("ai_visibility.details.updated_value", {
-              v1: aiDate(run.completedAt ?? run.createdAt),
-            })}
-          </span>
-        </>
+        <span className="av-status-dim av-then">
+          {t("ai_visibility.details.updated_value", {
+            v1: aiDate(run.completedAt ?? run.createdAt),
+          })}
+        </span>
       ) : null}
       {run?.status === "failed" || run?.status === "partial" ? (
-        <>
-          <Sep />
-          <span className="av-status-warn">
-            {run.status === "failed"
-              ? t("ai_visibility.details.last_run_failed")
-              : run.failed === 1
-                ? t("ai_visibility.details.answers_failed_one")
-                : t("ai_visibility.details.answers_failed_many", {
-                    count: run.failed,
-                  })}
-          </span>
-        </>
+        <span className="av-status-warn av-then">
+          {run.status === "failed"
+            ? t("ai_visibility.details.last_run_failed")
+            : run.failed === 1
+              ? t("ai_visibility.details.answers_failed_one")
+              : t("ai_visibility.details.answers_failed_many", {
+                  count: run.failed,
+                })}
+        </span>
       ) : null}
-    </span>
-  );
-}
-
-function Sep() {
-  return (
-    <span className="av-sep" aria-hidden>
-      ·
     </span>
   );
 }

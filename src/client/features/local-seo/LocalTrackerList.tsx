@@ -4,6 +4,7 @@ import { Link } from "@tanstack/react-router";
 import {
   WarningIcon,
   CaretRightIcon,
+  MapPinIcon,
   PlusIcon,
   TrashIcon,
 } from "@phosphor-icons/react";
@@ -14,15 +15,17 @@ import {
   ConfirmAction,
   PageFrame,
   PageHead,
+  Panel,
   SectionMessage,
   Spinner,
+  StartSteps,
 } from "@/client/components/optic";
 import {
   deleteLocalTracker,
   listLocalTrackers,
 } from "@/serverFunctions/local-seo";
 import { formatLocalAreaLabel, LOCAL_AREAS, localAreaOf } from "./localAreas";
-import { GridGlyph, rankBand } from "./LocalParts";
+import { GridGlyph } from "./LocalParts";
 import { useDistanceUnit } from "./useDistanceUnit";
 
 type Tracker = Awaited<ReturnType<typeof listLocalTrackers>>[number];
@@ -211,73 +214,40 @@ function ListGhost() {
   );
 }
 
-// A made-up check, drawn the way the real map draws ranks.
-const SAMPLE_RANKS = [
-  9,
-  6,
-  5,
-  7,
-  12,
-  6,
-  3,
-  2,
-  4,
-  8,
-  4,
-  2,
-  1,
-  2,
-  6,
-  7,
-  3,
-  2,
-  3,
-  9,
-  14,
-  8,
-  6,
-  11,
-  null,
-];
-
+/** First visit: the action, then what local tracking does in three steps. */
 function StartPanel({ onAdd }: { onAdd: () => void }) {
   const { t } = useLocale();
   return (
-    <section
-      className="o-panel o-thick o-cast o-ls-start"
-      aria-labelledby="ls-start-title"
-    >
-      <div className="o-ls-start-art" aria-hidden>
-        <div className="o-ls-sample">
-          {SAMPLE_RANKS.map((rank, index) => (
-            <i key={index} data-band={rankBand(rank)}>
-              {rank ?? "–"}
-            </i>
-          ))}
-        </div>
-      </div>
-      <div className="o-ls-start-head">
-        <h2 id="ls-start-title">{t("local_seo.start_title")}</h2>
-        <button type="button" className="o-btn o-btn-primary" onClick={onAdd}>
-          <PlusIcon aria-hidden />
-          {t("local_seo.add_business")}
-        </button>
-      </div>
-      <ol className="o-ls-steps">
-        <li>
-          <b>{t("local_seo.start_step_1_title")}</b>
-          <small>{t("local_seo.start_step_1_desc")}</small>
-        </li>
-        <li>
-          <b>{t("local_seo.start_step_2_title")}</b>
-          <small>{t("local_seo.start_step_2_desc")}</small>
-        </li>
-        <li>
-          <b>{t("local_seo.check_rankings")}</b>
-          <small>{t("local_seo.start_step_3_desc")}</small>
-        </li>
-      </ol>
-    </section>
+    <Panel labelledBy="ls-start-title">
+      <SectionMessage
+        size="page"
+        icon={MapPinIcon}
+        title={t("local_seo.start_title")}
+        titleId="ls-start-title"
+        actions={
+          <button type="button" className="o-btn o-btn-primary" onClick={onAdd}>
+            <PlusIcon aria-hidden />
+            {t("local_seo.add_business")}
+          </button>
+        }
+      />
+      <StartSteps
+        steps={[
+          {
+            title: t("local_seo.start_step_1_title"),
+            body: t("local_seo.start_step_1_desc"),
+          },
+          {
+            title: t("local_seo.start_step_2_title"),
+            body: t("local_seo.start_step_2_desc"),
+          },
+          {
+            title: t("local_seo.check_rankings"),
+            body: t("local_seo.start_step_3_desc"),
+          },
+        ]}
+      />
+    </Panel>
   );
 }
 

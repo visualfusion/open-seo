@@ -172,6 +172,11 @@ export const settingsEn = {
     toast_km: "Distances now show in kilometers",
     save_error: "We couldn't save your distance unit.",
   },
+  currency: {
+    label: "Currency",
+    toast_saved: "CPC now shows in {currency}",
+    save_error: "We couldn't save your currency.",
+  },
   about: "About",
   version: "Version",
   personal: "Personal",

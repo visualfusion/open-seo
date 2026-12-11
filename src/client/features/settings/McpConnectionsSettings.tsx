@@ -15,7 +15,7 @@ import {
   listMcpConnections,
   revokeMcpConnection,
 } from "@/serverFunctions/mcp-connections";
-import { GhostRows, LoadError, Section } from "./optic/layout";
+import { GhostMessage, LoadError, Section } from "./optic/layout";
 
 type McpConnection = Awaited<ReturnType<typeof listMcpConnections>>[number];
 
@@ -98,7 +98,7 @@ export function McpConnectionsSettings() {
       flush
     >
       {connectionsQuery.isPending ? (
-        <GhostRows rows={2} label={t("settings.details.loading_agents")} />
+        <GhostMessage label={t("settings.details.loading_agents")} />
       ) : connectionsQuery.data === undefined ? (
         <LoadError
           error={connectionsQuery.error}

@@ -99,4 +99,12 @@ export const teamEn = {
     cancel: "Cancel",
     submit: "Transfer ownership",
   },
+  organization_name: {
+    title: "Organization",
+    name_label: "Name",
+    name_required: "Enter an organization name.",
+    rename_failed: "Failed to rename the organization",
+    renamed: "Organization renamed",
+    save_changes: "Save changes",
+  },
 };

@@ -12,7 +12,7 @@ const AUTHOR_LABEL_KEYS: Record<ContextAuthor, string> = {
   mcp: "context.provenance.author_mcp",
 };
 
-/** "Updated by SAM · 2 hours ago": who last wrote a piece of context. */
+/** "Updated by Sam · 2 hours ago": who last wrote a piece of context. */
 export function provenance(
   by: ContextAuthor,
   at?: string,

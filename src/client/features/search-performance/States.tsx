@@ -13,7 +13,7 @@ const ROWS = [58, 44, 66, 38, 52, 62, 46, 56];
  * The first load: every panel keeps its shape, and one line says what is
  * being fetched.
  */
-export function LoadingPanels({ isWeb }: { isWeb: boolean }) {
+export function LoadingPanels({ showPosition }: { showPosition: boolean }) {
   const { t } = useLocale();
   return (
     <>
@@ -22,8 +22,12 @@ export function LoadingPanels({ isWeb }: { isWeb: boolean }) {
         aria-busy
         aria-label={t("search_performance.optic.loading_performance_aria")}
       >
-        <div className="sp-tiles" aria-hidden>
-          {(isWeb ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
+        <div
+          className="sp-tiles"
+          aria-hidden
+          style={cssVars({ "--n": showPosition ? "4" : "3" })}
+        >
+          {(showPosition ? [0, 1, 2, 3] : [0, 1, 2]).map((index) => (
             <div key={index} className="sp-tile sp-tile-ghost">
               <span className="o-ghost" style={{ width: 84, height: 6 }} />
               <span className="o-ghost" style={{ width: 72, height: 16 }} />
@@ -171,13 +175,18 @@ export function ReportError({
 export function NoData({
   period,
   filtered,
+  isGenerativeAi = false,
   onClearFilters,
+  onShowAll,
   onWiden,
 }: {
   /** "Nov 1 – Nov 28" */
   period: string;
   filtered: boolean;
+  isGenerativeAi?: boolean;
   onClearFilters: () => void;
+  /** Set when viewing generative AI scope so the user can return to all search. */
+  onShowAll?: () => void;
   /** Set when a longer range is available. */
   onWiden?: () => void;
 }) {
@@ -189,14 +198,18 @@ export function NoData({
           <MagnifyingGlassMinusIcon aria-hidden />
         </span>
         <h3>
-          {t("search_performance.optic.no_gsc_data_for_period", { period })}
+          {isGenerativeAi
+            ? t("search_performance.optic.no_ai_data_for_period", { period })
+            : t("search_performance.optic.no_gsc_data_for_period", { period })}
         </h3>
         <p>
-          {t(
-            filtered
-              ? "search_performance.optic.no_data_filtered_desc"
-              : "search_performance.optic.no_data_new_site_desc",
-          )}
+          {isGenerativeAi
+            ? filtered
+              ? t("search_performance.optic.no_ai_data_filtered_desc")
+              : t("search_performance.optic.no_ai_data_new_site_desc")
+            : filtered
+              ? t("search_performance.optic.no_data_filtered_desc")
+              : t("search_performance.optic.no_data_new_site_desc")}
         </p>
         <div className="o-actions">
           {filtered ? (
@@ -208,11 +221,20 @@ export function NoData({
               {t("ui.table.clear_filters")}
             </button>
           ) : null}
+          {!filtered && onShowAll ? (
+            <button
+              type="button"
+              className="o-btn o-btn-secondary o-sm"
+              onClick={onShowAll}
+            >
+              Show all search
+            </button>
+          ) : null}
           {onWiden ? (
             <button
               type="button"
               className={
-                filtered
+                filtered || onShowAll
                   ? "o-btn o-btn-quiet o-sm"
                   : "o-btn o-btn-secondary o-sm"
               }

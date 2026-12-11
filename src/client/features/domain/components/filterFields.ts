@@ -2,6 +2,7 @@ import type {
   KeywordsFilterValues,
   PagesFilterValues,
 } from "@/client/features/domain/types";
+import { cpcRangeFormat, type Money } from "@/client/lib/money";
 import type { RangeFilterDef, TextFilter } from "./DomainFilters";
 
 type TranslateFn = (key: string) => string;
@@ -35,8 +36,10 @@ export function getKeywordTextFilters(
 }
 
 // Traffic, then Volume: the order the filter tests count Min and Max fields in.
+// CPC bounds are in the user's currency.
 export function getKeywordRangeFilters(
   t: TranslateFn,
+  money: Money,
 ): RangeFilterDef<KeywordsFilterValues>[] {
   return [
     {
@@ -103,13 +106,7 @@ export function getKeywordRangeFilters(
       chip: t("domain.keywords_table.cpc"),
       min: "minCpc",
       max: "maxCpc",
-      unit: "$",
-      format: (n) => `$${n}`,
-      presets: [
-        { label: t("keywords.optic.preset_under_1usd"), min: "", max: "0.99" },
-        { label: "$1–$5", min: "1", max: "5" },
-        { label: "$5+", min: "5", max: "" },
-      ],
+      ...cpcRangeFormat(money),
     },
   ];
 }

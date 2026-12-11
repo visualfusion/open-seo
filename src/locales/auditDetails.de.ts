@@ -346,6 +346,9 @@ export const auditDetailsDe = {
     show_some_checks: "{shown} von {total} Prüfungen anzeigen",
     preparing_export: "Export wird vorbereitet…",
     export_error: "Audit-Ergebnisse konnten nicht exportiert werden",
+    crawl_scope_aria: "Crawl-Bereich: {scope}",
+    fact_subfolder: "Unterverzeichnis",
+    fact_orphan_skipped: "Verwaiste Seiten wurden nicht geprüft",
     export_issues_headers: {
       severity: "Schweregrad",
       issue: "Problem",

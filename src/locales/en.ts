@@ -25,6 +25,7 @@ import { localSeoEn } from "./localSeo.en";
 import { projectSettingsEn } from "./projectSettings.en";
 import { savedKeywordsEn } from "./savedKeywords.en";
 import { widgetsEn } from "./widgets.en";
+import { wrappedEn } from "./wrapped.en";
 export const en = {
   umami: umamiEn,
   ui: uiEn,
@@ -98,5 +99,6 @@ export const en = {
   project_settings: projectSettingsEn,
   saved_keywords: savedKeywordsEn,
   widgets: widgetsEn,
+  wrapped: wrappedEn,
 };
 export type TranslationDict = typeof en;

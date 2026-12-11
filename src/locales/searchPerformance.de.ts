@@ -30,6 +30,7 @@ export const searchPerformanceDe = {
     device: "Gerät",
     country: "Land",
     branded: "Markenbezug",
+    scope: "Bereich",
   },
   branded: {
     all: "Alle Suchanfragen",
@@ -38,6 +39,7 @@ export const searchPerformanceDe = {
   },
   failed_to_load: "Search-Console-Daten konnten nicht geladen werden",
   export_failed: "Export fehlgeschlagen",
+  generative_ai: "Generative KI",
   title: "GSC Insights",
   description:
     "Sieh dir Klicks, Impressionen, CTR und die durchschnittliche Position deiner Website aus der Google Search Console an.",
@@ -110,6 +112,7 @@ export const searchPerformanceDe = {
     device_filter: "Gerätefilter",
     country_filter: "Länderfilter",
     date_range: "Datumsbereich",
+    search_scope: "Suchbereich",
   },
   optic: {
     page_description:
@@ -169,6 +172,12 @@ export const searchPerformanceDe = {
     range_short_28: "28 Tage",
     range_short_3m: "3 Monate",
     type_web: "Web",
+    type_web_multimodal: "Multimodal",
+    scope_overall: "Gesamte Suche",
+    scope_generative_ai: "KI-Suche",
+    ai_search_tooltip:
+      "Ergebnisse aus Google AI Overviews & AI Mode, ohne Suchanfrage oder Position",
+    ai_news_unsupported: "Google liefert keine KI-Suchdaten für Google News.",
     brand_branded: "Markenbezogen",
     brand_non_branded: "Nicht markenbezogen",
     chip_page_is: "Seite ist",
@@ -191,6 +200,8 @@ export const searchPerformanceDe = {
     query_placeholder: "Ein Wort oder eine ganze Suchanfrage",
     filter_match_help:
       "„Enthält“ ignoriert Groß-/Kleinschreibung und findet Text an beliebiger Stelle, auch in Verzeichnissen. „Genau“ vergleicht die vollständige URL oder Suchanfrage inkl. Groß-/Kleinschreibung.",
+    filter_match_help_pages:
+      "„Enthält“ ignoriert Groß-/Kleinschreibung und findet Text an beliebiger Stelle, auch in Verzeichnissen. „Genau“ vergleicht die vollständige URL inkl. Groß-/Kleinschreibung.",
     open_url_aria: "{url} öffnen",
     open_page_title: "Seite öffnen",
     col_change_help:
@@ -283,6 +294,11 @@ export const searchPerformanceDe = {
     could_not_load_gsc_data:
       "Deine Search-Console-Daten konnten nicht geladen werden",
     no_gsc_data_for_period: "Keine Search-Console-Daten für {period}",
+    no_ai_data_for_period: "Keine KI-Suchdaten für {period}",
+    no_ai_data_filtered_desc:
+      "Für die gewählten Filter gibt es in diesem Zeitraum keine KI-Suchergebnisse.",
+    no_ai_data_new_site_desc:
+      "Google hat für diese Property in diesem Zeitraum keine Klicks oder Impressionen aus KI-Suchfunktionen gemeldet. Daten sind ab dem 18. Mai 2026 verfügbar.",
     no_data_filtered_desc:
       "In diesem Zeitraum entspricht nichts den gewählten Filtern.",
     no_data_new_site_desc:

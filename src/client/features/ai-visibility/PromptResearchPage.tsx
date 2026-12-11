@@ -25,6 +25,10 @@ import {
   useAiVisibilityTracker,
 } from "./shared";
 
+/**
+ * Prompt Research: pick a keyword (yours, or one typed in the bar) to see the
+ * questions people ask AI about it, then track the ones worth watching.
+ */
 export function PromptResearchPage({
   projectId,
   keyword,

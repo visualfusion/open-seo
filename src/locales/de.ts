@@ -26,6 +26,7 @@ import { localSeoDe } from "./localSeo.de";
 import { projectSettingsDe } from "./projectSettings.de";
 import { savedKeywordsDe } from "./savedKeywords.de";
 import { widgetsDe } from "./widgets.de";
+import { wrappedDe } from "./wrapped.de";
 export const de: TranslationDict = {
   umami: umamiDe,
   ui: uiDe,
@@ -99,4 +100,5 @@ export const de: TranslationDict = {
   project_settings: projectSettingsDe,
   saved_keywords: savedKeywordsDe,
   widgets: widgetsDe,
+  wrapped: wrappedDe,
 };

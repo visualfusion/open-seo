@@ -13,11 +13,12 @@ import {
   Difficulty,
   fmtDecimal,
   fmtInt,
-  fmtMoney,
   IntentLabel,
   Spinner,
 } from "@/client/components/optic";
 import { copyLines } from "@/client/components/optic";
+import { cpcHelp, formatUsd, type Money } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 
 const SORT_LABEL_KEYS: Record<SortField, string> = {
   keyword: "keywords.results.table.columns.keyword",
@@ -45,6 +46,7 @@ export function KeywordTable({
     sortDir,
     toggleSort,
   } = controller;
+  const money = useMoney();
   const anchor = useRef<string | null>(null);
   const bodyRef = useRef<HTMLDivElement>(null);
   const [focusIndex, setFocusIndex] = useState(0);
@@ -146,7 +148,7 @@ export function KeywordTable({
           {header("keywordDifficulty", "", t("keywords.optic.kd_help"))}
         </span>
         <span role="columnheader" className="o-c-cpc">
-          {header("cpc", "", t("keywords.optic.cpc_help"))}
+          {header("cpc", "", cpcHelp(money))}
         </span>
         <span role="columnheader" className="o-c-comp">
           {header("competition", "", t("keywords.optic.competition_help"))}
@@ -194,6 +196,7 @@ export function KeywordTable({
           <KeywordRow
             key={row.keyword}
             row={row}
+            money={money}
             index={index}
             focusable={index === focusIndex}
             current={overviewKeyword?.keyword === row.keyword}
@@ -216,6 +219,7 @@ export function KeywordTable({
 
 function KeywordRow({
   row,
+  money,
   index,
   focusable,
   current,
@@ -226,6 +230,7 @@ function KeywordRow({
   onResearch,
 }: {
   row: KeywordResearchDisplayRow;
+  money: Money;
   index: number;
   focusable: boolean;
   current: boolean;
@@ -295,7 +300,7 @@ function KeywordRow({
         {child ? null : row.cpc == null ? (
           <span className="o-nil">–</span>
         ) : (
-          fmtMoney(row.cpc)
+          formatUsd(row.cpc, money)
         )}
       </span>
       <span className="o-cell o-num o-c-comp" role="cell">

@@ -12,6 +12,8 @@ import { getDomainRouteState } from "@/client/features/domain/domainRouteState";
 import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { pageHead } from "@/client/lib/pageHead";
 import { getTranslation } from "@/client/lib/i18n";
+import { currencyQueryOptions } from "@/client/features/settings/currencyQueries";
+import { queryClient } from "@/client/tanstack-db/queryClient";
 
 const DEFAULT_DOMAIN_SEARCH = {
   domain: "",
@@ -46,6 +48,8 @@ export const Route = createFileRoute("/_app/p/$projectId/domain")({
   search: {
     middlewares: [stripSearchParams(DEFAULT_DOMAIN_SEARCH)],
   },
+  // CPC shows in the user's currency (see useMoney).
+  loader: () => queryClient.ensureQueryData(currencyQueryOptions()),
   component: DomainOverviewRoute,
 });
 

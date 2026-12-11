@@ -174,13 +174,27 @@ function SignInPage() {
                 {t("auth.sign_in.forgot_password")}
               </Link>
             ) : null}
-            <Link
-              to="/sign-up"
-              search={getSignInSearch(redirectTo)}
-              className="o-auth-link"
-            >
-              {t("auth.sign_in.create_account")}
-            </Link>
+            {showEmailForm ? (
+              <Link
+                to="/sign-up"
+                search={getSignInSearch(redirectTo)}
+                className="o-auth-link"
+              >
+                {t("auth.sign_in.create_account")}
+              </Link>
+            ) : (
+              // Mirrors sign-up's "Already have an account? Sign in".
+              <span>
+                {t("auth.sign_in.new_to_openseo")}{" "}
+                <Link
+                  to="/sign-up"
+                  search={getSignInSearch(redirectTo)}
+                  className="o-auth-link"
+                >
+                  {t("auth.sign_in.create_an_account")}
+                </Link>
+              </span>
+            )}
           </div>
         ) : null
       }

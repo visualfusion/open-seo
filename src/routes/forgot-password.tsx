@@ -13,6 +13,7 @@ import { authClient } from "@/lib/auth-client";
 import { isHostedClientAuthMode, usesBetterAuthClient } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 
 const forgotPasswordSchema = z.object({
@@ -23,7 +24,10 @@ const forgotPasswordSchema = z.object({
 });
 
 export const Route = createFileRoute("/forgot-password")({
-  head: () => pageHead(getTranslation("auth.forgot_password.title")),
+  head: () => ({
+    ...pageHead(getTranslation("auth.forgot_password.title")),
+    links: wordmarkPreloadLinks,
+  }),
   validateSearch: authRedirectSearchSchema,
   component: ForgotPasswordPage,
 });

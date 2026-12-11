@@ -72,6 +72,7 @@ export const authEn = {
     continue: "Continue",
     steps_aria: "Onboarding steps",
     step_aria: "Step {step}: {label}",
+    step_count: "Step {step} of {total}",
     step_website: "Website",
     step_gsc: "Google Search Console",
     step_preferences: "Preferences",
@@ -101,6 +102,8 @@ export const authEn = {
       "Need an account? Ask an administrator for an invitation. Forgot your password? Ask your server administrator to reset it.",
     forgot_password: "Forgot password?",
     create_account: "Create account",
+    new_to_openseo: "New to OpenSEO?",
+    create_an_account: "Create an account",
     submitting: "Signing in...",
     submit: "Sign in",
   },
@@ -116,6 +119,8 @@ export const authEn = {
     admin_helper:
       "This installation has no accounts yet. The first one becomes the administrator.",
     invited_helper: "Use the email address that received the invitation.",
+    hosted_helper:
+      "Keyword research, rank tracking, site audits and AI visibility, all in one tool.",
     has_account: "Already have an account?",
     sign_in_link: "Sign in",
     back_to_signup: "Back to signup",

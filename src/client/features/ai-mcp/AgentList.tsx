@@ -17,21 +17,17 @@ const AGENTS = [
 
 export function AgentList() {
   const { t } = useLocale();
-
+  // Set as one sentence rather than a row of chips, so it wraps between words
+  // and "any MCP client" never sits alone on a second line.
   return (
-    <ul className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+    <p className="o-agent-list">
       {AGENTS.map(({ name, Icon }) => (
-        <li
-          key={name}
-          className="flex items-center gap-1.5 text-xs text-muted-foreground"
-        >
+        <span key={name}>
           <Icon className="size-4" />
           {name}
-        </li>
+        </span>
       ))}
-      <li className="text-xs text-muted-foreground/75">
-        {t("ai.agent_list.or_any_client")}
-      </li>
-    </ul>
+      <span>{t("ai.agent_list.or_any_client")}</span>
+    </p>
   );
 }

@@ -60,14 +60,14 @@ export function Ga4ConnectCard({
           <div className="o-actions">
             <button
               type="button"
-              className="o-btn o-btn-primary o-sm"
+              className="o-btn o-btn-secondary o-sm"
               onClick={() => setUsesGa4(true)}
             >
               {t("dashboard.details.yes_connect_ga4")}
             </button>
             <button
               type="button"
-              className="o-btn o-btn-secondary o-sm"
+              className="o-btn o-btn-quiet o-sm"
               disabled={dismissMutation.isPending}
               onClick={dismiss}
             >

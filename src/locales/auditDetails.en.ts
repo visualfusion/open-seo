@@ -330,6 +330,9 @@ export const auditDetailsEn = {
     show_some_checks: "Show {shown} of {total} checks",
     preparing_export: "Preparing export…",
     export_error: "Could not export the audit results",
+    crawl_scope_aria: "Crawl scope: {scope}",
+    fact_subfolder: "Subfolder",
+    fact_orphan_skipped: "Orphan pages weren't checked",
     export_issues_headers: {
       severity: "Severity",
       issue: "Issue",

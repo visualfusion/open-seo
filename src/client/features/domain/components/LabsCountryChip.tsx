@@ -83,7 +83,7 @@ export function LabsCountryChip({
         }
       >
         <CountryFlag locationCode={value} />
-        {label}
+        <span className="truncate">{label}</span>
       </ComboboxTrigger>
       <ComboboxContent
         className="w-64"

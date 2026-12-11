@@ -177,6 +177,11 @@ export const settingsDe = {
     toast_km: "Entfernungen werden jetzt in Kilometern angezeigt",
     save_error: "Deine Entfernungseinheit konnte nicht gespeichert werden.",
   },
+  currency: {
+    label: "Währung",
+    toast_saved: "CPC wird jetzt in {currency} angezeigt",
+    save_error: "Deine Währung konnte nicht gespeichert werden.",
+  },
   about: "Über OpenSEO",
   version: "Version",
   personal: "Persönlich",

@@ -188,7 +188,8 @@ function ReportsPanel({
     {
       id: "title",
       header: t("reports.th_title"),
-      width: "minmax(240px, 1fr)",
+      // Narrow enough that Title, Updated and the actions fit a phone.
+      width: "minmax(120px, 1fr)",
       sortable: true,
       cell: (report) => (
         <span className="o-rp-title">
@@ -247,7 +248,7 @@ function ReportsPanel({
     {
       id: "updated",
       header: t("reports.th_updated"),
-      width: "128px",
+      width: "112px",
       align: "end",
       sortable: true,
       cell: (report) => (

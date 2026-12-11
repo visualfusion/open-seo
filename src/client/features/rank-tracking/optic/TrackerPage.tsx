@@ -10,6 +10,7 @@ import {
 import { useHostedPlanGate } from "@/client/features/billing/HostedPlanGate";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
+import { useMoney } from "@/client/lib/useMoney";
 import {
   estimateRankCheckCost,
   getLatestRankResults,
@@ -82,6 +83,7 @@ export function TrackerPage({
 }) {
   const { t } = useLocale();
   const planStatus = useHostedPlanGate();
+  const money = useMoney();
   const [addOpen, setAddOpen] = useState(false);
   const [historyRow, setHistoryRow] = useState<RankTrackingRow | null>(null);
   const [removeOpen, setRemoveOpen] = useState(false);
@@ -165,6 +167,7 @@ export function TrackerPage({
     exportRankTracking({
       format,
       rows,
+      money,
       showDesktop: device === "desktop",
       showMobile: device === "mobile",
       domain: config.domain,

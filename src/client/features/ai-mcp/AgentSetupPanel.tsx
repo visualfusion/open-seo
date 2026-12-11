@@ -5,7 +5,6 @@ import type { BtnVariant } from "@/client/components/optic/Button";
 import { useLocale } from "@/client/lib/i18n";
 
 export const AGENT_SETUP_DOCS_URL = "https://openseo.so/docs/agent-setup";
-
 export function AgentSetupPanel({
   prompt,
   onCopy,
@@ -22,6 +21,7 @@ export function AgentSetupPanel({
   children?: ReactNode;
 }) {
   const { t } = useLocale();
+  // Sits straight on the onboarding card: one surface, no box inside it.
   return (
     <>
       <div className="o-ob-plugin">
@@ -49,16 +49,6 @@ export function AgentSetupPanel({
           ) : null}
         </div>
         {children}
-      </div>
-      <div className="o-ob-manual">
-        <a
-          href={AGENT_SETUP_DOCS_URL}
-          target="_blank"
-          rel="noreferrer"
-          className="o-auth-link o-auth-link-quiet"
-        >
-          {t("ai.panel.manual_setup")}
-        </a>
       </div>
     </>
   );

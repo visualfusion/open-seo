@@ -8,7 +8,7 @@ import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { QueryState } from "@/client/components/QueryState";
 import { cn } from "cn";
-import { Btn, btnClass, Panel, Spinner } from "@/client/components/optic";
+import { Btn, btnClass, Spinner } from "@/client/components/optic";
 import {
   Select,
   SelectContent,
@@ -143,133 +143,131 @@ function ConsentRequest({
   }
 
   return (
-    <Panel as="div" className="o-auth-consent">
-      <AuthPageCard
-        title={t("auth.oauth_consent.allow_app_title", {
-          app: request.clientName ?? t("auth.oauth_consent.this_app"),
-        })}
-      >
-        <div className="flex items-center gap-3">
-          <div className="o-auth-avatar">
-            <UserIcon aria-hidden />
-          </div>
-          {/* _authenticated only renders this page with a signed-in user. */}
-          <div className="min-w-0 flex-1 truncate font-medium">
-            {session?.user.email}
-          </div>
-          {/* Signing in again comes back to this same request. */}
-          <button
-            type="button"
-            className="o-auth-link o-auth-link-accent"
-            disabled={pendingAction !== null}
-            onClick={() => signOutAndRedirect()}
-          >
-            {t("auth.oauth_consent.switch_account")}
-          </button>
+    <AuthPageCard
+      title={t("auth.oauth_consent.allow_app_title", {
+        app: request.clientName ?? t("auth.oauth_consent.this_app"),
+      })}
+    >
+      <div className="flex items-center gap-3">
+        <div className="o-auth-avatar">
+          <UserIcon aria-hidden />
         </div>
+        {/* _authenticated only renders this page with a signed-in user. */}
+        <div className="min-w-0 flex-1 truncate font-medium">
+          {session?.user.email}
+        </div>
+        {/* Signing in again comes back to this same request. */}
+        <button
+          type="button"
+          className="o-auth-link o-auth-link-accent"
+          disabled={pendingAction !== null}
+          onClick={() => signOutAndRedirect()}
+        >
+          Switch account
+        </button>
+      </div>
 
-        <dl className="o-auth-box space-y-3">
-          <div className="flex items-center justify-between gap-4">
-            <dt className="o-auth-text shrink-0">
-              {t("auth.oauth_consent.redirects_to")}
-            </dt>
-            <dd className="truncate font-medium" title={request.redirectUri}>
-              {redirectTarget(request.redirectUri)}
-            </dd>
-          </div>
-          {/* The grant is bound to the active workspace. Which one only
+      <dl className="o-auth-facts space-y-3">
+        <div className="flex items-center justify-between gap-4">
+          <dt className="o-auth-text shrink-0">
+            {t("auth.oauth_consent.redirects_to")}
+          </dt>
+          <dd className="truncate font-medium" title={request.redirectUri}>
+            {redirectTarget(request.redirectUri)}
+          </dd>
+        </div>
+        {/* The grant is bound to the active workspace. Which one only
             matters to people in more than one, the same rule as the account
             menu switcher and the Settings organization columns. */}
-          {organizations.length > 1 ? (
-            <div className="flex items-center justify-between gap-4">
-              <dt className="o-auth-text shrink-0">
-                {t("auth.oauth_consent.workspace")}
-              </dt>
-              <dd className="min-w-0">
-                <Select
-                  items={organizations.map((organization) => ({
-                    value: organization.organizationId,
-                    label: organization.organizationName,
-                  }))}
-                  value={organizationContext?.organizationId ?? null}
-                  disabled={switchWorkspace.isPending || pendingAction !== null}
-                  onValueChange={(organizationId) => {
-                    if (
-                      organizationId &&
-                      organizationId !== organizationContext?.organizationId
-                    ) {
-                      switchWorkspace.mutate(organizationId);
-                    }
-                  }}
+        {organizations.length > 1 ? (
+          <div className="flex items-center justify-between gap-4">
+            <dt className="o-auth-text shrink-0">
+              {t("auth.oauth_consent.workspace")}
+            </dt>
+            <dd className="min-w-0">
+              <Select
+                items={organizations.map((organization) => ({
+                  value: organization.organizationId,
+                  label: organization.organizationName,
+                }))}
+                value={organizationContext?.organizationId ?? null}
+                disabled={switchWorkspace.isPending || pendingAction !== null}
+                onValueChange={(organizationId) => {
+                  if (
+                    organizationId &&
+                    organizationId !== organizationContext?.organizationId
+                  ) {
+                    switchWorkspace.mutate(organizationId);
+                  }
+                }}
+              >
+                <SelectTrigger
+                  size="sm"
+                  aria-label={t("auth.oauth_consent.workspace")}
+                  className="max-w-full font-medium"
                 >
-                  <SelectTrigger
-                    size="sm"
-                    aria-label={t("auth.oauth_consent.workspace")}
-                    className="max-w-full font-medium"
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {organizations.map((organization) => (
-                      <SelectItem
-                        key={organization.organizationId}
-                        value={organization.organizationId}
-                      >
-                        {organization.organizationName}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </dd>
-            </div>
-          ) : null}
-        </dl>
-
-        <ul className="o-auth-box space-y-2 text-pretty">
-          {PERMISSION_KEYS.map((key) => (
-            <li key={key} className="flex gap-2.5">
-              <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
-              {t(key)}
-            </li>
-          ))}
-        </ul>
-
-        {error ? <Note tone="bad">{error}</Note> : null}
-
-        {appRedirectUrl ? (
-          <div className="space-y-3 text-center">
-            <p className="o-auth-text">{t("auth.oauth_consent.opening_app")}</p>
-            <a
-              href={appRedirectUrl}
-              className={cn(btnClass("primary", "lg"), "w-full")}
-            >
-              {t("auth.oauth_consent.open_app")}
-            </a>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {organizations.map((organization) => (
+                    <SelectItem
+                      key={organization.organizationId}
+                      value={organization.organizationId}
+                    >
+                      {organization.organizationName}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </dd>
           </div>
-        ) : (
-          <div className="flex flex-col gap-2">
-            <Btn
-              variant="primary"
-              size="lg"
-              className="w-full"
-              pending={pendingAction === "allow"}
-              disabled={pendingAction !== null || switchWorkspace.isPending}
-              onClick={() => void respond(true)}
-            >
-              {t("auth.oauth_consent.allow")}
-            </Btn>
-            <Btn
-              size="lg"
-              className="w-full"
-              pending={pendingAction === "deny"}
-              disabled={pendingAction !== null}
-              onClick={() => void respond(false)}
-            >
-              {t("auth.oauth_consent.deny")}
-            </Btn>
-          </div>
-        )}
-      </AuthPageCard>
-    </Panel>
+        ) : null}
+      </dl>
+
+      <ul className="o-auth-perms space-y-2 text-pretty">
+        {PERMISSION_KEYS.map((key) => (
+          <li key={key} className="flex gap-2.5">
+            <CheckIcon aria-hidden className="mt-0.5 size-4 shrink-0" />
+            {t(key)}
+          </li>
+        ))}
+      </ul>
+
+      {error ? <Note tone="bad">{error}</Note> : null}
+
+      {appRedirectUrl ? (
+        <div className="space-y-3 text-center">
+          <p className="o-auth-text">{t("auth.oauth_consent.opening_app")}</p>
+          <a
+            href={appRedirectUrl}
+            className={cn(btnClass("primary", "lg"), "w-full")}
+          >
+            {t("auth.oauth_consent.open_app")}
+          </a>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-2">
+          <Btn
+            variant="primary"
+            size="lg"
+            className="w-full"
+            pending={pendingAction === "allow"}
+            disabled={pendingAction !== null || switchWorkspace.isPending}
+            onClick={() => void respond(true)}
+          >
+            {t("auth.oauth_consent.allow")}
+          </Btn>
+          <Btn
+            size="lg"
+            className="w-full"
+            pending={pendingAction === "deny"}
+            disabled={pendingAction !== null}
+            onClick={() => void respond(false)}
+          >
+            {t("auth.oauth_consent.deny")}
+          </Btn>
+        </div>
+      )}
+    </AuthPageCard>
   );
 }

@@ -22,7 +22,7 @@ import {
   getStandardErrorMessage,
 } from "@/client/lib/error-messages";
 import { captureClientEvent } from "@/client/lib/posthog";
-import { getTranslation, useLocale } from "@/client/lib/i18n";
+import { useLocale } from "@/client/lib/i18n";
 import { saveOnboardingWebsite } from "@/serverFunctions/projects";
 
 /**
@@ -72,12 +72,7 @@ export function WebsiteOnboardingStep({
 }
 
 const websiteSchema = z.object({
-  domain: z
-    .string()
-    .trim()
-    .min(1, {
-      error: () => getTranslation("auth.onboarding.website.required"),
-    }),
+  domain: z.string().trim(),
   market: z.object({ locationCode: z.number(), languageCode: z.string() }),
 });
 
@@ -127,6 +122,10 @@ function WebsiteForm({
     validationLogic: revalidateLogic(),
     validators: { onDynamic: websiteSchema },
     onSubmit: async ({ value, formApi }) => {
+      if (!value.domain.trim()) {
+        onSkip();
+        return;
+      }
       try {
         await saveMutation.mutateAsync(value);
       } catch (error) {
@@ -152,6 +151,7 @@ function WebsiteForm({
           {(field) => (
             <field.TextField
               label={t("auth.onboarding.website.label")}
+              hideLabel
               placeholder={t("auth.onboarding.website.placeholder")}
               maxLength={255}
             />
@@ -178,17 +178,13 @@ function WebsiteForm({
           onSkip={onSkip}
           skipLabel={t("auth.onboarding.skip_for_now")}
           continueAction={
-            <form.Subscribe
-              selector={(state) => ({
-                empty: !state.values.domain.trim(),
-                submitting: state.isSubmitting,
-              })}
-            >
-              {({ empty, submitting }) => (
+            // Enabled while empty: submitting without a website skips this step.
+            <form.Subscribe selector={(state) => state.isSubmitting}>
+              {(submitting) => (
                 <button
                   type="submit"
                   className={cn(btnClass("primary"), "relative")}
-                  disabled={empty || submitting}
+                  disabled={submitting}
                   aria-busy={submitting || undefined}
                 >
                   {/* Hidden, not removed, so the button keeps its width. */}

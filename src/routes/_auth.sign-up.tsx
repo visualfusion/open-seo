@@ -255,7 +255,9 @@ function SignUpPage() {
           ? t("auth.sign_up.admin_helper")
           : invited
             ? t("auth.sign_up.invited_helper")
-            : undefined
+            : isHostedMode
+              ? t("auth.sign_up.hosted_helper")
+              : undefined
       }
       footer={
         standalone ? (

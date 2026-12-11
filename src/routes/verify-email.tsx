@@ -16,6 +16,7 @@ import {
 } from "@/lib/auth-mode";
 import { getSignInSearch, normalizeAuthRedirect } from "@/lib/auth-redirect";
 import { z } from "zod";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 
 const verificationIssueSchema = z
@@ -28,7 +29,10 @@ const verifyEmailSearchSchema = authRedirectSearchSchema.extend({
 });
 
 export const Route = createFileRoute("/verify-email")({
-  head: () => pageHead(getTranslation("auth.verify_email.title")),
+  head: () => ({
+    ...pageHead(getTranslation("auth.verify_email.title")),
+    links: wordmarkPreloadLinks,
+  }),
   validateSearch: verifyEmailSearchSchema,
   component: VerifyEmailPage,
 });
@@ -71,10 +75,12 @@ function getVerifyEmailPageCopy({
     };
   }
 
+  // The reason sits where every auth page explains itself, like an expired
+  // reset link; the card below offers the way out.
   if (errorMessage) {
     return {
       title: t("auth.verify_email.failed_title"),
-      helperText: undefined,
+      helperText: errorMessage,
     };
   }
 
@@ -122,6 +128,11 @@ function VerifyEmailPage() {
   // that lands we show the redirecting state instead of the resend prompt.
   const isRedirecting =
     isVerified || (bypassEmailVerification && Boolean(session?.user?.id));
+  const isWaiting = !errorMessage && (isPending || isRedirecting);
+  // A broken or expired link gets a new email the same way as the first one;
+  // only an account that no longer exists can't.
+  const canResend =
+    Boolean(email) && verificationIssueType !== "user_not_found";
   const pageCopy = getVerifyEmailPageCopy({
     isHostedMode,
     errorMessage,
@@ -212,13 +223,11 @@ function VerifyEmailPage() {
           </p>
         }
       >
-        {!isHostedMode ? null : errorMessage ? (
-          <p className="o-auth-error">{errorMessage}</p>
-        ) : isPending || isRedirecting ? (
+        {!isHostedMode ? null : isWaiting ? (
           <div className="flex justify-center py-4">
             <Spinner label={t("ui.details.loading")} />
           </div>
-        ) : email ? (
+        ) : canResend ? (
           <Btn
             size="lg"
             className="w-full"

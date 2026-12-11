@@ -8,7 +8,7 @@ import {
   FloppyDiskIcon,
   XIcon,
 } from "@phosphor-icons/react";
-import { DataGrid, Spinner, type GridColumn } from "@/client/components/optic";
+import { DataGrid, Spinner } from "@/client/components/optic";
 import {
   Sheet,
   SheetClose,
@@ -17,82 +17,18 @@ import {
   SheetTitle,
 } from "@/client/components/ui/sheet";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
-import {
-  getCurrentLocale,
-  getTranslation,
-  type Locale,
-  useLocale,
-} from "@/client/lib/i18n";
+import { useLocale } from "@/client/lib/i18n";
 import { safeHttpUrl } from "@/shared/safe-url";
-import type { getSearchPerformanceDetail } from "@/serverFunctions/searchPerformance";
 import { useSaveQueriesAsKeywords } from "./actions";
+import { relatedColumns } from "./DetailDrawerColumns";
 import { Performance } from "./Performance";
-import {
-  displayKey,
-  formatCount,
-  formatPosition,
-  pagePath,
-} from "./SearchPerformanceColumns";
+import { displayKey, pagePath } from "./SearchPerformanceColumns";
 import {
   detailQueryOptions,
   type DetailSelection,
   type FilterInput,
 } from "./searchPerformanceQueries";
 import { TrackRankingsMenu } from "./TrackRankingsMenu";
-
-type RelatedRow = Extract<
-  Awaited<ReturnType<typeof getSearchPerformanceDetail>>,
-  { connected: true }
->["related"][number];
-
-function relatedColumns(
-  dimension: "query" | "page",
-  locale: Locale = getCurrentLocale(),
-): GridColumn<RelatedRow>[] {
-  return [
-    {
-      id: "key",
-      header: getTranslation(
-        dimension === "query"
-          ? "search_performance.columns.query"
-          : "search_performance.columns.page",
-        locale,
-      ),
-      width: "minmax(140px, 1fr)",
-      cell: (row) => (
-        <span className="sp-key" title={row.key}>
-          {dimension === "page" ? pagePath(row.key) : row.key}
-        </span>
-      ),
-    },
-    {
-      id: "clicks",
-      header: getTranslation("search_performance.columns.clicks", locale),
-      width: "72px",
-      align: "end",
-      cell: (row) => formatCount(row.clicks, locale),
-    },
-    {
-      id: "impressions",
-      header: getTranslation("search_performance.columns.impressions", locale),
-      width: "104px",
-      align: "end",
-      hideBelow: 440,
-      cell: (row) => formatCount(row.impressions, locale),
-    },
-    {
-      id: "position",
-      header: getTranslation("search_performance.columns.position", locale),
-      width: "84px",
-      align: "end",
-      help: getTranslation(
-        "search_performance.optic.drawer_position_help",
-        locale,
-      ),
-      cell: (row) => formatPosition(row.position),
-    },
-  ];
-}
 
 function DetailLoading() {
   const { t } = useLocale();
@@ -122,13 +58,15 @@ function DetailBody({
   projectId,
   selection,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   onOpenRelated,
 }: {
   projectId: string;
   selection: DetailSelection;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   onOpenRelated: (selection: DetailSelection) => void;
 }) {
   const { locale, t } = useLocale();
@@ -185,11 +123,11 @@ function DetailBody({
         prevTotals={detail.prevTotals}
         trend={detail.trend}
         prevTrend={detail.prevTrend}
-        showPosition={isWeb}
-        initialMetrics={isWeb ? ["clicks", "position"] : ["clicks"]}
+        showPosition={showPosition}
+        initialMetrics={showPosition ? ["clicks", "position"] : ["clicks"]}
         compact
       />
-      {isWeb ? (
+      {hasQueries ? (
         <div className="sp-related">
           <div className="sp-related-head">
             <h3 className="o-sub-title">
@@ -278,13 +216,15 @@ function DrawerContent({
   projectId,
   selection,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   periodLabel,
 }: {
   projectId: string;
   selection: DetailSelection;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   periodLabel: string;
 }) {
   const { t } = useLocale();
@@ -358,7 +298,8 @@ function DrawerContent({
           projectId={projectId}
           selection={shown}
           filterInput={filterInput}
-          isWeb={isWeb}
+          hasQueries={hasQueries}
+          showPosition={showPosition}
           onOpenRelated={(next) => setTrail((current) => [...current, next])}
         />
       </div>
@@ -373,14 +314,16 @@ export function DetailDrawer({
   projectId,
   selection,
   filterInput,
-  isWeb,
+  hasQueries,
+  showPosition,
   periodLabel,
   onClose,
 }: {
   projectId: string;
   selection: DetailSelection | null;
   filterInput: FilterInput;
-  isWeb: boolean;
+  hasQueries: boolean;
+  showPosition: boolean;
   /** "Last 28 days" */
   periodLabel: string;
   onClose: () => void;
@@ -411,7 +354,8 @@ export function DetailDrawer({
             projectId={projectId}
             selection={shown}
             filterInput={filterInput}
-            isWeb={isWeb}
+            hasQueries={hasQueries}
+            showPosition={showPosition}
             periodLabel={periodLabel}
           />
         ) : null}

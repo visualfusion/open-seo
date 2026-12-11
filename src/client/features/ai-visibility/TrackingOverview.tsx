@@ -202,7 +202,14 @@ export function TrackingOverview({
               {t("ai_visibility.details.trend_unavailable")}
             </div>
           ) : points.length ? (
-            <VisibilityChart points={points} />
+            <>
+              <VisibilityChart points={points} />
+              {points.length === 1 ? (
+                <p className="av-chart-one">
+                  One run in this period. The line starts with the next run.
+                </p>
+              ) : null}
+            </>
           ) : (
             <div className="o-chart-empty av-chart-empty">
               {collecting

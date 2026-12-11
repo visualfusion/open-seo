@@ -7,11 +7,12 @@ import {
   Difficulty,
   fmtDecimal,
   fmtInt,
-  fmtMoney,
   IntentLabel,
   type GridColumn,
   type GridSort,
 } from "@/client/components/optic";
+import { cpcHelp, formatUsd } from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow } from "@/types/keywords";
 import { TagChip } from "./TagChip";
 import { formatFetchedDate, toKeywordIntent } from "./savedKeywordsUtils";
@@ -32,6 +33,7 @@ export function SavedKeywordsTable({
   onToggleTag,
   showTags,
   compact,
+  loading = false,
 }: {
   projectId: string;
   rows: SavedKeywordRow[];
@@ -45,8 +47,11 @@ export function SavedKeywordsTable({
   showTags: boolean;
   /** Narrow screens: no hover actions. */
   compact: boolean;
+  /** Ghost rows in the table's own columns while the first page loads. */
+  loading?: boolean | number;
 }) {
   const { locale, t } = useLocale();
+  const money = useMoney();
   const columns: GridColumn<SavedKeywordRow>[] = [
     {
       id: "keyword",
@@ -86,9 +91,9 @@ export function SavedKeywordsTable({
       width: "76px",
       align: "end",
       sortable: true,
-      help: t("keywords.optic.cpc_help"),
+      help: cpcHelp(money),
       hideBelow: 820,
-      cell: (row) => (row.cpc == null ? nil : fmtMoney(row.cpc)),
+      cell: (row) => (row.cpc == null ? nil : formatUsd(row.cpc, money)),
     },
     {
       id: "competition",
@@ -157,6 +162,7 @@ export function SavedKeywordsTable({
       columns={showTags ? columns : columns.filter((c) => c.id !== "tags")}
       rows={rows}
       getRowId={(row) => row.id}
+      loading={loading}
       sort={sort}
       onSort={onSort}
       selection={{ selected, onChange: onSelect }}

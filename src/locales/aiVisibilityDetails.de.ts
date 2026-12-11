@@ -345,5 +345,9 @@ export const aiVisibilityDetailsDe = {
   show_all_history: "Gesamten Verlauf anzeigen",
   history_covers_50_runs:
     "Der Verlauf umfasst die letzten 50 Projektdurchläufe. Ältere Antworten sind in diesen Zahlen nicht enthalten.",
+  research_setup_title: "Relevante Prompts für das Tracking finden",
+  research_setup_body:
+    "Wir analysieren deine Marke und schlagen die Fragen vor, die Menschen KI zu deinem Markt stellen, sowie die zitierten Websites.",
+  run_due: "Abruf fällig",
   ...aiVisibilityExtraDe,
 };

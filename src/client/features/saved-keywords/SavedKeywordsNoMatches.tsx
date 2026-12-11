@@ -2,6 +2,7 @@ import { useEffect, useMemo } from "react";
 import { MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import { fmtInt, SectionMessage } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow, SavedKeywordTagSummary } from "@/types/keywords";
 import {
   activeGroups,
@@ -36,11 +37,12 @@ export function SavedKeywordsNoMatches({
   onClearAll: () => void;
 }) {
   const { t } = useLocale();
+  const money = useMoney();
   useEffect(onNeedAllRows, [onNeedAllRows]);
   const best = useMemo(() => {
     if (!allRows) return null;
     const count = (values: SavedKeywordsFilterValues, tagIds: string[]) => {
-      const compiled = compileSavedKeywordsFilters(values);
+      const compiled = compileSavedKeywordsFilters(values, money);
       return allRows.filter((row) =>
         matchesSavedKeywordFilters(row, compiled, tagIds),
       ).length;
@@ -51,7 +53,7 @@ export function SavedKeywordsNoMatches({
       const next = withoutGroup(filters, group);
       const gain = count(next, selectedTagIds);
       if (gain > 0 && (!found || gain > found.gain)) {
-        const [name, value] = groupSummary(group, filters, t);
+        const [name, value] = groupSummary(group, filters, money, t);
         found = {
           label: `${name} ${value}`,
           gain,
@@ -79,6 +81,7 @@ export function SavedKeywordsNoMatches({
   }, [
     allRows,
     filters,
+    money,
     selectedTagIds,
     tags,
     onFiltersChange,

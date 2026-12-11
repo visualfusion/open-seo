@@ -35,7 +35,13 @@ export function DashboardOnboarding({
 }) {
   const { t } = useLocale();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<DashboardSetupStep | null>(null);
+  const steps = getVisibleSteps(activation, usesBetterAuthClient());
+  const status = (id: DashboardSetupStep) => getStepStatus(activation, id);
+  // The next step starts open, so its primary action is the dashboard's one
+  // visible next step rather than hidden behind a collapsed row.
+  const [selected, setSelected] = useState<DashboardSetupStep | null>(
+    () => steps.find((step) => status(step.id) === "todo")?.id ?? null,
+  );
   const dismiss = useMutation({
     mutationFn: ({
       step,
@@ -52,8 +58,6 @@ export function DashboardOnboarding({
       captureClientEvent("dashboard:setup_step_defer", { step, dismissed });
     },
   });
-  const steps = getVisibleSteps(activation, usesBetterAuthClient());
-  const status = (id: DashboardSetupStep) => getStepStatus(activation, id);
   const remaining = steps.filter((step) => status(step.id) === "todo");
   const completed = steps.filter((step) => status(step.id) === "done");
   const deferred = steps.filter((step) => status(step.id) === "skipped");

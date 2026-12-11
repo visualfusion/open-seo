@@ -30,6 +30,7 @@ export const searchPerformanceEn = {
     device: "Device",
     country: "Country",
     branded: "Branded",
+    scope: "Scope",
   },
   branded: {
     all: "All queries",
@@ -38,6 +39,7 @@ export const searchPerformanceEn = {
   },
   failed_to_load: "Failed to load Search Console data",
   export_failed: "Export failed",
+  generative_ai: "Generative AI",
   title: "Search Performance",
   description:
     "See your site's clicks, impressions, CTR, and position from Google Search Console.",
@@ -108,6 +110,7 @@ export const searchPerformanceEn = {
     device_filter: "Device filter",
     country_filter: "Country filter",
     date_range: "Date range",
+    search_scope: "Search scope",
   },
   optic: {
     page_description:
@@ -165,6 +168,13 @@ export const searchPerformanceEn = {
     range_short_28: "28 days",
     range_short_3m: "3 months",
     type_web: "Web",
+    type_web_multimodal: "Multimodal",
+    scope_overall: "All search",
+    scope_generative_ai: "AI search",
+    ai_search_tooltip:
+      "Results from Google AI Overviews & AI Mode, without a query or position",
+    ai_news_unsupported:
+      "Google doesn’t report AI search data for Google News.",
     brand_branded: "Branded",
     brand_non_branded: "Non-branded",
     chip_page_is: "Page is",
@@ -187,6 +197,8 @@ export const searchPerformanceEn = {
     query_placeholder: "A word or a whole query",
     filter_match_help:
       "Contains ignores case and matches anywhere, including a subfolder. Exactly compares the full URL or query, including case.",
+    filter_match_help_pages:
+      "Contains ignores case and matches anywhere, including a subfolder. Exactly compares the full URL, including case.",
     open_url_aria: "Open {url}",
     open_page_title: "Open the page",
     col_change_help: "Clicks against the previous period of the same length",
@@ -272,6 +284,11 @@ export const searchPerformanceEn = {
       "Couldn't update the report. {message} The numbers below are from before.",
     could_not_load_gsc_data: "Couldn't load your Search Console data",
     no_gsc_data_for_period: "No Search Console data for {period}",
+    no_ai_data_for_period: "No AI search data for {period}",
+    no_ai_data_filtered_desc:
+      "Nothing matches the filters you chose in AI search results for these dates.",
+    no_ai_data_new_site_desc:
+      "Google hasn't reported clicks or impressions from Google AI search features for this property in these dates. Data starts May 18, 2026.",
     no_data_filtered_desc:
       "Nothing matches the filters you chose in these dates.",
     no_data_new_site_desc: "A new site can take a few days to show up.",

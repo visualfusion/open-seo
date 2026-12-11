@@ -122,7 +122,7 @@ export function SiteHealthPanel({
             {domain ? (
               <button
                 type="button"
-                className="o-btn o-btn-primary o-sm"
+                className="o-btn o-btn-secondary o-sm"
                 disabled={scan.isPending}
                 onClick={() => scan.mutate()}
               >
@@ -135,7 +135,7 @@ export function SiteHealthPanel({
               <Link
                 to="/p/$projectId/settings"
                 params={{ projectId }}
-                className="o-btn o-btn-primary o-sm"
+                className="o-btn o-btn-secondary o-sm"
               >
                 {t("dashboard.cards.add_website")}
               </Link>

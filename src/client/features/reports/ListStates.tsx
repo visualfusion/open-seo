@@ -80,6 +80,7 @@ export function ReportsStart({ projectId }: { projectId: string }) {
       <section className="o-panel o-thick o-cast" aria-labelledby="ask-title">
         <div className="o-sub-head">
           <h2 className="o-sub-title o-rp-sub" id="ask-title">
+            <ChatCenteredTextIcon aria-hidden />
             {t("reports.ask_agent_title")}
           </h2>
         </div>

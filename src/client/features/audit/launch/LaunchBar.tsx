@@ -2,6 +2,7 @@ import type { RefObject } from "react";
 import { useStore } from "@tanstack/react-form";
 import { GlobeIcon, InfoIcon } from "@phosphor-icons/react";
 import { Spinner } from "@/client/components/optic";
+import { AuditScopePicker } from "@/client/features/audit/launch/AuditScopePicker";
 import {
   LaunchOptions,
   PagesPicker,
@@ -15,7 +16,7 @@ type Controller = ReturnType<typeof useLaunchController>;
 
 /**
  * The launch bar: the same thick glass as the keyword search bar, so the page
- * reads as one composition. Site · pages · options · Start audit.
+ * reads as one composition. Site · scope · pages · options · Start audit.
  */
 export function LaunchBar({
   controller,
@@ -59,7 +60,9 @@ export function LaunchBar({
                   value={field.state.value}
                   onBlur={field.handleBlur}
                   onChange={(event) => {
-                    field.handleChange(event.target.value);
+                    const nextUrl = event.target.value;
+                    field.handleChange(nextUrl);
+                    controller.syncScopeForUrl(nextUrl);
                     if (launchForm.state.errorMap.onSubmit) {
                       launchForm.setErrorMap({ onSubmit: undefined });
                     }
@@ -67,6 +70,8 @@ export function LaunchBar({
                 />
               </label>
               <div className="o-search-tools">
+                <span className="o-vsep" aria-hidden />
+                <AuditScopePicker controller={controller} />
                 <span className="o-vsep" aria-hidden />
                 <PagesPicker controller={controller} />
                 <span className="o-vsep" aria-hidden />

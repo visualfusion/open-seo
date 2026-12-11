@@ -143,7 +143,7 @@ function BillingPage() {
       description={t("billing.details.payments_run_through_stripe")}
     >
       {accountQuery.isPending ? (
-        <BillingSummarySkeleton />
+        <BillingSummarySkeleton withCredits={canManageBilling} />
       ) : !account ? (
         <LoadError
           error={accountQuery.error}
@@ -351,8 +351,38 @@ function BillingPage() {
   );
 }
 
-/** The Plan and Credits panels' shape while the billing account loads. */
-function BillingSummarySkeleton() {
+/**
+ * The Plan and Credits panels, and for owners the credits section, while the
+ * billing account loads: the same sections and row labels, so Usage below
+ * doesn't move when the account lands.
+ */
+function BillingSummarySkeleton({ withCredits }: { withCredits: boolean }) {
+  return (
+    <>
+      <BillingPairSkeleton />
+      {withCredits ? (
+        <Section title="Get more credits">
+          {[
+            { label: "Top-up credits", lines: [72, 40] },
+            { label: "Auto-reload", lines: [80] },
+          ].map((row) => (
+            <BillingRow
+              key={row.label}
+              label={row.label}
+              summary={row.lines.map((width) => (
+                <span key={width} className="o-ws-ghost-line">
+                  <span className="o-ghost" style={{ width: `${width}%` }} />
+                </span>
+              ))}
+            />
+          ))}
+        </Section>
+      ) : null}
+    </>
+  );
+}
+
+function BillingPairSkeleton() {
   return (
     <div aria-busy className="o-ws-pair">
       {[0, 1].map((index) => (

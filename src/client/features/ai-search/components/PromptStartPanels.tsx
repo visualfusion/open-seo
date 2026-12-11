@@ -79,11 +79,10 @@ export function PromptStartPanels({
       >
         <div className="o-sub-head">
           <h2 className="o-sub-title flex items-center gap-2" id="recent-title">
-            {firstVisit ? null : (
-              <ClockCounterClockwiseIcon
-                className="size-4 text-(--o-ink-3)"
-                aria-hidden
-              />
+            {firstVisit ? (
+              <ChatCenteredIcon aria-hidden />
+            ) : (
+              <ClockCounterClockwiseIcon aria-hidden />
             )}
             {firstVisit
               ? t("brand_lookup.details.pe_try_a_prompt")
@@ -178,6 +177,7 @@ export function PromptStartPanels({
               className="o-sub-title flex items-center gap-2"
               id="tracked-title"
             >
+              <ListChecksIcon aria-hidden />
               {t("brand_lookup.details.pe_prompts_you_track")}
             </h2>
             <Link

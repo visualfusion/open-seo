@@ -85,22 +85,20 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
       />
     );
   return (
-    <Panel as="div" className="o-setup">
+    <Panel labelledBy="website-setup-title">
       <form
-        className="space-y-6"
+        className="o-msg o-msg-page"
         onSubmit={(event) => {
           event.preventDefault();
           researchMutation.mutate();
         }}
       >
-        <div>
-          <span className="o-setup-ic">
-            <SparkleIcon aria-hidden />
-          </span>
-          <h1 className="o-setup-title">{t("context.website_setup.title")}</h1>
-          <p className="o-setup-lede">{t("context.website_setup.subtitle")}</p>
-        </div>
-        <Field>
+        <span className="o-ic">
+          <SparkleIcon aria-hidden />
+        </span>
+        <h3 id="website-setup-title">{t("context.website_setup.title")}</h3>
+        <p>{t("context.website_setup.subtitle")}</p>
+        <Field className="mt-4 max-w-[400px]">
           <FieldLabel htmlFor="project-website">
             {t("context.website_setup.url_label")}
           </FieldLabel>
@@ -112,30 +110,34 @@ export function ProjectWebsiteSetup({ projectId }: { projectId: string }) {
             value={website}
             onChange={(event) => setWebsite(event.target.value)}
             required
+            // Spaces alone pass `required`; the browser stops those too.
+            pattern=".*\S.*"
+            title="Enter your website, like example.com"
           />
         </Field>
         {getErrorCode(researchMutation.error) === "INSUFFICIENT_CREDITS" ? (
-          <InsufficientCreditsError
-            title={t("context.website_setup.error_credits_title")}
-          />
+          <div className="mt-4">
+            <InsufficientCreditsError
+              title={t("context.website_setup.error_credits_title")}
+            />
+          </div>
         ) : (
           researchMutation.isError && (
-            <Note tone="bad">{t("context.website_setup.error_generic")}</Note>
+            <div className="mt-4">
+              <Note tone="bad">{t("context.website_setup.error_generic")}</Note>
+            </div>
           )
         )}
-        <div className="space-y-3">
-          <button
-            type="submit"
-            disabled={!website.trim()}
-            className="o-btn o-btn-primary o-lg w-full"
-          >
+        <div className="o-actions">
+          {/* Enabled while empty: the required field says what's missing. */}
+          <button type="submit" className="o-btn o-btn-primary">
             {t("context.website_setup.submit")}
           </button>
-          <p className="o-setup-hint">
+          <span className="o-setup-note">
             {isEveryAppClientAuthMode()
               ? t("context.website_setup.footnote_gateway")
               : t("context.website_setup.footnote_credits")}
-          </p>
+          </span>
         </div>
       </form>
     </Panel>

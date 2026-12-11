@@ -3,9 +3,9 @@ import {
   DataGrid,
   Difficulty,
   fmtInt,
-  fmtMoney,
   type GridColumn,
 } from "@/client/components/optic";
+import { cpcHelp, formatUsd, type Money } from "@/client/lib/money";
 import type {
   DomainSortMode,
   KeywordRow,
@@ -19,6 +19,8 @@ type Props = {
   /** Hostname, for resolving relative result URLs. */
   domain: string;
   rows: KeywordRow[];
+  /** The currency CPC shows in. */
+  money: Money;
   sortMode: DomainSortMode;
   sortOrder: SortOrder;
   onSort: (sort: DomainSortMode) => void;
@@ -36,6 +38,7 @@ type Props = {
 export function DomainKeywordsTable({
   domain,
   rows,
+  money,
   sortMode,
   sortOrder,
   onSort,
@@ -97,9 +100,9 @@ export function DomainKeywordsTable({
       width: "84px",
       align: "end",
       sortable: true,
-      help: t("keywords.optic.cpc_help"),
+      help: cpcHelp(money),
       hideBelow: 900,
-      cell: (row) => nil(row.cpc, fmtMoney(row.cpc)),
+      cell: (row) => nil(row.cpc, formatUsd(row.cpc, money)),
     },
     {
       id: "url",

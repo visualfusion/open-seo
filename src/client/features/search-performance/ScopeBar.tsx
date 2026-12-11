@@ -13,7 +13,11 @@ import {
   useLocale,
 } from "@/client/lib/i18n";
 import {
+  effectiveSearchScope,
   SEARCH_PERFORMANCE_RANGES,
+  searchSupportsDevice,
+  searchSupportsQueries,
+  searchTypeSupportsGenerativeAi,
   type SearchPerformanceDateRange,
   type SearchPerformanceSearch,
 } from "@/types/schemas/search-performance";
@@ -21,12 +25,16 @@ import { countryName } from "./countries";
 import {
   draftFromSearch,
   FilterSheet,
-  getBrandLabels,
-  getDeviceLabels,
-  getTypeLabels,
   searchFromDraft,
   type FilterDraft,
 } from "./FilterSheet";
+import {
+  AiSearchLabel,
+  getBrandLabels,
+  getDeviceLabels,
+  getScopeLabels,
+  getTypeLabels,
+} from "./filterLabels";
 import { formatPeriod } from "./chartMath";
 import type { Report } from "./SearchPerformanceColumns";
 
@@ -51,6 +59,7 @@ export function getRangeShortLabels(
 
 const FILTER_KEYS = [
   "type",
+  "scope",
   "device",
   "country",
   "brand",
@@ -67,25 +76,27 @@ type Chip = {
   clear: Partial<SearchPerformanceSearch>;
 };
 
-/** The filters the report actually uses, as chips. */
+/** The filters the report actually uses, as chips. Scope has its own toggle in
+ *  the bar alongside the date range, so it doesn't repeat as a chip. */
 function appliedChips(
   search: SearchPerformanceSearch,
   locale: Locale = getCurrentLocale(),
 ): Chip[] {
   const type = search.type ?? "web";
-  const isWeb = type === "web";
+  const scope = effectiveSearchScope(type, search.scope);
+  const hasQueries = searchSupportsQueries(type, scope);
   const typeLabels = getTypeLabels(locale);
   const deviceLabels = getDeviceLabels(locale);
   const brandLabels = getBrandLabels(locale);
   const chips: Chip[] = [];
-  if (!isWeb)
+  if (type !== "web")
     chips.push({
       id: "type",
       name: getTranslation("search_performance.filters.search_type", locale),
       value: typeLabels[type],
       clear: { type: undefined, tab: undefined },
     });
-  if (search.device && type !== "discover")
+  if (search.device && searchSupportsDevice(type))
     chips.push({
       id: "device",
       name: getTranslation("search_performance.filters.device", locale),
@@ -99,7 +110,7 @@ function appliedChips(
       value: countryName(search.country, locale),
       clear: { country: undefined },
     });
-  if (search.brand && isWeb && !search.queryText)
+  if (search.brand && hasQueries && !search.queryText)
     chips.push({
       id: "brand",
       name: getTranslation("search_performance.tabs.queries", locale),
@@ -118,7 +129,7 @@ function appliedChips(
       value: search.pageText,
       clear: { pageText: undefined, pageMatch: undefined },
     });
-  if (search.queryText && isWeb)
+  if (search.queryText && hasQueries)
     chips.push({
       id: "query",
       name: getTranslation(
@@ -159,7 +170,11 @@ export function ScopeBar({
     draftFromSearch(search),
   );
   const rangeLabels = getRangeShortLabels(locale);
+  const scopeLabels = getScopeLabels(locale);
   const chips = appliedChips(search, locale);
+  const type = search.type ?? "web";
+  const supportsAi = searchTypeSupportsGenerativeAi(type);
+  const scope = effectiveSearchScope(type, search.scope);
   // Google doesn't split this property's queries by brand.
   const brandAvailable =
     report?.brandClassified !== false || report.totals.impressions === 0;
@@ -177,6 +192,26 @@ export function ScopeBar({
 
   return (
     <div className="sp-scope o-lens o-thick o-cast" data-glass="bar">
+      <Seg
+        label={t("search_performance.aria.search_scope")}
+        value={scope}
+        onChange={(next) =>
+          onSearchChange({
+            scope: next === "overall" ? undefined : next,
+            tab: undefined,
+            page: undefined,
+          })
+        }
+        options={[
+          { value: "overall" as const, label: scopeLabels.overall },
+          {
+            value: "generativeAi" as const,
+            label: <AiSearchLabel />,
+            disabled: !supportsAi,
+          },
+        ]}
+      />
+      <span className="o-vsep" aria-hidden />
       <Seg
         label={t("search_performance.aria.date_range")}
         value={search.range ?? "last_28_days"}

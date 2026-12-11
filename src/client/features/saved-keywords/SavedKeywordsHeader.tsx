@@ -19,8 +19,8 @@ export function SavedKeywordsHeadActions({
   onImport,
   onRefreshMetrics,
 }: {
-  /** Every saved keyword in the project. */
-  total: number;
+  /** Every saved keyword in the project; null while it loads. */
+  total: number | null;
   refreshing: boolean;
   onImport: () => void;
   onRefreshMetrics: () => void;
@@ -47,6 +47,7 @@ export function SavedKeywordsHeadActions({
         }
         // Busy, not disabled: the spinner stays at full strength.
         aria-busy={refreshing}
+        disabled={total === null}
         onClick={() => {
           if (!refreshing) setConfirming(true);
         }}
@@ -68,7 +69,7 @@ export function SavedKeywordsHeadActions({
               {total === 1
                 ? t("saved_keywords.optic.confirm_update_one")
                 : t("saved_keywords.optic.confirm_update_many", {
-                    count: fmtInt(total),
+                    count: fmtInt(total ?? 0),
                   })}
             </DialogTitle>
             <DialogDescription className="o-dialog-body">

@@ -102,4 +102,12 @@ export const teamDe = {
     cancel: "Abbrechen",
     submit: "Inhaberschaft übertragen",
   },
+  organization_name: {
+    title: "Organisation",
+    name_label: "Name",
+    name_required: "Gib einen Organisationsnamen ein.",
+    rename_failed: "Organisation konnte nicht umbenannt werden",
+    renamed: "Organisation umbenannt",
+    save_changes: "Änderungen speichern",
+  },
 };

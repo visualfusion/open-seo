@@ -330,5 +330,9 @@ export const aiVisibilityDetailsEn = {
   show_all_history: "Show all history",
   history_covers_50_runs:
     "History covers the latest 50 project runs. Older answers aren't in these numbers.",
+  research_setup_title: "Find the prompts worth tracking",
+  research_setup_body:
+    "We’ll research your brand, then suggest the questions people ask AI about your market and the sites the answers cite.",
+  run_due: "Run due",
   ...aiVisibilityExtraEn,
 };

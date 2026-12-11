@@ -9,6 +9,7 @@ import {
   SectionMessage,
   type GridSort,
 } from "@/client/components/optic";
+import { useMoney } from "@/client/lib/useMoney";
 import type { RankPositionMatrixCell } from "@/serverFunctions/rank-tracking";
 import { useLocale } from "@/client/lib/i18n";
 import type {
@@ -270,9 +271,10 @@ function NoMatches({
   onFilters: (filters: Filters) => void;
 }) {
   const { t } = useLocale();
+  const money = useMoney();
   const best = useMemo(
-    () => bestFilterToRemove(rows, filters, t),
-    [rows, filters, t],
+    () => bestFilterToRemove(rows, filters, t, money),
+    [rows, filters, t, money],
   );
   return (
     <SectionMessage

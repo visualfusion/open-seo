@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { FilterChip, FilterSheet } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
+import { useMoney } from "@/client/lib/useMoney";
 import type { SavedKeywordRow } from "@/types/keywords";
 import { SavedKeywordsFilterPanel } from "./SavedKeywordsFilterPanel";
 import {
@@ -29,6 +30,7 @@ export function SavedKeywordsFilters({
   onOpen: () => void;
 }) {
   const { t } = useLocale();
+  const money = useMoney();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(values);
   const groups = activeGroups(values);
@@ -51,7 +53,7 @@ export function SavedKeywordsFilters({
   return (
     <div className="o-filters">
       {groups.map((group) => {
-        const [name, value] = groupSummary(group, values, t);
+        const [name, value] = groupSummary(group, values, money, t);
         return (
           <FilterChip
             key={group}

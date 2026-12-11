@@ -3,6 +3,13 @@ import { useMemo, useState } from "react";
 import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { fmtCompact, RangeFilter, rangeText } from "@/client/components/optic";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
+import {
+  cpcRangeFormat,
+  formatAmount,
+  fromUsd,
+  type Money,
+} from "@/client/lib/money";
+import { useMoney } from "@/client/lib/useMoney";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import {
   applyFilters,
@@ -51,6 +58,7 @@ function groupSummary(
   group: Group,
   v: Filters,
   t: (key: string) => string = getTranslation,
+  money: Money,
 ): [string, string] {
   switch (group) {
     case "include":
@@ -75,7 +83,10 @@ function groupSummary(
         rangeText(v.minKd, v.maxKd, String),
       ];
     case "cpc":
-      return [t("ranks.cpc"), rangeText(v.minCpc, v.maxCpc, (n) => `$${n}`)];
+      return [
+        t("ranks.cpc"),
+        rangeText(v.minCpc, v.maxCpc, (n) => formatAmount(n, money)),
+      ];
   }
 }
 
@@ -83,13 +94,14 @@ function groupSummary(
 export function bestFilterToRemove(
   rows: RankTrackingRow[],
   values: Filters,
-  t?: (key: string) => string,
+  t: ((key: string) => string) | undefined,
+  money: Money,
 ) {
   let best: { group: Group; label: string; gain: number } | null = null;
   for (const group of activeGroups(values)) {
-    const gain = applyFilters(rows, clearedGroup(values, group)).length;
+    const gain = applyFilters(rows, clearedGroup(values, group), money).length;
     if (gain > 0 && (!best || gain > best.gain)) {
-      const [name, value] = groupSummary(group, values, t);
+      const [name, value] = groupSummary(group, values, t, money);
       best = { group, label: `${name} ${value}`, gain };
     }
   }
@@ -113,6 +125,7 @@ export function FilterControls({
   onApply: (values: Filters) => void;
 }) {
   const { t } = useLocale();
+  const money = useMoney();
   const [open, setOpen] = useState(false);
   // The sheet edits a draft. The table changes when it closes, so rows don't
   // jump around under it while you adjust.
@@ -136,7 +149,7 @@ export function FilterControls({
   return (
     <div className="o-filters">
       {groups.map((group) => {
-        const [name, value] = groupSummary(group, values, t);
+        const [name, value] = groupSummary(group, values, t, money);
         return (
           <FilterChip
             key={group}
@@ -191,10 +204,11 @@ function FilterPanel({
   onApply: () => void;
 }) {
   const { t } = useLocale();
+  const money = useMoney();
   // How many keywords the draft would show, before it's applied.
   const shown = useMemo(
-    () => applyFilters(rows, values).length,
-    [rows, values],
+    () => applyFilters(rows, values, money).length,
+    [rows, values, money],
   );
   const hasAny = activeGroups(values).length > 0;
 
@@ -306,20 +320,16 @@ function FilterPanel({
         />
         <RangeFilter
           title={t("ranks.details.cost_per_click")}
-          unit="$"
+          {...cpcRangeFormat(money)}
           stops={CPC_STOPS}
           openEnded
           step="0.01"
-          data={rows.map((row) => row.cpc)}
+          data={rows.map((row) =>
+            row.cpc == null ? null : fromUsd(row.cpc, money),
+          )}
           min={values.minCpc}
           max={values.maxCpc}
-          format={(n) => `$${n}`}
           onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
-          presets={[
-            { label: t("ranks.details.under_1_usd"), min: "", max: "0.99" },
-            { label: "$1–$5", min: "1", max: "5" },
-            { label: "$5+", min: "5", max: "" },
-          ]}
         />
       </div>
       <div className="o-filter-foot">

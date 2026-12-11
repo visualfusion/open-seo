@@ -14,7 +14,14 @@ import {
 } from "@/client/features/billing/billingAccountQuery";
 import { createBillingPortalSession } from "@/serverFunctions/billing";
 import { BILLING_ROUTE } from "@/shared/billing";
-import { Btn, Spinner } from "@/client/components/optic";
+import { CheckCircleIcon } from "@phosphor-icons/react";
+import {
+  Btn,
+  btnClass,
+  Panel,
+  SectionMessage,
+  Spinner,
+} from "@/client/components/optic";
 import {
   GhostRows,
   LoadError,
@@ -179,6 +186,7 @@ function FixPaymentPage() {
     );
   }
 
+  // The page keeps its name; the outcome is the message in its panel.
   if (!isPastDue) {
     return (
       <Page
@@ -188,14 +196,29 @@ function FixPaymentPage() {
             : t("billing.details.your_billing_is_up_to_date")
         }
       >
-        <Note tone="ok">
-          {returned
-            ? t("billing.details.the_payment_went_through_active_again")
-            : t(
-                "billing.details.there_s_nothing_outstanding_on_your_account",
-              )}{" "}
-          <Link to={BILLING_ROUTE}>{t("billing.details.back_to_billing")}</Link>
-        </Note>
+        <Panel>
+          <SectionMessage
+            size="page"
+            tone="ok"
+            icon={CheckCircleIcon}
+            title={
+              returned
+                ? t("billing.details.you_re_all_set")
+                : t("billing.details.your_billing_is_up_to_date")
+            }
+            actions={
+              <Link to={BILLING_ROUTE} className={btnClass("secondary")}>
+                {t("billing.details.back_to_billing")}
+              </Link>
+            }
+          >
+            {returned
+              ? t("billing.details.the_payment_went_through_active_again")
+              : t(
+                  "billing.details.there_s_nothing_outstanding_on_your_account",
+                )}
+          </SectionMessage>
+        </Panel>
       </Page>
     );
   }

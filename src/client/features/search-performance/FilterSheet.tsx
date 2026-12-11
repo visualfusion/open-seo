@@ -1,12 +1,7 @@
 import { useId } from "react";
 import { MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { Seg } from "@/client/components/optic";
-import {
-  getCurrentLocale,
-  getTranslation,
-  type Locale,
-  useLocale,
-} from "@/client/lib/i18n";
+import { useLocale } from "@/client/lib/i18n";
 import {
   Select,
   SelectContent,
@@ -19,50 +14,34 @@ import {
   type GscBrandedClassification,
 } from "@/shared/gsc";
 import {
+  effectiveSearchScope,
   GSC_DEVICES,
+  SEARCH_PERFORMANCE_SCOPES,
   SEARCH_PERFORMANCE_TYPES,
+  searchSupportsDevice,
+  searchSupportsQueries,
+  searchTypeSupportsGenerativeAi,
   type SearchPerformanceDevice,
+  type SearchPerformanceScope,
   type SearchPerformanceSearch,
   type SearchPerformanceType,
 } from "@/types/schemas/search-performance";
 import { countryName } from "./countries";
+import {
+  AiSearchLabel,
+  getBrandLabels,
+  getDeviceLabels,
+  getScopeLabels,
+  getTypeLabels,
+} from "./filterLabels";
 import { formatCount } from "./SearchPerformanceColumns";
-
-export function getTypeLabels(
-  locale: Locale = getCurrentLocale(),
-): Record<SearchPerformanceType, string> {
-  return {
-    web: getTranslation("search_performance.optic.type_web", locale),
-    discover: getTranslation("search_performance.types.discover", locale),
-    googleNews: getTranslation("search_performance.types.googleNews", locale),
-  };
-}
-export function getDeviceLabels(
-  locale: Locale = getCurrentLocale(),
-): Record<SearchPerformanceDevice, string> {
-  return {
-    DESKTOP: getTranslation("search_performance.devices.desktop", locale),
-    MOBILE: getTranslation("search_performance.devices.mobile", locale),
-    TABLET: getTranslation("search_performance.devices.tablet", locale),
-  };
-}
-export function getBrandLabels(
-  locale: Locale = getCurrentLocale(),
-): Record<GscBrandedClassification, string> {
-  return {
-    BRANDED: getTranslation("search_performance.optic.brand_branded", locale),
-    NON_BRANDED: getTranslation(
-      "search_performance.optic.brand_non_branded",
-      locale,
-    ),
-  };
-}
 
 type Match = "contains" | "equals";
 
 /** What the sheet edits. The report only changes when it is applied. */
 export type FilterDraft = {
   type: SearchPerformanceType;
+  scope: SearchPerformanceScope;
   device: SearchPerformanceDevice | "all";
   country: string;
   brand: GscBrandedClassification | "all";
@@ -73,8 +52,10 @@ export type FilterDraft = {
 };
 
 export function draftFromSearch(search: SearchPerformanceSearch): FilterDraft {
+  const type = search.type ?? "web";
   return {
-    type: search.type ?? "web",
+    type,
+    scope: effectiveSearchScope(type, search.scope),
     device: search.device ?? "all",
     country: search.country ?? "",
     brand: search.brand ?? "all",
@@ -86,30 +67,37 @@ export function draftFromSearch(search: SearchPerformanceSearch): FilterDraft {
 }
 
 /**
- * The URL update for a draft. Discover and Google News have no queries (so no
- * query filter or brand split), Google rejects a device filter on Discover,
- * and it can't combine the brand split with a query filter.
+ * The URL update for a draft. Only overall Web search has queries (and brand
+ * splits), Google rejects a device filter on Discover, Google News has no
+ * generative AI scope, and Google can't combine the brand split with a query
+ * filter.
  */
 export function searchFromDraft(
   draft: FilterDraft,
   previous: SearchPerformanceSearch,
 ): Partial<SearchPerformanceSearch> {
-  const isWeb = draft.type === "web";
+  const scope = effectiveSearchScope(draft.type, draft.scope);
+  const hasQueries = searchSupportsQueries(draft.type, scope);
   const pageText = draft.pageText.trim();
-  const queryText = isWeb ? draft.queryText.trim() : "";
-  const typeChanged = draft.type !== (previous.type ?? "web");
+  const queryText = hasQueries ? draft.queryText.trim() : "";
+  const prevType = previous.type ?? "web";
+  const prevScope = effectiveSearchScope(prevType, previous.scope);
+  const viewChanged = draft.type !== prevType || scope !== prevScope;
   return {
     page: undefined,
-    // Another search type has other tabs.
-    ...(typeChanged ? { tab: undefined } : {}),
-    type: isWeb ? undefined : draft.type,
+    // Changing type or scope can change which tabs exist.
+    ...(viewChanged ? { tab: undefined } : {}),
+    type: draft.type === "web" ? undefined : draft.type,
+    scope: scope === "overall" ? undefined : scope,
     device:
-      draft.type === "discover" || draft.device === "all"
+      !searchSupportsDevice(draft.type) || draft.device === "all"
         ? undefined
         : draft.device,
     country: draft.country || undefined,
     brand:
-      isWeb && !queryText && draft.brand !== "all" ? draft.brand : undefined,
+      hasQueries && !queryText && draft.brand !== "all"
+        ? draft.brand
+        : undefined,
     pageText: pageText || undefined,
     pageMatch: pageText && draft.pageMatch === "equals" ? "equals" : undefined,
     queryText: queryText || undefined,
@@ -140,6 +128,7 @@ export function FilterSheet({
 }) {
   const { locale, t } = useLocale();
   const typeLabels = getTypeLabels(locale);
+  const scopeLabels = getScopeLabels(locale);
   const deviceLabels = getDeviceLabels(locale);
   const brandLabels = getBrandLabels(locale);
   const matchOptions: { value: Match; label: string }[] = [
@@ -150,7 +139,9 @@ export function FilterSheet({
     { value: "equals", label: t("search_performance.optic.match_exactly") },
   ];
   const id = useId();
-  const isWeb = draft.type === "web";
+  const supportsAi = searchTypeSupportsGenerativeAi(draft.type);
+  const scope = effectiveSearchScope(draft.type, draft.scope);
+  const hasQueries = searchSupportsQueries(draft.type, scope);
   const hasQuery = draft.queryText.trim() !== "";
   const countryItems = [
     { value: "", label: t("search_performance.countries.all") },
@@ -165,6 +156,7 @@ export function FilterSheet({
   ];
   const hasAny =
     draft.type !== "web" ||
+    scope !== "overall" ||
     draft.device !== "all" ||
     draft.country !== "" ||
     draft.brand !== "all" ||
@@ -199,7 +191,35 @@ export function FilterSheet({
             }))}
           />
         </div>
-        {draft.type === "discover" ? null : (
+        <div className="sp-frow">
+          <span className="sp-flabel">
+            {t("search_performance.filters.scope")}
+          </span>
+          <div className="sp-fcontrol">
+            <Seg
+              block
+              label={t("search_performance.filters.scope")}
+              value={scope}
+              onChange={(nextScope) => onChange({ scope: nextScope })}
+              options={SEARCH_PERFORMANCE_SCOPES.map((option) => ({
+                value: option,
+                label:
+                  option === "generativeAi" ? (
+                    <AiSearchLabel />
+                  ) : (
+                    scopeLabels[option]
+                  ),
+                disabled: option === "generativeAi" && !supportsAi,
+              }))}
+            />
+            {!supportsAi ? (
+              <p className="sp-fhint">
+                {t("search_performance.optic.ai_news_unsupported")}
+              </p>
+            ) : null}
+          </div>
+        </div>
+        {searchSupportsDevice(draft.type) ? (
           <div className="sp-frow">
             <span className="sp-flabel">
               {t("search_performance.filters.device")}
@@ -218,7 +238,7 @@ export function FilterSheet({
               ]}
             />
           </div>
-        )}
+        ) : null}
         <div className="sp-frow">
           <span className="sp-flabel" id={`${id}-country`}>
             {t("search_performance.filters.country")}
@@ -252,7 +272,7 @@ export function FilterSheet({
             </SelectContent>
           </Select>
         </div>
-        {isWeb && (brandAvailable || draft.brand !== "all") ? (
+        {hasQueries && (brandAvailable || draft.brand !== "all") ? (
           <div className="sp-frow">
             <span className="sp-flabel">
               {t("search_performance.tabs.queries")}
@@ -308,7 +328,7 @@ export function FilterSheet({
             </span>
           </div>
         </div>
-        {isWeb ? (
+        {hasQueries ? (
           <div className="sp-frow">
             <span className="sp-flabel">
               {t("search_performance.filters.query")}
@@ -336,7 +356,11 @@ export function FilterSheet({
           </div>
         ) : null}
         <p className="sp-fhint sp-fnote">
-          {t("search_performance.optic.filter_match_help")}
+          {t(
+            hasQueries
+              ? "search_performance.optic.filter_match_help"
+              : "search_performance.optic.filter_match_help_pages",
+          )}
         </p>
       </div>
       <div className="o-filter-foot">

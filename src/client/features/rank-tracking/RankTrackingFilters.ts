@@ -1,5 +1,6 @@
 import { sort } from "remeda";
 import { LOCATIONS } from "@/client/features/keywords/locations";
+import { fromUsd, type Money } from "@/client/lib/money";
 import { devicesLabel } from "@/shared/rank-tracking";
 import type {
   RankTrackingConfig,
@@ -131,9 +132,11 @@ export function getDomainListFilterOptions(
   return { devices, locations };
 }
 
+/** `money` is the currency the CPC bounds are in. */
 export function applyFilters(
   rows: RankTrackingRow[],
   filters: Filters,
+  money: Money,
 ): RankTrackingRow[] {
   const includeTerms = filters.include
     ? filters.include
@@ -194,7 +197,13 @@ export function applyFilters(
     )
       return false;
 
-    if (!matchesMetricRangeFilter(row.cpc, filters.minCpc, filters.maxCpc))
+    if (
+      !matchesMetricRangeFilter(
+        row.cpc == null ? null : fromUsd(row.cpc, money),
+        filters.minCpc,
+        filters.maxCpc,
+      )
+    )
       return false;
 
     return true;

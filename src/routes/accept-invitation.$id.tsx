@@ -10,11 +10,14 @@ import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient, signOutAndRedirect, useSession } from "@/lib/auth-client";
 import { usesBetterAuthClient } from "@/lib/auth-mode";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/accept-invitation/$id")({
-  head: () =>
-    pageHead(getTranslation("auth.details.accept_invitation_page_title")),
+  head: () => ({
+    ...pageHead(getTranslation("auth.details.accept_invitation_page_title")),
+    links: wordmarkPreloadLinks,
+  }),
   beforeLoad: () => {
     if (!usesBetterAuthClient()) {
       throw notFound();

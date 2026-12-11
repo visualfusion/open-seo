@@ -9,10 +9,14 @@ import {
 } from "@/client/features/auth/TurnstileWidget";
 import { getSignInHref, OAUTH_AUTHORIZE_PATH } from "@/lib/auth-redirect";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
+import { wordmarkPreloadLinks } from "@/client/components/Wordmark";
 import { pageHead } from "@/client/lib/pageHead";
 
 export const Route = createFileRoute("/connect")({
-  head: () => pageHead(getTranslation("auth.details.connect_page_title")),
+  head: () => ({
+    ...pageHead(getTranslation("auth.details.connect_page_title")),
+    links: wordmarkPreloadLinks,
+  }),
   // Reads the authorize params from window.location, which only the browser
   // has; the page has nothing worth server-rendering anyway.
   ssr: false,

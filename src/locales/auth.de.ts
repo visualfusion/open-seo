@@ -79,6 +79,7 @@ export const authDe = {
     continue: "Weiter",
     steps_aria: "Onboarding-Schritte",
     step_aria: "Schritt {step}: {label}",
+    step_count: "Schritt {step} von {total}",
     step_website: "Website",
     step_gsc: "Google Search Console",
     step_preferences: "Einstellungen",
@@ -108,6 +109,8 @@ export const authDe = {
       "Du benötigst ein Konto? Bitte einen Administrator um eine Einladung. Passwort vergessen? Bitte deinen Server-Administrator, es zurückzusetzen.",
     forgot_password: "Passwort vergessen?",
     create_account: "Konto erstellen",
+    new_to_openseo: "Neu bei OpenSEO?",
+    create_an_account: "Konto erstellen",
     submitting: "Anmeldung läuft...",
     submit: "Anmelden",
   },
@@ -125,6 +128,8 @@ export const authDe = {
       "Diese Installation hat noch keine Konten. Das erste Konto wird zum Administrator.",
     invited_helper:
       "Verwende die E-Mail-Adresse, an die die Einladung gesendet wurde.",
+    hosted_helper:
+      "Keyword-Recherche, Rank-Tracking, Site-Audits und KI-Sichtbarkeit in einem Tool.",
     has_account: "Bereits ein Konto?",
     sign_in_link: "Anmelden",
     back_to_signup: "Zurück zur Registrierung",

@@ -2,14 +2,15 @@ import { useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import type { UseQueryResult } from "@tanstack/react-query";
 import {
-  WarningIcon,
+  ArrowClockwiseIcon,
+  CaretRightIcon,
   FileMagnifyingGlassIcon,
   GaugeIcon,
   LinkBreakIcon,
-  ArrowClockwiseIcon,
   ScanIcon,
-  TrashIcon,
   TextTIcon,
+  TrashIcon,
+  WarningIcon,
 } from "@phosphor-icons/react";
 import {
   ConfirmAction,
@@ -47,8 +48,6 @@ export function AuditsPanel({
   const navigate = useNavigate();
   const [deleting, setDeleting] = useState<AuditRow | null>(null);
 
-  if (historyQuery.isPending) return <AuditsLoading />;
-
   if (historyQuery.isError) {
     return (
       <section className="o-panel o-thick o-cast">
@@ -81,14 +80,17 @@ export function AuditsPanel({
     );
   }
 
-  const audits = historyQuery.data;
-  if (audits.length === 0) return <FirstAudit />;
+  // Loading is the table itself with ghost rows (DataGrid `loading`).
+  const loading = historyQuery.isPending;
+  const audits = historyQuery.data ?? [];
+  if (!loading && audits.length === 0) return <FirstAudit />;
 
   const columns: GridColumn<AuditRow>[] = [
     {
       id: "site",
       header: t("audit.details.optic.col_site"),
-      width: "minmax(160px, 1fr)",
+      // Small enough that Site, Status and the row actions fit at 390px.
+      width: "minmax(140px, 1fr)",
       cell: (audit) => {
         const path = extractPathname(audit.startUrl);
         return (
@@ -126,7 +128,6 @@ export function AuditsPanel({
       header: t("audit.phases.lighthouse"),
       help: t("audit.details.optic.col_lh_help"),
       width: "112px",
-      align: "end",
       hideBelow: 640,
       cell: (audit) => <YesNo value={audit.ranLighthouse} />,
     },
@@ -135,7 +136,6 @@ export function AuditsPanel({
       header: t("audit.render_javascript"),
       help: t("audit.details.optic.col_js_help"),
       width: "148px",
-      align: "end",
       hideBelow: 720,
       cell: (audit) => <YesNo value={audit.renderedJavaScript} />,
     },
@@ -161,13 +161,14 @@ export function AuditsPanel({
       <PanelHead
         id="audits-title"
         title={t("audit.details.optic.audits_heading")}
-        count={fmtInt(audits.length)}
+        count={loading ? undefined : fmtInt(audits.length)}
       />
       <DataGrid
         label={t("audit.details.optic.audits_heading")}
         columns={columns}
         rows={audits}
         getRowId={(audit) => audit.id}
+        loading={loading}
         onRowOpen={(audit) =>
           void navigate({
             to: "/p/$projectId/audit",
@@ -175,19 +176,23 @@ export function AuditsPanel({
             search: { auditId: audit.id, tab: "issues" },
           })
         }
-        actionsWidth="56px"
+        actionsWidth="76px"
         rowActions={(audit) => (
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm o-icon-btn"
-            aria-label={t("audit.details.optic.delete_audit_aria", {
-              host: extractHostname(audit.startUrl),
-            })}
-            title={t("audit.history.delete_audit")}
-            onClick={() => setDeleting(audit)}
-          >
-            <TrashIcon aria-hidden />
-          </button>
+          <>
+            <button
+              type="button"
+              className="o-btn o-btn-quiet o-sm o-icon-btn"
+              aria-label={t("audit.details.optic.delete_audit_aria", {
+                host: extractHostname(audit.startUrl),
+              })}
+              title={t("audit.history.delete_audit")}
+              onClick={() => setDeleting(audit)}
+            >
+              <TrashIcon aria-hidden />
+            </button>
+            {/* Rows open the audit, so they show it like the tracker lists. */}
+            <CaretRightIcon className="o-row-chev" aria-hidden />
+          </>
         )}
       />
       <DeleteDialog
@@ -281,47 +286,6 @@ function FirstAudit() {
           </li>
         ))}
       </ul>
-    </section>
-  );
-}
-
-const GHOST_WIDTHS = [46, 58, 38, 52];
-
-function AuditsLoading() {
-  const { t } = useLocale();
-  return (
-    <section
-      className="o-panel o-results o-thick o-cast"
-      aria-busy
-      aria-label={t("audit.details.optic.loading_audits_aria")}
-    >
-      <PanelHead title={t("audit.details.optic.audits_heading")} />
-      <div className="o-tbl o-skeleton o-audits-ghost" aria-hidden>
-        {GHOST_WIDTHS.map((width, index) => (
-          <div key={index} className="o-row">
-            <span className="o-cell">
-              <span className="o-ghost" style={{ width: `${width}%` }} />
-            </span>
-            <span className="o-cell">
-              <span className="o-ghost" style={{ width: 56 }} />
-            </span>
-            <span className="o-cell">
-              <span
-                className="o-ghost"
-                style={{ width: 28, marginLeft: "auto" }}
-              />
-            </span>
-            <span className="o-cell" />
-            <span className="o-cell" />
-            <span className="o-cell">
-              <span
-                className="o-ghost"
-                style={{ width: 96, marginLeft: "auto" }}
-              />
-            </span>
-          </div>
-        ))}
-      </div>
     </section>
   );
 }
