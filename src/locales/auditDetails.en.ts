@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- complete English dictionary for site audit details and schedules */
 export const auditDetailsEn = {
   javascript_rendering_isn_t_every_app:
     "JavaScript rendering isn't set up on your Every App gateway yet. An owner or admin sets it with",
@@ -377,6 +378,71 @@ export const auditDetailsEn = {
       clicks_from_start: "{depth} clicks from the start page",
       canonical: "Canonical: {url}",
       canonical_conflict: "HTML says {html}, the header says {header}",
+    },
+    scheduled_badge: "Scheduled",
+    scheduled_audit_running: "A scheduled audit is running.",
+    view_audit: "View audit",
+    lighthouse_connect_dataforseo:
+      "Connect DataForSEO to run Lighthouse checks.",
+    filter_noun_pages: "pages",
+    filter_noun_checks: "checks",
+    filter_sheet_title: "Filter {title}",
+    schedule: {
+      review_settings: "Review settings",
+      retry_schedule: "Retry schedule",
+      configure_schedule: "Configure schedule",
+      cancel: "Cancel",
+      reload_schedule: "Reload schedule",
+      save_changes: "Save changes",
+      manual_stop_note:
+        "Switching to manual stops future audits. Audits in progress will finish.",
+      manual_only_note: "Audits run only when you start one.",
+      free_over_limit:
+        "To save on the free plan, lower the limit to {limit} pages.",
+      free_paid_required: "Automatic audits start on a paid plan.",
+      upgrade_plan: "Upgrade plan",
+      stale_conflict:
+        "The schedule changed while you were editing. Reload it to review the latest settings.",
+      save_error: "Couldn't save the schedule.",
+      large_audits_warn: "Large audits can slow down your site.",
+      units_per_audit: "{units} units per audit",
+      only_available: "Only {available} available",
+      available: "{available} available",
+      up_to_prefix: "Up to ",
+      cost_per_audit: "{prefix}{cost} per audit",
+      pages_per_audit: "Up to {pages} pages per audit.",
+      providers_bill_directly:
+        " Your providers bill you directly for optional checks.",
+      load_error: "Couldn't load the schedule.",
+      skip_renderer_unavailable:
+        "The last audit couldn't start because JavaScript rendering is unavailable.",
+      skip_provider_unavailable:
+        "The last audit couldn't start because Lighthouse needs a DataForSEO connection.",
+      skip_invalid_settings:
+        "We skipped the last audit. Check the URL and crawl settings.",
+      skip_start_failed:
+        "We couldn't start the last scheduled audit. Use Start audit to run one now.",
+      skip_insufficient_credits:
+        "We skipped the last scheduled audit because there weren't enough credits.",
+      skip_capacity_reached:
+        "We skipped the last scheduled audit because your workspace was full.",
+      skip_plan_required:
+        "We skipped the last scheduled audit because the workspace was on the free plan.",
+      other_audit_running:
+        "Another audit is running. We'll try again when it finishes.",
+      saved_free_plan:
+        "Your schedule is saved. Automatic audits start on a paid plan.",
+      paused:
+        "Scheduled audits are paused. We'll catch up when scheduling resumes.",
+      no_room:
+        "There's no room for the next audit. Lower the page limit or ask an admin to delete old audits.",
+      review_audits: "Review audits",
+      waiting_overdue:
+        "This audit is waiting to start. We'll try again automatically.",
+      interval_weekly: "Weekly",
+      interval_monthly: "Monthly",
+      next_audit: "Next audit {date}",
+      units_available: "{remaining} of {limit} audit units available",
     },
   },
 };

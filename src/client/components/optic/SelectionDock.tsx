@@ -34,8 +34,7 @@ export function SelectionDock({
   return (
     <div className="o-dock" data-selecting={selecting ? "" : undefined}>
       <div
-        className="o-selbar o-lens o-thick o-cast"
-        data-glass="bar"
+        className="o-selbar o-lens"
         data-off={selecting ? undefined : ""}
         role="toolbar"
         aria-label={t("ui.details.selection")}

@@ -4,6 +4,11 @@ import { WarningIcon } from "@phosphor-icons/react";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { cleanKeywords } from "@/client/components/KeywordFields";
 import { GlassDialog, Spinner } from "@/client/components/optic";
+import {
+  localScheduleTimeFrom,
+  randomScheduleDate,
+  withBrowserTimeZone,
+} from "@/client/features/rank-tracking/scheduleTime";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
 import {
@@ -11,10 +16,15 @@ import {
   MAX_LOCAL_KEYWORDS,
 } from "@/types/schemas/local-seo";
 import { createLocalTracker } from "@/serverFunctions/local-seo";
+import type { LocalScheduleInterval } from "@/shared/local-seo";
 import { AreaPicker, CenterField, KeywordList } from "./LocalFields";
 import type { Listing } from "./LocalListingChoices";
 import { ListingLookup } from "./LocalListingLookup";
 import { plural } from "./LocalParts";
+import {
+  LocalScheduleField,
+  scheduledEstimateNote,
+} from "./LocalConfigureDialog";
 import { LOCAL_AREAS, type LocalArea } from "./localAreas";
 
 export function LocalTrackerDialog({
@@ -67,11 +77,17 @@ function TrackerSettings({
       onCreated(tracker.id);
     },
   });
+  const [showTime, setShowTime] = useState(false);
+  const [defaultScheduleTime] = useState(() =>
+    localScheduleTimeFrom(randomScheduleDate()),
+  );
   const form = useAppForm({
     defaultValues: {
       keywords: suggestedKeywords.length ? suggestedKeywords : [""],
       area: "town" as LocalArea,
       center: { latitude: business.latitude, longitude: business.longitude },
+      schedule: "manual" as LocalScheduleInterval,
+      scheduleTime: defaultScheduleTime,
     },
     onSubmit: async ({ value }) => {
       const area = LOCAL_AREAS[value.area];
@@ -83,6 +99,11 @@ function TrackerSettings({
           keywords: cleanKeywords(value.keywords),
           gridSize: area.gridSize,
           spacingKm: area.spacingKm,
+          scheduleInterval: value.schedule,
+          scheduleTime:
+            value.schedule !== "manual"
+              ? withBrowserTimeZone(value.scheduleTime)
+              : undefined,
         })
         .catch(() => undefined);
     },
@@ -106,25 +127,28 @@ function TrackerSettings({
           selector={(state) => ({
             keywords: cleanKeywords(state.values.keywords).length,
             points: LOCAL_AREAS[state.values.area].gridSize ** 2,
+            schedule: state.values.schedule,
           })}
         >
-          {({ keywords, points }) =>
+          {({ keywords, points, schedule }) =>
             keywords
-              ? t("local_seo.each_check_runs", {
-                  keywords: plural(
-                    keywords,
-                    t("local_seo.keyword_singular"),
-                    t("local_seo.keyword_plural"),
-                    locale,
-                  ),
-                  points,
-                  searches: plural(
-                    keywords * points,
-                    t("local_seo.search_singular"),
-                    t("local_seo.search_plural"),
-                    locale,
-                  ),
-                })
+              ? schedule !== "manual"
+                ? scheduledEstimateNote(schedule, keywords * points)
+                : t("local_seo.each_check_runs", {
+                    keywords: plural(
+                      keywords,
+                      t("local_seo.keyword_singular"),
+                      t("local_seo.keyword_plural"),
+                      locale,
+                    ),
+                    points,
+                    searches: plural(
+                      keywords * points,
+                      t("local_seo.search_singular"),
+                      t("local_seo.search_plural"),
+                      locale,
+                    ),
+                  })
               : t("local_seo.add_keywords_now_or_later")
           }
         </form.Subscribe>
@@ -169,6 +193,23 @@ function TrackerSettings({
                 />
               )}
             </form.Field>
+            <form.Subscribe
+              selector={(state) => ({
+                schedule: state.values.schedule,
+                scheduleTime: state.values.scheduleTime,
+              })}
+            >
+              {({ schedule, scheduleTime }) => (
+                <LocalScheduleField
+                  schedule={schedule}
+                  onSchedule={(next) => form.setFieldValue("schedule", next)}
+                  time={scheduleTime}
+                  onTime={(next) => form.setFieldValue("scheduleTime", next)}
+                  showTime={showTime}
+                  onShowTime={() => setShowTime(true)}
+                />
+              )}
+            </form.Subscribe>
           </div>
           <div className="o-ls-setup-col">
             <form.Field name="area">

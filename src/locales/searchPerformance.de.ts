@@ -304,5 +304,15 @@ export const searchPerformanceDe = {
     no_data_new_site_desc:
       "Bei einer neuen Website kann es einige Tage dauern, bis Daten erscheinen.",
     show_last_3_months: "Letzte 3 Monate anzeigen",
+    reset_position_5_20: "Position auf 5–20 zurücksetzen",
+    reset_to_5_20: "Auf 5–20 zurücksetzen",
+    no_opps_in_range: "Keine Chancen auf Position {range}",
+    opps_note_range:
+      "Suchanfragen, bei denen deine beste Seite auf Position {range} rankt.",
+    opps_top_count: "Top {count} Chancen",
+    opps_top_range_of: "{start}–{end} der Top {total} Chancen",
+    export_top_opportunity_one: "Top {count} Chance exportieren",
+    export_top_opportunity_many: "Top {count} Chancen exportieren",
+    show_all_search: "Gesamte Suche anzeigen",
   },
 };

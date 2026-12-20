@@ -5,8 +5,8 @@ import { getStepStatus, getVisibleSteps, setupSteps } from "./dashboardSteps";
 const fresh: DashboardActivation = {
   domain: null,
   ga4: { connected: false, propertyDisplayName: null, cardDismissedAt: null },
+  analytics: { provider: null, cardDismissedAt: null },
   gsc: { connected: false, siteUrl: null },
-  umami: { connected: false, websiteName: null },
   mcp: { authorizedAt: null, firstToolCallAt: null, cardDismissed: false },
   competitorResearchedAt: null,
   keywordsResearchedAt: null,

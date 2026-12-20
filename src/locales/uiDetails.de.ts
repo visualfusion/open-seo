@@ -285,4 +285,20 @@ export const uiDetailsDe = {
   install_them_with: "Installiere sie mit",
   the_setup_prompt_installs_these: "Der Einrichtungs-Prompt installiert diese.",
   command: "Befehl",
+  agent_setup_connected_lede:
+    "Wenn dein Agent mit OpenSEO verbunden ist, kann er komplexe SEO-Aufgaben übernehmen.",
+  agent_connected_to: "Mit {name} verbunden",
+  agent_connected: "Dein Agent ist verbunden",
+  agent_now_try_it_out: "Jetzt ausprobieren",
+  agent_open_in: "In {name} öffnen",
+  agent_copy_prompt: "Prompt kopieren",
+  agent_prompt_copied: "Prompt kopiert",
+  agent_other_agents: "Andere Agenten (Claude Code, Codex, Grok Bot usw.)",
+  agent_paste_setup_prompt: "Füge den Setup-Prompt in deinen Agenten ein.",
+  consent_after_connecting: "Probiere nach der Verbindung diese Frage aus",
+  openrouter_intro_prefix: "Setze ",
+  openrouter_intro_suffix:
+    ", damit OpenSEO deine Website recherchieren und Prompts für die KI-Sichtbarkeit vorschlagen kann. Andere Funktionen funktionieren auch ohne ihn.",
+  openrouter_everyapp_intro:
+    "Prompt-Vorschläge und Website-Recherche laufen über OpenRouter. Bei Every App speichert das Gateway den Schlüssel einmal für alle Apps.",
 };

@@ -8,7 +8,7 @@ import {
   AuthPageCard,
   AuthMethodChooser,
   TermsAgreementNotice,
-  authRedirectSearchSchema,
+  signUpPlanSearchSchema,
   useAuthPageState,
 } from "@/client/features/auth/AuthPage";
 import {
@@ -24,6 +24,7 @@ import { getTranslation, useLocale } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { authClient } from "@/lib/auth-client";
 import {
+  getExistingAccountRedirect,
   getSignInSearch,
   getVerifyEmailSearch,
   toAuthCallbackURL,
@@ -54,7 +55,7 @@ const signUpSchema = z
 
 export const Route = createFileRoute("/_auth/sign-up")({
   head: () => pageHead(getTranslation("auth.details.sign_up_page_title")),
-  validateSearch: authRedirectSearchSchema.extend({
+  validateSearch: signUpPlanSearchSchema.extend({
     // A site checked with the marketing site's free tool; onboarding
     // prefills it, and the website step validates it on save.
     domain: z.string().optional().catch(undefined),
@@ -72,12 +73,19 @@ export const Route = createFileRoute("/_auth/sign-up")({
   component: SignUpPage,
 });
 
+// eslint-disable-next-line max-lines-per-function -- sign-up route combines OAuth, email form, captcha, and i18n copy
 function SignUpPage() {
   const { t } = useLocale();
   const search = Route.useSearch();
   const navigate = useNavigate();
   const { redirectTo, isHostedMode, isBetterAuthMode, chatGptEnabled } =
     useAuthPageState(search.redirect);
+  // Google or ChatGPT signing in to an account that already exists goes here;
+  // a new account goes to postSignupRedirect.
+  const existingAccountRedirect = getExistingAccountRedirect(
+    redirectTo,
+    search.plan,
+  );
   const onboardingSearch = new URLSearchParams();
   if (search.domain) onboardingSearch.set("domain", search.domain);
   for (const name of UTM_PARAMS) {
@@ -91,8 +99,14 @@ function SignUpPage() {
         ? `/onboarding?${onboardingSearch.toString()}`
         : "/onboarding";
   const [showEmailForm, setShowEmailForm] = useState(search.method === "email");
-  const google = useSocialAuth("google", { redirectTo, postSignupRedirect });
-  const chatGpt = useSocialAuth("chatgpt", { redirectTo, postSignupRedirect });
+  const google = useSocialAuth("google", {
+    redirectTo: existingAccountRedirect,
+    postSignupRedirect,
+  });
+  const chatGpt = useSocialAuth("chatgpt", {
+    redirectTo: existingAccountRedirect,
+    postSignupRedirect,
+  });
 
   // Sent from a "Continue with Google" button: go straight to Google. `method`
   // leaves the URL first, so Back from Google's page shows the buttons here

@@ -5,6 +5,7 @@ import {
   WarningIcon,
   ArchiveIcon,
   CaretRightIcon,
+  ClockIcon,
   InfoIcon,
   MagnifyingGlassIcon,
   XIcon,
@@ -27,6 +28,10 @@ import { LOCATIONS } from "@/client/features/keywords/locations";
 import { useLocale } from "@/client/lib/i18n";
 import type { getRankTrackingConfigSummaries } from "@/serverFunctions/rank-tracking";
 import { SERP_LANGUAGE_OPTIONS } from "@/shared/keyword-locations";
+import {
+  isScheduledCheckQueued,
+  QUEUED_CHECK_COPY,
+} from "@/shared/rank-tracking";
 import type { RankTrackingListSearch } from "@/types/schemas/rank-tracking-search";
 import {
   getDomainListFilterOptions,
@@ -228,6 +233,20 @@ function LastCheck({ summary }: { summary: ConfigSummary }) {
       >
         <WarningIcon aria-hidden />
         {t("ranks.details.skipped_badge")}
+      </span>
+    );
+  }
+  if (
+    summary.nextCheckAt &&
+    isScheduledCheckQueued(summary, summary.checkRunning, Date.now())
+  ) {
+    return (
+      <span
+        className="rt-status"
+        title={`Due ${formatNextCheck(summary.nextCheckAt)}. ${QUEUED_CHECK_COPY}`}
+      >
+        <ClockIcon aria-hidden />
+        Queued
       </span>
     );
   }

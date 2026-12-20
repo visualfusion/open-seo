@@ -46,7 +46,6 @@ export function WebsiteCompetitorRow({
               placeholder={t(
                 "context.website_setup.competitor_name_placeholder",
               )}
-              required
               maxLength={120}
               value={competitor.name}
               onChange={(event) =>
@@ -54,7 +53,9 @@ export function WebsiteCompetitorRow({
               }
             />
           ) : (
-            <span className="font-medium">{competitor.name}</span>
+            <span className="font-medium">
+              {competitor.name || competitor.domain}
+            </span>
           )}
         </span>
       </td>
@@ -65,7 +66,6 @@ export function WebsiteCompetitorRow({
               index: index + 1,
             })}
             placeholder={t("projects.create.domain_placeholder")}
-            required
             maxLength={255}
             value={competitor.domain}
             onChange={(event) =>
@@ -86,12 +86,10 @@ export function WebsiteCompetitorRow({
               editing
                 ? t("context.website_setup.competitor_done_aria")
                 : t("context.website_setup.competitor_edit_aria", {
-                    name: competitor.name,
+                    name: competitor.name || competitor.domain,
                   })
             }
-            disabled={
-              editing && (!competitor.name.trim() || !competitor.domain.trim())
-            }
+            disabled={editing && !competitor.domain.trim()}
             onClick={onEdit}
           >
             {editing ? (
@@ -105,7 +103,7 @@ export function WebsiteCompetitorRow({
             size="sm"
             className="o-icon-btn"
             aria-label={t("context.website_setup.competitor_remove_aria", {
-              name: displayName,
+              name: competitor.domain || displayName,
             })}
             onClick={onRemove}
           >

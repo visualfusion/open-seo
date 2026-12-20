@@ -9,9 +9,9 @@ import { SelectContent, SelectItem } from "@/client/components/ui/select";
 import { useLocale } from "@/client/lib/i18n";
 import { AUDIT_CRAWL_SCOPES, type AuditCrawlScope } from "@/shared/audit-scope";
 import { RESEARCH_SCOPE_EXAMPLES } from "@/shared/researchScope";
-import type { useLaunchController } from "./useLaunchController";
+import type { useAuditFields } from "./useLaunchController";
 
-type Controller = ReturnType<typeof useLaunchController>;
+type Controller = ReturnType<typeof useAuditFields>;
 
 const AUDIT_SCOPE_ICONS: Record<AuditCrawlScope, typeof GlobeIcon> = {
   domain: GlobeIcon,

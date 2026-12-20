@@ -158,6 +158,7 @@ export function SavedKeywordsTable({
 
   return (
     <DataGrid
+      virtualize
       label={t("saved_keywords.title")}
       columns={showTags ? columns : columns.filter((c) => c.id !== "tags")}
       rows={rows}

@@ -36,6 +36,7 @@ type Props = {
   onScheduleTimeChange: (scheduleTime: LocalScheduleTime) => void;
   /** AI visibility pauses tracking instead of offering a manual schedule. */
   allowManual?: boolean;
+  allowedIntervals?: readonly Schedule[];
 };
 
 export function ScheduleField({
@@ -44,6 +45,7 @@ export function ScheduleField({
   scheduleTime,
   onScheduleTimeChange,
   allowManual = true,
+  allowedIntervals,
 }: Props) {
   const { t, locale } = useLocale();
   const id = useId();
@@ -59,9 +61,11 @@ export function ScheduleField({
       weekday: "long",
     }),
   }));
-  const items = allowManual
-    ? scheduleItems
-    : scheduleItems.filter((item) => item.value !== "manual");
+  const items = scheduleItems.filter(
+    ({ value }) =>
+      (allowManual || value !== "manual") &&
+      (!allowedIntervals || allowedIntervals.includes(value)),
+  );
   const [showScheduleTime, setShowScheduleTime] = useState(false);
 
   return (

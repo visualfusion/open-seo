@@ -1,3 +1,5 @@
+import { ConfigureAuditSchedule } from "../AuditScheduleDialog";
+import { AuditScheduleSummary } from "../AuditScheduleSummary";
 import { useRef } from "react";
 import {
   ConfirmAction,
@@ -48,11 +50,13 @@ export function LaunchView({
         head={
           <PageHead
             title={t("audit.title")}
+            actions={<ConfigureAuditSchedule projectId={projectId} />}
             description={t("audit.details.optic.launch_description")}
           />
         }
         band={<LaunchBar controller={controller} inputRef={inputRef} />}
       >
+        <AuditScheduleSummary projectId={projectId} controller={controller} />
         <AuditsPanel
           projectId={projectId}
           historyQuery={controller.historyQuery}

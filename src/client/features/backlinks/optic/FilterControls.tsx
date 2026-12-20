@@ -3,13 +3,13 @@ import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/client/lib/i18n";
 import {
   FilterChip,
+  RangeFilter,
   FilterSheet,
   Seg,
   Switch,
 } from "@/client/components/optic";
 import { DEFAULT_BACKLINKS_SPAM_THRESHOLD } from "@/types/schemas/backlinks";
 import { countFilterConditions } from "../backlinksFilterTypes";
-import { RangeField } from "./RangeField";
 import { filterChips, scaleProps, type FilterGroup } from "./filterGroups";
 
 /**
@@ -259,7 +259,7 @@ function Group<T extends Record<string, string>>({
   }
   if (group.kind === "range") {
     return (
-      <RangeField
+      <RangeFilter
         title={group.title}
         {...scaleProps(group.scale)}
         min={draft[group.min]}

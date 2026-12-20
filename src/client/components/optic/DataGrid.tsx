@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useGridRows } from "@/client/components/optic/useGridRows";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowDownIcon,
   CaretLeftIcon,
@@ -59,6 +54,10 @@ export type GridSort = { field: string; dir: "asc" | "desc" };
  *   point (Restore, Download).
  * - `loading`: ghost rows under the real header, in the real tracks, so the
  *   skeleton is the table and nothing moves when the rows land.
+ * - `scrollX`: every column shows (`hideBelow` is ignored) and the table
+ *   scrolls sideways when they don't fit, with the first column pinned. Give
+ *   each column a fixed minimum width ("96px", "minmax(160px, 2fr)"). Not
+ *   styled yet for `selection` or `currentRowId`.
  * Arrow keys (or j/k) move between rows, Space selects, Enter opens.
  */
 export function DataGrid<T>({
@@ -76,6 +75,8 @@ export function DataGrid<T>({
   actionsVisible = false,
   isChildRow,
   loading = false,
+  scrollX = false,
+  virtualize = false,
 }: {
   label: string;
   columns: GridColumn<T>[];
@@ -96,13 +97,25 @@ export function DataGrid<T>({
   isChildRow?: (row: T) => boolean;
   /** Ghost rows instead of `rows`: true for 4, or how many. */
   loading?: boolean | number;
+  /** Scroll sideways instead of hiding columns; the first column stays put. */
+  scrollX?: boolean;
+  /** Fixed-height rows in a PageFrame. */
+  virtualize?: boolean;
 }) {
   const { t } = useLocale();
   const boxRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
+
   const anchor = useRef<string | null>(null);
   const [width, setWidth] = useState(1200);
-  const [focusIndex, setFocusIndex] = useState(0);
+  const {
+    bodyRef,
+    focusIndex,
+    setFocusIndex,
+    onFocus,
+    navigateRows,
+    renderRows,
+  } = useGridRows(rows, virtualize && loading === false);
+  const [scrolled, setScrolled] = useState(false);
 
   useLayoutEffect(() => {
     const el = boxRef.current;
@@ -117,13 +130,12 @@ export function DataGrid<T>({
     return () => resize.disconnect();
   }, []);
 
-  useEffect(() => {
-    setFocusIndex(0);
-  }, [rows]);
-
-  const visible = columns.filter(
-    (column) => !column.hideBelow || width >= column.hideBelow,
-  );
+  const visible = scrollX
+    ? columns
+    : columns.filter(
+        (column) => !column.hideBelow || width >= column.hideBelow,
+      );
+  const pin = (index: number) => (scrollX && index === 0 ? "o-pin" : undefined);
   const tracks = [
     selection ? "36px" : null,
     ...visible.map((column) => column.width),
@@ -155,51 +167,55 @@ export function DataGrid<T>({
     selection.onChange(next);
   };
 
-  const focusRow = (index: number) => {
-    const clamped = Math.max(0, Math.min(rows.length - 1, index));
-    setFocusIndex(clamped);
-    bodyRef.current
-      ?.querySelector<HTMLElement>(`[data-row-index="${clamped}"]`)
-      ?.focus();
-  };
-
   return (
     <div
       ref={boxRef}
       className={cn("o-tbl", loading !== false && "o-skeleton")}
       role="table"
       aria-label={label}
+      aria-rowcount={loading === false ? rows.length + 1 : undefined}
       aria-busy={loading !== false || undefined}
       data-actions={actionsVisible ? "always" : undefined}
+      data-scroll-x={scrollX ? "" : undefined}
+      data-scrolled={scrolled ? "" : undefined}
+      onScroll={
+        scrollX
+          ? (event) => setScrolled(event.currentTarget.scrollLeft > 0)
+          : undefined
+      }
       style={cssVars({ "--cols": tracks })}
     >
       <div className="o-thead" role="row">
         {selection ? (
           <span className="o-cell o-cb" role="columnheader">
-            <Checkbox
-              label={
-                allHere
-                  ? t("ui.table.clear_selection")
-                  : t("ui.details.select_all_rows")
-              }
-              checked={allHere}
-              indeterminate={selectedHere > 0 && !allHere}
-              onChange={() => {
-                const next = new Set(selection.selected);
-                for (const id of ids) {
-                  if (allHere) next.delete(id);
-                  else next.add(id);
+            {loading !== false ? (
+              <span className="o-ghost" style={{ width: 16, height: 16 }} />
+            ) : (
+              <Checkbox
+                label={
+                  allHere
+                    ? t("ui.table.clear_selection")
+                    : t("ui.details.select_all_rows")
                 }
-                selection.onChange(next);
-              }}
-            />
+                checked={allHere}
+                indeterminate={selectedHere > 0 && !allHere}
+                onChange={() => {
+                  const next = new Set(selection.selected);
+                  for (const id of ids) {
+                    if (allHere) next.delete(id);
+                    else next.add(id);
+                  }
+                  selection.onChange(next);
+                }}
+              />
+            )}
           </span>
         ) : null}
-        {visible.map((column) => {
+        {visible.map((column, index) => {
           const end = column.align === "end";
-          if (!column.sortable || !onSort) {
+          if (loading !== false || !column.sortable || !onSort) {
             return (
-              <span key={column.id} role="columnheader">
+              <span key={column.id} className={pin(index)} role="columnheader">
                 <span
                   className={cn("o-th o-static", end && "o-num")}
                   title={column.help}
@@ -211,7 +227,7 @@ export function DataGrid<T>({
           }
           const sorted = sort?.field === column.id;
           return (
-            <span key={column.id} role="columnheader">
+            <span key={column.id} className={pin(index)} role="columnheader">
               <button
                 type="button"
                 className={cn("o-th", end && "o-num")}
@@ -242,6 +258,7 @@ export function DataGrid<T>({
         ref={bodyRef}
         className="o-tbody"
         role="rowgroup"
+        onFocus={onFocus}
         onKeyDown={(event) => {
           if (
             event.target instanceof HTMLButtonElement ||
@@ -249,20 +266,14 @@ export function DataGrid<T>({
           )
             return;
           const row = rows[focusIndex];
-          if (event.key === "ArrowDown" || event.key === "j") {
-            event.preventDefault();
-            focusRow(focusIndex + 1);
-          } else if (event.key === "ArrowUp" || event.key === "k") {
-            event.preventDefault();
-            focusRow(focusIndex - 1);
-          } else if (event.key === " " && row && selection) {
+          if (event.key === " " && row && selection) {
             event.preventDefault();
             const id = getRowId(row);
             toggle(id, !selection.selected.has(id), event.shiftKey);
           } else if (event.key === "Enter" && row && onRowOpen) {
             event.preventDefault();
             onRowOpen(row);
-          }
+          } else navigateRows(event);
         }}
       >
         {loading !== false
@@ -275,13 +286,21 @@ export function DataGrid<T>({
                   role="row"
                   aria-hidden
                 >
-                  {selection ? <span className="o-cell o-cb" /> : null}
-                  {visible.map((column) => (
+                  {selection ? (
+                    <span className="o-cell o-cb">
+                      <span
+                        className="o-ghost"
+                        style={{ width: 16, height: 16 }}
+                      />
+                    </span>
+                  ) : null}
+                  {visible.map((column, columnIndex) => (
                     <span
                       key={column.id}
                       className={cn(
                         "o-cell",
                         column.align === "end" && "o-num",
+                        pin(columnIndex),
                       )}
                     >
                       {column.ghost
@@ -296,18 +315,19 @@ export function DataGrid<T>({
           : null}
         {loading !== false
           ? null
-          : rows.map((row, index) => {
+          : renderRows((row, index) => {
               const id = getRowId(row);
               const checked = selection?.selected.has(id) ?? false;
               const current = currentRowId === id;
               const child = isChildRow?.(row) ?? false;
               return (
                 <div
-                  key={id}
+                  key={`row-${id}`}
                   className={cn("o-row", !onRowOpen && "o-row-static")}
                   role="row"
                   tabIndex={index === focusIndex ? 0 : -1}
                   data-row-index={index}
+                  aria-rowindex={index + 2}
                   data-child={child ? "" : undefined}
                   aria-current={current ? "true" : undefined}
                   aria-selected={selection ? checked : undefined}
@@ -333,12 +353,13 @@ export function DataGrid<T>({
                       />
                     </span>
                   ) : null}
-                  {visible.map((column) => (
+                  {visible.map((column, columnIndex) => (
                     <span
                       key={column.id}
                       className={cn(
                         "o-cell",
                         column.align === "end" && "o-num",
+                        pin(columnIndex),
                       )}
                       role="cell"
                     >

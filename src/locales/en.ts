@@ -1,4 +1,3 @@
-import { umamiEn } from "./umami.en";
 import { uiEn } from "./ui.en";
 import { authEn } from "./auth.en";
 import { domainEn } from "./domain.en";
@@ -26,8 +25,8 @@ import { projectSettingsEn } from "./projectSettings.en";
 import { savedKeywordsEn } from "./savedKeywords.en";
 import { widgetsEn } from "./widgets.en";
 import { wrappedEn } from "./wrapped.en";
+import { analyticsEn } from "./analytics.en";
 export const en = {
-  umami: umamiEn,
   ui: uiEn,
   auth: authEn,
   common: {
@@ -100,5 +99,6 @@ export const en = {
   saved_keywords: savedKeywordsEn,
   widgets: widgetsEn,
   wrapped: wrappedEn,
+  analytics: analyticsEn,
 };
 export type TranslationDict = typeof en;

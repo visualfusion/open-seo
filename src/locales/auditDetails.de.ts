@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- complete German dictionary for site audit details and schedules */
 export const auditDetailsDe = {
   javascript_rendering_isn_t_every_app:
     "JavaScript-Rendering ist auf deinem Every-App-Gateway noch nicht eingerichtet. Ein Inhaber oder Administrator richtet es ein mit",
@@ -394,6 +395,72 @@ export const auditDetailsDe = {
       clicks_from_start: "{depth} Klicks von der Startseite entfernt",
       canonical: "Canonical: {url}",
       canonical_conflict: "HTML sagt {html}, der Header sagt {header}",
+    },
+    scheduled_badge: "Geplant",
+    scheduled_audit_running: "Ein geplantes Audit läuft bereits.",
+    view_audit: "Audit ansehen",
+    lighthouse_connect_dataforseo:
+      "Verbinde DataForSEO, um Lighthouse-Prüfungen auszuführen.",
+    filter_noun_pages: "Seiten",
+    filter_noun_checks: "Prüfungen",
+    filter_sheet_title: "{title} filtern",
+    schedule: {
+      review_settings: "Einstellungen prüfen",
+      retry_schedule: "Zeitplan erneut laden",
+      configure_schedule: "Zeitplan konfigurieren",
+      cancel: "Abbrechen",
+      reload_schedule: "Zeitplan neu laden",
+      save_changes: "Änderungen speichern",
+      manual_stop_note:
+        "Der Wechsel auf manuell stoppt künftige Audits. Laufende Audits werden abgeschlossen.",
+      manual_only_note: "Audits laufen nur, wenn du eines startest.",
+      free_over_limit:
+        "Zum Speichern im Free-Tarif senke das Limit auf {limit} Seiten.",
+      free_paid_required:
+        "Automatische Audits starten in einem kostenpflichtigen Tarif.",
+      upgrade_plan: "Tarif upgraden",
+      stale_conflict:
+        "Der Zeitplan wurde während der Bearbeitung geändert. Lade ihn neu, um die aktuellen Einstellungen zu prüfen.",
+      save_error: "Zeitplan konnte nicht gespeichert werden.",
+      large_audits_warn: "Große Audits können deine Website verlangsamen.",
+      units_per_audit: "{units} Einheiten pro Audit",
+      only_available: "Nur {available} verfügbar",
+      available: "{available} verfügbar",
+      up_to_prefix: "Bis zu ",
+      cost_per_audit: "{prefix}{cost} pro Audit",
+      pages_per_audit: "Bis zu {pages} Seiten pro Audit.",
+      providers_bill_directly:
+        " Deine Anbieter berechnen optionale Prüfungen direkt.",
+      load_error: "Zeitplan konnte nicht geladen werden.",
+      skip_renderer_unavailable:
+        "Das letzte Audit konnte nicht starten, weil JavaScript-Rendering nicht verfügbar ist.",
+      skip_provider_unavailable:
+        "Das letzte Audit konnte nicht starten, weil Lighthouse eine DataForSEO-Verbindung benötigt.",
+      skip_invalid_settings:
+        "Wir haben das letzte Audit übersprungen. Prüfe URL und Crawl-Einstellungen.",
+      skip_start_failed:
+        "Das letzte geplante Audit konnte nicht gestartet werden. Nutze „Audit starten“, um es jetzt auszuführen.",
+      skip_insufficient_credits:
+        "Wir haben das letzte geplante Audit übersprungen, weil nicht genug Credits vorhanden waren.",
+      skip_capacity_reached:
+        "Wir haben das letzte geplante Audit übersprungen, weil dein Workspace voll war.",
+      skip_plan_required:
+        "Wir haben das letzte geplante Audit übersprungen, weil der Workspace im Free-Tarif war.",
+      other_audit_running:
+        "Ein anderes Audit läuft bereits. Wir versuchen es erneut, sobald es fertig ist.",
+      saved_free_plan:
+        "Dein Zeitplan ist gespeichert. Automatische Audits starten in einem kostenpflichtigen Tarif.",
+      paused:
+        "Geplante Audits sind pausiert. Wir holen nach, sobald die Planung fortgesetzt wird.",
+      no_room:
+        "Es ist kein Platz für das nächste Audit. Senke das Seitenlimit oder bitte einen Admin, alte Audits zu löschen.",
+      review_audits: "Audits prüfen",
+      waiting_overdue:
+        "Dieses Audit wartet auf den Start. Wir versuchen es automatisch erneut.",
+      interval_weekly: "Wöchentlich",
+      interval_monthly: "Monatlich",
+      next_audit: "Nächstes Audit {date}",
+      units_available: "{remaining} von {limit} Audit-Einheiten verfügbar",
     },
   },
 };

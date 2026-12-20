@@ -77,6 +77,16 @@ export function checkDay(iso: string, locale: Locale = getCurrentLocale()) {
   });
 }
 
+/** Credits are $0.001, so three decimals show the exact maximum without noise. */
+export function formatLocalCost(usd: number) {
+  return usd.toLocaleString("en-US", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 3,
+  });
+}
+
 /** A small picture of a search grid: one dot per point. */
 export function GridGlyph({
   size,

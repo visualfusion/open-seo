@@ -1,12 +1,8 @@
 import type { ReactNode } from "react";
-import {
-  WarningIcon,
-  ArrowClockwiseIcon,
-  MagnifyingGlassMinusIcon,
-} from "@phosphor-icons/react";
+import { WarningIcon, MagnifyingGlassMinusIcon } from "@phosphor-icons/react";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import { fmtInt, Pager, Seg, Spinner } from "@/client/components/optic";
 import {
   BACKLINKS_PAGE_SIZES,
@@ -14,7 +10,6 @@ import {
   type BacklinksTab,
 } from "@/types/schemas/backlinks";
 import { plural } from "./shared";
-import { GhostRows } from "./States";
 
 export type ResultsStatus = {
   /** No rows for this view yet: the first load of a view. */
@@ -81,28 +76,22 @@ export function ResultsBody({
   }
   if (status.loading) {
     return (
-      <GhostRows
-        tab={tab}
-        label={t("backlinks.optic.loading_noun", { noun: noun.many })}
-      />
+      <>
+        <span role="status" className="o-sr">
+          {t("backlinks.optic.loading_noun", { noun: noun.many })}
+        </span>
+        {children}
+      </>
     );
   }
   const outOfCredits = getErrorCode(status.error) === "INSUFFICIENT_CREDITS";
-  const retry = status.onRetry ? (
-    <button
-      type="button"
-      className="o-btn o-btn-secondary o-sm"
-      disabled={status.retrying}
-      onClick={status.onRetry}
-    >
-      {status.retrying ? (
-        <Spinner size="xs" />
-      ) : (
-        <ArrowClockwiseIcon aria-hidden />
-      )}
-      {t("ui.error_boundary.try_again")}
-    </button>
-  ) : null;
+  const actions = (
+    <PaidSearchActions
+      outOfCredits={outOfCredits}
+      onRetry={status.onRetry}
+      retrying={status.retrying}
+    />
+  );
 
   if (status.errorMessage && !status.hasRows) {
     return (
@@ -114,7 +103,7 @@ export function ResultsBody({
             : t("backlinks.optic.could_not_load_noun", { noun: noun.many })
         }
         text={status.errorMessage}
-        actions={outOfCredits ? <GetCreditsButton /> : retry}
+        actions={actions}
       />
     );
   }
@@ -178,7 +167,7 @@ export function ResultsBody({
         <div className="o-error-strip bl-strip" role="alert">
           <WarningIcon aria-hidden />
           <span>{status.errorMessage}</span>
-          {outOfCredits ? <GetCreditsButton /> : retry}
+          {actions}
         </div>
       ) : null}
       <div className="bl-grid" data-busy={status.refreshing ? "" : undefined}>

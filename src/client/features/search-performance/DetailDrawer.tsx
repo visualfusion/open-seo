@@ -44,9 +44,11 @@ function DetailLoading() {
         ))}
       </div>
       <div className="sp-chart-wrap">
-        <div className="o-load-line sp-load-inline" role="status">
-          <Spinner />
-          <span>{t("search_performance.optic.loading_from_gsc")}</span>
+        <div className="sp-chart-head" role="status">
+          <span className="o-sr">
+            {t("search_performance.optic.loading_from_gsc")}
+          </span>
+          <span className="o-ghost" style={{ width: 176 }} aria-hidden />
         </div>
         <span className="o-ghost sp-chart-ghost" />
       </div>

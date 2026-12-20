@@ -355,15 +355,8 @@
     {
       "idx": 50,
       "version": "7",
-      "when": 1794000000000,
-      "tag": "0050_umami_connections",
-      "breakpoints": true
-    },
-    {
-      "idx": 51,
-      "version": "7",
       "when": 1795027971256,
-      "tag": "0051_project_embeds",
+      "tag": "0050_project_embeds",
       "breakpoints": true
     },
     {
@@ -420,6 +413,34 @@
       "version": "7",
       "when": 1796842050657,
       "tag": "0058_rare_bloodscream",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797009973805,
+      "tag": "0059_broad_hex",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797024107222,
+      "tag": "0060_analytics_providers",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797089198808,
+      "tag": "0061_magenta_gorgon",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797284777506,
+      "tag": "0062_project_context_author",
       "breakpoints": true
     }
   ]

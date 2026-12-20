@@ -1,56 +1,31 @@
 import { createServerFn } from "@tanstack/react-start";
 import { waitUntil } from "cloudflare:workers";
 import { z } from "zod";
-import { UmamiReportingService } from "@/server/features/umami/services/UmamiReportingService";
-import { UmamiService } from "@/server/features/umami/services/UmamiService";
-import { AppError } from "@/server/lib/errors";
-import { UmamiError } from "@/server/lib/umamiErrors";
 import { hasOrgPermission } from "@/lib/org-permissions";
 import { requireOrgPermission } from "@/server/auth/org-gate";
-import { captureServerEvent } from "@/server/lib/posthog";
-import { requireProjectContext } from "@/serverFunctions/middleware";
 import {
-  MAX_UMAMI_CUSTOM_HEADERS,
-  umamiAuthTypeSchema,
-  umamiHeaderSchema,
-} from "@/shared/umami";
+  analyticsKeyOnGateway,
+  gatewayAnalyticsReady,
+} from "@/server/features/analytics/gatewayAnalytics";
+import { UmamiService } from "@/server/features/umami/services/UmamiService";
+import { canStoreApiKeys } from "@/server/lib/apiKeyEncryption";
+import { captureServerEvent } from "@/server/lib/posthog";
+import { AnalyticsProvider } from "@/shared/analytics";
+import { requireProjectContext } from "@/serverFunctions/middleware";
+import { timeZoneSchema } from "@/types/schemas/schedule-time";
 
 const projectScopedSchema = z.object({ projectId: z.string().min(1) });
-const instanceScopedSchema = projectScopedSchema.extend({
-  instanceId: z.string().min(1),
+const credentialsSchema = projectScopedSchema.extend({
+  host: z.string().trim().min(1).max(500),
+  // Absent behind an Every App gateway, which holds its own key.
+  apiKey: z
+    .string()
+    .trim()
+    .regex(/^[\x21-\x7e]{10,500}$/)
+    .nullable(),
 });
-
-const saveInstanceSchema = projectScopedSchema
-  .extend({
-    baseUrl: z.string().trim().min(1).max(2048),
-    authType: umamiAuthTypeSchema,
-    username: z.string().trim().max(255).optional(),
-    secret: z.string().min(1).max(4096),
-    headers: z
-      .array(umamiHeaderSchema)
-      .max(MAX_UMAMI_CUSTOM_HEADERS)
-      .default([]),
-  })
-  .refine((value) => value.authType !== "password" || Boolean(value.username), {
-    path: ["username"],
-    message: "Enter the Umami username",
-  });
-
-const timeZoneSchema = z
-  .string()
-  .min(1)
-  .max(100)
-  .refine((value) => {
-    try {
-      const format = new Intl.DateTimeFormat("en-US", { timeZone: value });
-      return Boolean(format.resolvedOptions().timeZone);
-    } catch {
-      return false;
-    }
-  }, "Unknown time zone");
-
-const setWebsiteSchema = instanceScopedSchema.extend({
-  websiteId: z.string().min(1).max(100),
+const connectSchema = credentialsSchema.extend({
+  websiteId: z.string().uuid(),
   timeZone: timeZoneSchema,
 });
 
@@ -58,80 +33,49 @@ export const getUmamiConnection = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
   .validator(projectScopedSchema)
   .handler(async ({ context }) => {
-    const [row, instances, encryptionConfigured] = await Promise.all([
+    const keyOnGateway = await analyticsKeyOnGateway();
+    const [connection, ready] = await Promise.all([
       UmamiService.getConnection(context.projectId),
-      UmamiService.listInstances(context.organizationId),
-      UmamiService.isEncryptionConfigured(),
+      keyOnGateway
+        ? gatewayAnalyticsReady(AnalyticsProvider.Umami)
+        : canStoreApiKeys(),
     ]);
     return {
-      connected: Boolean(row),
+      connected: Boolean(connection),
       canManage: hasOrgPermission(context.role, { integration: ["manage"] }),
-      encryptionConfigured,
-      instances,
-      instanceId: row?.instance.id ?? null,
-      websiteId: row?.connection.websiteId ?? null,
-      websiteName: row?.connection.websiteName ?? null,
-      websiteDomain: row?.connection.websiteDomain ?? null,
-      timeZone: row?.connection.timeZone ?? null,
-      connectedAt: row?.connection.createdAt ?? null,
+      keyOnGateway,
+      // The gateway holds an Umami key, or this install can encrypt one.
+      ready,
+      host: connection?.host ?? null,
+      siteName: connection?.siteName ?? null,
+      apiKeyHint: connection?.apiKeyHint ?? null,
     };
   });
 
-export const saveUmamiInstance = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(saveInstanceSchema)
-  .handler(async ({ data, context }) => {
-    requireOrgPermission(context, { integration: ["manage"] });
-    const result = await UmamiService.saveInstance({
-      organizationId: context.organizationId,
-      userId: context.userId,
-      baseUrl: data.baseUrl,
-      authType: data.authType,
-      username: data.username ?? null,
-      secret: data.secret,
-      headers: data.headers,
-    });
-    if ("instance" in result) {
-      waitUntil(
-        captureServerEvent({
-          distinctId: context.userId,
-          event: "umami:instance_save",
-          organizationId: context.organizationId,
-          properties: {
-            project_id: context.projectId,
-            auth_type: data.authType,
-          },
-        }),
-      );
-    }
-    return result;
-  });
-
+/** The Umami websites an entered address and key can view. Saves nothing. */
 export const listUmamiWebsites = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(instanceScopedSchema)
+  .validator(credentialsSchema)
   .handler(async ({ data, context }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    return UmamiService.listWebsites({
-      organizationId: context.organizationId,
-      instanceId: data.instanceId,
-    });
+    return UmamiService.listWebsites({ host: data.host, apiKey: data.apiKey });
   });
 
-export const setUmamiWebsite = createServerFn({ method: "POST" })
+export const connectUmami = createServerFn({ method: "POST" })
   .middleware(requireProjectContext)
-  .validator(setWebsiteSchema)
+  .validator(connectSchema)
   .handler(async ({ data, context }) => {
     requireOrgPermission(context, { integration: ["manage"] });
-    const result = await UmamiService.setWebsite({
+    const result = await UmamiService.connect({
       projectId: context.projectId,
       organizationId: context.organizationId,
       userId: context.userId,
-      instanceId: data.instanceId,
+      host: data.host,
+      apiKey: data.apiKey,
       websiteId: data.websiteId,
       timeZone: data.timeZone,
     });
-    if ("problem" in result) return result;
+    if (!result.ok) return { ok: false as const, problem: result.problem };
     waitUntil(
       captureServerEvent({
         distinctId: context.userId,
@@ -140,7 +84,7 @@ export const setUmamiWebsite = createServerFn({ method: "POST" })
         properties: { project_id: context.projectId },
       }),
     );
-    return { connected: true as const };
+    return { ok: true as const };
   });
 
 export const disconnectUmami = createServerFn({ method: "POST" })
@@ -149,53 +93,13 @@ export const disconnectUmami = createServerFn({ method: "POST" })
   .handler(async ({ context }) => {
     requireOrgPermission(context, { integration: ["manage"] });
     await UmamiService.disconnect(context.projectId);
+    waitUntil(
+      captureServerEvent({
+        distinctId: context.userId,
+        event: "umami:disconnect",
+        organizationId: context.organizationId,
+        properties: { project_id: context.projectId },
+      }),
+    );
     return { connected: false as const };
-  });
-
-export const deleteUmamiInstance = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(instanceScopedSchema)
-  .handler(async ({ data, context }) => {
-    requireOrgPermission(context, { integration: ["manage"] });
-    await UmamiService.deleteInstance({
-      organizationId: context.organizationId,
-      instanceId: data.instanceId,
-    });
-    return { success: true as const };
-  });
-
-/** The dashboard's Umami card: organic totals vs the previous period plus a
- *  daily visitors trend, over the default (last 28 complete days) range. */
-export const getUmamiDashboardReport = createServerFn({ method: "POST" })
-  .middleware(requireProjectContext)
-  .validator(projectScopedSchema)
-  .handler(async ({ context }) => {
-    try {
-      const overview = await UmamiReportingService.getOverview({
-        projectId: context.projectId,
-      });
-      return {
-        status: "ok" as const,
-        websiteName: overview.source.websiteName,
-        totals: overview.current,
-        prevTotals: overview.previous,
-        trend: overview.trend,
-      };
-    } catch (error) {
-      if (error instanceof UmamiError) {
-        if (error.code === "umami_not_connected") {
-          return { status: "not_connected" as const };
-        }
-        // Server-side faults on the user's own Umami server, not app faults:
-        // the card shows its own message, and error tracking skips them.
-        if (error.code === "umami_rate_limited") {
-          throw new AppError("RATE_LIMITED");
-        }
-        return {
-          status: "error" as const,
-          error: { code: error.code, message: error.message },
-        };
-      }
-      throw error;
-    }
   });

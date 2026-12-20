@@ -1,5 +1,4 @@
 import { useMemo } from "react";
-import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/client/lib/i18n";
 import {
   EMPTY_FILTERS,
@@ -13,19 +12,12 @@ import type { KeywordResearchRow } from "@/types/keywords";
 import { activeGroups } from "./filterGroups";
 import {
   cssVars,
-  fmtCompact,
-  fmtInt,
+  FilterActions,
+  WordFilter,
   intentColor,
 } from "@/client/components/optic";
-import { RangeFilter } from "@/client/components/optic";
-import { cpcRangeFormat, fromUsd } from "@/client/lib/money";
+import { KeywordMetricFilters } from "@/client/components/KeywordMetricFilters";
 import { useMoney } from "@/client/lib/useMoney";
-
-const VOLUME_STOPS = [
-  0, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000,
-];
-const CPC_STOPS = [0, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 35, 50];
-const KD_STOPS = Array.from({ length: 21 }, (_, index) => index * 5);
 
 export function FilterPanel({
   rows,
@@ -70,93 +62,19 @@ export function FilterPanel({
       </div>
       <div className="o-filter-body">
         <div className="o-fgroup">
-          <div className="o-terms">
-            <label>
-              <span>{t("keywords.optic.include_words")}</span>
-              <span className="o-field">
-                <MagnifyingGlassIcon aria-hidden />
-                <input
-                  value={values.include}
-                  placeholder={t("keywords.optic.include_placeholder")}
-                  aria-label={t("keywords.optic.include_aria")}
-                  onChange={(event) =>
-                    onChange({ include: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-            <label>
-              <span>{t("keywords.optic.exclude_words")}</span>
-              <span className="o-field">
-                <MinusIcon aria-hidden />
-                <input
-                  value={values.exclude}
-                  placeholder={t("keywords.optic.exclude_placeholder")}
-                  aria-label={t("keywords.optic.exclude_aria")}
-                  onChange={(event) =>
-                    onChange({ exclude: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-          </div>
+          <WordFilter values={values} onChange={onChange} />
         </div>
 
-        <RangeFilter
-          title={t("keywords.optic.search_volume")}
-          stops={VOLUME_STOPS}
-          openEnded
-          data={rows.map((row) => row.searchVolume)}
-          min={values.minVol}
-          max={values.maxVol}
-          format={(n) => fmtCompact(n)}
-          onChange={(min, max) => onChange({ minVol: min, maxVol: max })}
-          presets={[
-            { label: t("keywords.optic.preset_under_1k"), min: "", max: "999" },
-            { label: "100+", min: "100", max: "" },
-            { label: "1K+", min: "1000", max: "" },
-            { label: "10K+", min: "10000", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title={t("keywords.optic.keyword_difficulty")}
-          stops={KD_STOPS}
-          data={rows.map((row) => row.keywordDifficulty)}
-          min={values.minKd}
-          max={values.maxKd}
-          format={(n) => String(n)}
-          onChange={(min, max) => onChange({ minKd: min, maxKd: max })}
-          presets={[
-            { label: t("keywords.optic.difficulty_easy"), min: "", max: "29" },
-            {
-              label: t("keywords.optic.difficulty_medium"),
-              min: "30",
-              max: "49",
-            },
-            {
-              label: t("keywords.optic.difficulty_hard"),
-              min: "50",
-              max: "69",
-            },
-            {
-              label: t("keywords.optic.difficulty_very_hard"),
-              min: "70",
-              max: "",
-            },
-          ]}
-        />
-        <RangeFilter
-          title={t("keywords.optic.cost_per_click")}
-          {...cpcRangeFormat(money)}
-          stops={CPC_STOPS}
-          openEnded
-          step="0.01"
-          data={rows.map((row) =>
-            row.cpc == null ? null : fromUsd(row.cpc, money),
-          )}
-          min={values.minCpc}
-          max={values.maxCpc}
-          onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
+        <KeywordMetricFilters
+          rows={rows}
+          money={money}
+          volume={{
+            min: values.minVol,
+            max: values.maxVol,
+            onChange: (minVol, maxVol) => onChange({ minVol, maxVol }),
+          }}
+          values={values}
+          onChange={onChange}
         />
 
         <div className="o-fgroup">
@@ -207,33 +125,14 @@ export function FilterPanel({
           </div>
         </div>
       </div>
-      <div className="o-filter-foot">
-        <button
-          type="button"
-          className="o-btn o-btn-quiet o-sm"
-          disabled={!hasAny}
-          onClick={() => onChange(EMPTY_FILTERS)}
-        >
-          {t("ui.details.clear_all")}
-        </button>
-        <button
-          type="button"
-          className="o-btn o-btn-primary o-sm"
-          aria-live="polite"
-          onClick={onApply}
-        >
-          {shown === 0
-            ? t("keywords.optic.no_keywords_match")
-            : shown === rows.length
-              ? t("keywords.optic.show_all_keywords", {
-                  count: fmtInt(shown),
-                })
-              : t("keywords.optic.show_some_keywords", {
-                  count: fmtInt(shown),
-                  total: fmtInt(rows.length),
-                })}
-        </button>
-      </div>
+      <FilterActions
+        active={hasAny}
+        onClear={() => onChange(EMPTY_FILTERS)}
+        onApply={onApply}
+        shown={shown}
+        total={rows.length}
+        noun="keywords"
+      />
     </>
   );
 }

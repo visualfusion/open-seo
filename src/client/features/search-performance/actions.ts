@@ -1,15 +1,23 @@
+import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { normalizeExportValue, type CsvValue } from "@/client/lib/csv";
+import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { exportRows } from "@/client/lib/exportRows";
 import { getCurrentLocale, getTranslation } from "@/client/lib/i18n";
 import { captureClientEvent } from "@/client/lib/posthog";
 import { saveKeywords } from "@/serverFunctions/keywords";
-import type { SearchPerformanceTableDimension } from "@/types/schemas/search-performance";
+import { exportSearchPerformanceTable } from "@/serverFunctions/searchPerformance";
 import type {
+  SearchPerformanceTab,
+  SearchPerformanceTableDimension,
+} from "@/types/schemas/search-performance";
+import type {
+  OpportunityRow,
   Report,
   SearchPerformanceTableRow,
 } from "./SearchPerformanceColumns";
+import type { FilterInput } from "./searchPerformanceQueries";
 import { copyText } from "@/client/lib/clipboard";
 
 export type ExportFormat = "csv" | "excel" | "sheets";
@@ -24,14 +32,70 @@ function runExport(table: ExportTable, format: ExportFormat): Promise<void> {
   return exportRows({ format, feature: "search_performance", ...table });
 }
 
-export function exportOpportunities(
-  report: Report,
+export function useExportSearchPerformance({
+  projectId,
+  tab,
+  dimension,
+  filterInput,
+  connected,
+  stale,
+  opportunities,
+  opportunitiesReady,
+  showPosition,
+  isGenerativeAi,
+}: {
+  projectId: string;
+  tab: SearchPerformanceTab;
+  dimension: SearchPerformanceTableDimension;
+  filterInput: FilterInput;
+  connected: Report | undefined;
+  stale: boolean;
+  opportunities: OpportunityRow[];
+  opportunitiesReady: boolean;
+  showPosition: boolean;
+  isGenerativeAi: boolean;
+}) {
+  const [exporting, setExporting] = useState(false);
+
+  const exportTable = async (format: ExportFormat) => {
+    if (!connected || stale || exporting) return;
+    setExporting(true);
+    try {
+      if (tab === "striking") {
+        if (!opportunitiesReady) return;
+        await exportOpportunities(opportunities, connected.range, format);
+        return;
+      }
+      const data = await exportSearchPerformanceTable({
+        data: { dimension, ...filterInput, projectId },
+      });
+      await exportDimension({
+        dimension,
+        rows: data.rows,
+        range: connected.range,
+        format,
+        showPosition,
+        isGenerativeAi,
+      });
+    } catch (error) {
+      toast.error(getStandardErrorMessage(error, "Export failed"));
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  return { exporting, exportTable };
+}
+
+function exportOpportunities(
+  rows: OpportunityRow[],
+  range: Report["range"],
   format: ExportFormat,
 ): Promise<void> {
   const locale = getCurrentLocale();
   return runExport(
     {
-      filename: `search-performance-striking-distance-${stamp(report.range)}`,
+      filename: `search-performance-striking-distance-${stamp(range)}`,
       headers: [
         getTranslation("search_performance.columns.query", locale),
         getTranslation("search_performance.columns.page", locale),
@@ -39,7 +103,7 @@ export function exportOpportunities(
         getTranslation("search_performance.columns.clicks", locale),
         getTranslation("search_performance.columns.position", locale),
       ],
-      rows: report.strikingDistance.map((row) => [
+      rows: rows.map((row) => [
         row.query,
         row.page,
         row.impressions,
@@ -53,7 +117,7 @@ export function exportOpportunities(
 
 /** The full queries or pages dataset (fetched separately, not the visible
  *  page), so pagination never truncates a download. */
-export function exportDimension({
+function exportDimension({
   dimension,
   rows,
   range,

@@ -79,11 +79,7 @@ export function PromptSearchBar({
       aria-label={t("ai_visibility.explorer_title")}
       onSubmit={onSubmit}
     >
-      <div
-        className="o-search o-lens o-thick o-cast"
-        data-glass="search"
-        data-invalid={error ? "" : undefined}
-      >
+      <div className="o-search o-lens" data-invalid={error ? "" : undefined}>
         <label className="o-q">
           <ChatCenteredIcon aria-hidden />
           <textarea

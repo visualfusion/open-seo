@@ -23,8 +23,7 @@ export function SaveDock({
   return (
     <div className="o-dock" data-selecting={open ? "" : undefined}>
       <div
-        className="o-selbar o-lens o-thick o-cast o-cx-savebar"
-        data-glass="bar"
+        className="o-selbar o-lens o-cx-savebar"
         data-off={open ? undefined : ""}
         role="toolbar"
         aria-label={t("reports.unsaved_changes")}

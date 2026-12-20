@@ -12,7 +12,7 @@ import {
   clampMaxPagesInput,
   MIN_PAGES,
 } from "@/client/features/audit/launch/types";
-import type { useLaunchController } from "@/client/features/audit/launch/useLaunchController";
+import type { useAuditFields } from "@/client/features/audit/launch/useLaunchController";
 import { getFieldError } from "@/client/lib/forms";
 import { useLocale } from "@/client/lib/i18n";
 import {
@@ -27,7 +27,7 @@ import { renderingEstimateText } from "@/shared/audit-rendering";
 import { splitExcludePathsInput } from "@/shared/audit-exclude-paths";
 import { SUBSCRIBE_ROUTE } from "@/shared/billing";
 
-type Controller = ReturnType<typeof useLaunchController>;
+type Controller = ReturnType<typeof useAuditFields>;
 type LaunchForm = Controller["launchForm"];
 
 const PAGE_PRESETS = [10, 50, 100, 500, 1000, 5000];
@@ -147,11 +147,8 @@ export function PagesPicker({ controller }: { controller: Controller }) {
 /** Lighthouse, rendering and skipped paths. Most audits use none of them. */
 export function LaunchOptions({ controller }: { controller: Controller }) {
   const { t } = useLocale();
-  const { launchForm, canRenderJavaScript } = controller;
-  const lighthouseId = useId();
-  const renderId = useId();
   const [open, setOpen] = useState(false);
-  const values = useStore(launchForm.store, (state) => state.values);
+  const values = useStore(controller.launchForm.store, (s) => s.values);
   const changedCount = [
     values.runLighthouse,
     values.renderJavaScript,
@@ -189,42 +186,63 @@ export function LaunchOptions({ controller }: { controller: Controller }) {
         <div className="o-pop-h">
           <b>{t("audit.details.optic.options_aria")}</b>
         </div>
-        <launchForm.Field name="runLighthouse">
-          {(field) => (
-            <ToggleRow
-              id={lighthouseId}
-              label={t("audit.details.optic.lighthouse_checks")}
-              help={t("audit.details.optic.lighthouse_checks_help")}
-              checked={field.state.value}
-              onChange={(checked) => field.handleChange(checked)}
-            />
-          )}
-        </launchForm.Field>
-        <launchForm.Field name="renderJavaScript">
-          {(field) => (
-            <ToggleRow
-              id={renderId}
-              label={t("audit.render_javascript")}
-              help={
-                <RenderHelp
-                  canRender={canRenderJavaScript}
-                  form={launchForm}
-                  maxPagesLimit={controller.maxPagesLimit}
-                />
-              }
-              checked={field.state.value}
-              disabled={canRenderJavaScript !== true}
-              onChange={(checked) => field.handleChange(checked)}
-            />
-          )}
-        </launchForm.Field>
-        <div className="o-pop-sep" />
-        <ExcludePaths form={launchForm} />
+        <AuditOptionFields controller={controller} />
       </PopoverContent>
     </Popover>
   );
 }
 
+export function AuditOptionFields({
+  controller,
+  canRunLighthouse = true,
+}: {
+  controller: Controller;
+  canRunLighthouse?: boolean;
+}) {
+  const { t } = useLocale();
+  const { launchForm } = controller;
+  const id = useId();
+  return (
+    <>
+      <launchForm.Field name="runLighthouse">
+        {(field) => (
+          <ToggleRow
+            id={`${id}-lighthouse`}
+            label={t("audit.details.optic.lighthouse_checks")}
+            disabled={!canRunLighthouse && !field.state.value}
+            help={
+              canRunLighthouse
+                ? t("audit.details.optic.lighthouse_checks_help")
+                : t("audit.details.optic.lighthouse_connect_dataforseo")
+            }
+            checked={field.state.value}
+            onChange={field.handleChange}
+          />
+        )}
+      </launchForm.Field>
+      <launchForm.Field name="renderJavaScript">
+        {(field) => (
+          <ToggleRow
+            id={`${id}-render`}
+            label={t("audit.render_javascript")}
+            help={
+              <RenderHelp
+                canRender={controller.canRenderJavaScript}
+                form={launchForm}
+                maxPagesLimit={controller.maxPagesLimit}
+              />
+            }
+            checked={field.state.value}
+            disabled={!controller.canRenderJavaScript && !field.state.value}
+            onChange={field.handleChange}
+          />
+        )}
+      </launchForm.Field>
+      <div className="o-pop-sep" />
+      <ExcludePaths form={launchForm} />
+    </>
+  );
+}
 function RenderHelp({
   canRender,
   form,

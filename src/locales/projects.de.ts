@@ -65,7 +65,9 @@ export const projectsDe = {
     delete_confirm_title: "„{name}“ endgültig löschen?",
     delete_confirm_button: "Endgültig löschen",
     delete_confirm_desc:
-      "Dadurch werden das Projekt und alle zugehörigen Daten gelöscht: Audits, Rank-Tracking, gespeicherte Keywords, Berichte, KI-Sichtbarkeit und Chats. Dies kann nicht rückgängig gemacht werden.",
+      "Dadurch werden das Projekt und alle zugehörigen Daten gelöscht, einschließlich Audits, Rank-Tracking, gespeicherte Keywords, Berichte und Ergebnisse zur KI-Sichtbarkeit. Dies kann nicht rückgängig gemacht werden.",
+    website_setup_missing_domain:
+      "Füge eine Website für {name} hinzu oder entferne den Eintrag.",
   },
   no_access: {
     title: "Noch keine Projekte",

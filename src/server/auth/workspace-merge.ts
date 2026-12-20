@@ -7,8 +7,7 @@ import { getAuthMode } from "@/lib/auth-mode";
 import { AppError } from "@/server/lib/errors";
 import {
   ga4Connections,
-  umamiConnections,
-  umamiInstances,
+  analyticsKeyConnections,
   gscConnections,
   organization,
   organizationActivationState,
@@ -140,13 +139,9 @@ async function mergeLegacyWorkspaces() {
       .set(repointToShared)
       .where(inArray(ga4Connections.organizationId, legacyIds)),
     tx
-      .update(umamiInstances)
+      .update(analyticsKeyConnections)
       .set(repointToShared)
-      .where(inArray(umamiInstances.organizationId, legacyIds)),
-    tx
-      .update(umamiConnections)
-      .set(repointToShared)
-      .where(inArray(umamiConnections.organizationId, legacyIds)),
+      .where(inArray(analyticsKeyConnections.organizationId, legacyIds)),
     ...(activationRows.length > 0
       ? [
           tx

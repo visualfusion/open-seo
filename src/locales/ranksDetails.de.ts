@@ -388,4 +388,13 @@ export const ranksDetailsDe = {
   use_check_now_toast: "Nutze „Jetzt prüfen“, um diese Keywords zu prüfen",
   schedule_manual_label: "Manuell",
   schedule_monthly_label: "Monatlich",
+  no_positions_queued:
+    "Noch keine Positionen. Sie erscheinen hier nach der ersten Prüfung, die sich in der Warteschlange befindet.",
+  queued_since_inline: "· in Warteschlange seit {time}",
+  scheduled_check_queued_one:
+    "Eine geplante Prüfung befindet sich in der Warteschlange.",
+  scheduled_check_queued_many:
+    "{count} geplante Prüfungen befinden sich in der Warteschlange.",
+  scheduled_checks_queued_desc:
+    "Sie starten automatisch, sobald wieder Kapazität verfügbar ist.",
 };

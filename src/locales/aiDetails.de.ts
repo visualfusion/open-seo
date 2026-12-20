@@ -14,4 +14,7 @@ export const aiDetailsDe = {
     "Bitte deinen Agenten nach dem Verbinden,",
   to_help_you_choose_do_next:
     "zu nutzen, um deinen nächsten Schritt zu wählen.",
+  pe_showing_arrived_answers: "Die eingetroffenen Antworten werden angezeigt.",
+  pe_waiting: "Wartet…",
+  pe_finished_of: "{finished} von {total} fertig",
 };

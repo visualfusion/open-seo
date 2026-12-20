@@ -45,6 +45,7 @@ export function OverviewPanel({
   since,
   costUsd,
   hasHistory,
+  queued,
   onOpenKeyword,
 }: {
   config: RankTrackingConfig;
@@ -56,6 +57,8 @@ export function OverviewPanel({
   costUsd: number | undefined;
   /** At least two checks on this device. */
   hasHistory: boolean;
+  /** The scheduled check is past its time and hasn't started. */
+  queued: boolean;
   onOpenKeyword: (row: RankTrackingRow) => void;
 }) {
   const { t } = useLocale();
@@ -82,11 +85,13 @@ export function OverviewPanel({
             <p className="rt-first-check">
               <ClockIcon aria-hidden />
               <span>
-                {config.scheduleInterval !== "manual" && config.nextCheckAt
-                  ? t("ranks.details.no_positions_due", {
-                      time: formatNextCheck(config.nextCheckAt),
-                    })
-                  : `${t("ranks.details.no_positions_yet")}.`}
+                {queued
+                  ? t("ranks.details.no_positions_queued")
+                  : config.scheduleInterval !== "manual" && config.nextCheckAt
+                    ? t("ranks.details.no_positions_due", {
+                        time: formatNextCheck(config.nextCheckAt),
+                      })
+                    : `${t("ranks.details.no_positions_yet")}.`}
               </span>
             </p>
           ) : (

@@ -12,4 +12,7 @@ export const aiDetailsEn = {
     "Run this in a terminal to add OpenSEO's skills to your agent. They use OpenSEO through your Every App connection.",
   once_connected_ask_your_agent_to_use: "Once connected, ask your agent to use",
   to_help_you_choose_do_next: "to help you choose what to do next.",
+  pe_showing_arrived_answers: "Showing the answers that arrived.",
+  pe_waiting: "Waiting…",
+  pe_finished_of: "{finished} of {total} finished",
 };

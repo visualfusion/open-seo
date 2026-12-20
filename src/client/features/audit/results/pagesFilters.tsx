@@ -1,12 +1,5 @@
 import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { FunnelSimpleIcon } from "@phosphor-icons/react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/client/components/ui/popover";
-import { fmtInt } from "@/client/components/optic";
 import {
   getCurrentLocale,
   getTranslation,
@@ -21,6 +14,7 @@ import {
 } from "@/client/features/audit/results/AuditResultsTableFilterLogic";
 import type { AuditRef } from "@/client/features/audit/results/issueData";
 import {
+  AuditFilterSheet,
   ChoiceGroup,
   NumberRange,
   type FilterChip,
@@ -186,113 +180,58 @@ export function PagesFilterSheet({
   const altChoices = getAltChoices(locale);
 
   return (
-    <Popover
+    <AuditFilterSheet
+      title={t("audit.details.optic.filter_noun_pages")}
+      noun={t("audit.details.optic.filter_noun_pages")}
       open={open}
-      onOpenChange={(next) => {
-        if (next) {
-          setDraft(filters);
-          // Bring the table up first, so the sheet opens under its button.
-          document
-            .querySelector(".o-area-audit .o-report")
-            ?.scrollIntoView({ block: "start", behavior: "instant" });
-        } else onApply(draft);
-        setOpen(next);
+      hasChips={hasChips}
+      active={draftChips > 0}
+      shown={shown}
+      total={totalCount}
+      onOpen={() => {
+        setDraft(filters);
+        setOpen(true);
       }}
+      onApply={() => {
+        onApply(draft);
+        setOpen(false);
+      }}
+      onClear={() => setDraft({ ...EMPTY_PAGES_FILTERS, query: draft.query })}
     >
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            data-filter-trigger
-          />
+      <ChoiceGroup
+        title={t("audit.details.optic.fact_status")}
+        choices={statusChoices}
+        value={draft.status}
+        onChange={(status) => set({ status })}
+      />
+      <ChoiceGroup
+        title={t("audit.filters.fetch_class")}
+        choices={fetchChoices}
+        value={draft.fetchClass}
+        onChange={(fetchClass) => set({ fetchClass })}
+      />
+      <ChoiceGroup
+        title={t("audit.columns.images")}
+        choices={altChoices}
+        value={draft.missingAlt}
+        onChange={(missingAlt) => set({ missingAlt })}
+      />
+      <NumberRange
+        title={t("audit.columns.words")}
+        min={draft.minWords}
+        max={draft.maxWords}
+        onChange={(minWords, maxWords) => set({ minWords, maxWords })}
+      />
+      <NumberRange
+        title={t("audit.details.optic.response_time")}
+        unit={t("audit.details.optic.ms_unit")}
+        min={draft.minResponseMs}
+        max={draft.maxResponseMs}
+        onChange={(minResponseMs, maxResponseMs) =>
+          set({ minResponseMs, maxResponseMs })
         }
-      >
-        <FunnelSimpleIcon aria-hidden />
-        {hasChips
-          ? t("audit.details.optic.edit_filters")
-          : t("audit.details.optic.filter_btn")}
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        sideOffset={8}
-        className="o-pop o-area-audit-pop o-sheet gap-0"
-      >
-        <div className="o-pop-h">
-          <b>{t("audit.details.optic.filter_pages_title")}</b>
-          <span>{t("audit.details.optic.applies_on_close")}</span>
-        </div>
-        <div className="o-sheet-body">
-          <ChoiceGroup
-            title={t("audit.details.optic.fact_status")}
-            choices={statusChoices}
-            value={draft.status}
-            onChange={(status) => set({ status })}
-          />
-          <ChoiceGroup
-            title={t("audit.filters.fetch_class")}
-            choices={fetchChoices}
-            value={draft.fetchClass}
-            onChange={(fetchClass) => set({ fetchClass })}
-          />
-          <ChoiceGroup
-            title={t("audit.columns.images")}
-            choices={altChoices}
-            value={draft.missingAlt}
-            onChange={(missingAlt) => set({ missingAlt })}
-          />
-          <NumberRange
-            title={t("audit.columns.words")}
-            min={draft.minWords}
-            max={draft.maxWords}
-            onChange={(minWords, maxWords) => set({ minWords, maxWords })}
-          />
-          <NumberRange
-            title={t("audit.details.optic.response_time")}
-            unit={t("audit.details.optic.ms_unit")}
-            min={draft.minResponseMs}
-            max={draft.maxResponseMs}
-            onChange={(minResponseMs, maxResponseMs) =>
-              set({ minResponseMs, maxResponseMs })
-            }
-          />
-        </div>
-        <div className="o-filter-foot">
-          <button
-            type="button"
-            className="o-btn o-btn-quiet o-sm"
-            disabled={draftChips === 0}
-            onClick={() =>
-              setDraft({ ...EMPTY_PAGES_FILTERS, query: draft.query })
-            }
-          >
-            {t("audit.details.optic.clear_all")}
-          </button>
-          <button
-            type="button"
-            className="o-btn o-btn-primary o-sm"
-            aria-live="polite"
-            onClick={() => {
-              onApply(draft);
-              setOpen(false);
-            }}
-          >
-            {shown == null
-              ? t("audit.details.optic.show_pages")
-              : shown === 0
-                ? t("audit.details.optic.no_pages_match")
-                : shown === totalCount
-                  ? t("audit.details.optic.show_all_pages", {
-                      count: fmtInt(shown),
-                    })
-                  : t("audit.details.optic.show_some_pages", {
-                      shown: fmtInt(shown),
-                      total: fmtInt(totalCount),
-                    })}
-          </button>
-        </div>
-      </PopoverContent>
-    </Popover>
+      />
+    </AuditFilterSheet>
   );
 }
 

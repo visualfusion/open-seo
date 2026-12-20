@@ -1,304 +1,153 @@
-import { symmetricDecrypt, symmetricEncrypt } from "better-auth/crypto";
-import { z } from "zod";
+import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
+import { setupProblem } from "@/server/features/analytics/apiKeyProviderErrors";
 import {
-  UmamiRepository,
-  type UmamiConnection,
-  type UmamiInstance,
-} from "@/server/features/umami/repositories/UmamiRepository";
+  analyticsKeyOnGateway,
+  getGatewayAnalyticsFetch,
+} from "@/server/features/analytics/gatewayAnalytics";
+import {
+  AnalyticsKeyConnectionRepository,
+  type AnalyticsKeyConnection,
+} from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
 import { AppError } from "@/server/lib/errors";
-import { getOptionalEnvValue } from "@/server/lib/runtime-env";
+import type { AnalyticsKeyAuth } from "@/server/lib/analyticsKeyRequest";
+import { decryptApiKey, encryptApiKey } from "@/server/lib/apiKeyEncryption";
 import {
   createUmamiClient,
-  type UmamiClient,
+  normalizeUmamiHost,
   type UmamiWebsite,
 } from "@/server/lib/umamiClient";
-import { UmamiError } from "@/server/lib/umamiErrors";
-import { MIN_BETTER_AUTH_SECRET_LENGTH } from "@/shared/selfhost-checks";
 import {
-  normalizeUmamiBaseUrl,
-  umamiHeaderSchema,
-  type UmamiAuthType,
-  type UmamiHeader,
-} from "@/shared/umami";
+  AnalyticsProvider,
+  type AnalyticsSetupProblem,
+} from "@/shared/analytics";
 
-const DAY_MILLISECONDS = 86_400_000;
+/** The key is null behind an Every App gateway, which holds its own. */
+type Credentials = { host: string; apiKey: string | null };
 
-// The same secret that encrypts the Google OAuth tokens. Every deployment
-// mode that stores integration credentials already sets it.
-async function getEncryptionKey(): Promise<string | null> {
-  const secret = (await getOptionalEnvValue("BETTER_AUTH_SECRET"))?.trim();
-  return secret && secret.length >= MIN_BETTER_AUTH_SECRET_LENGTH
-    ? secret
-    : null;
-}
-
-async function requireEncryptionKey(): Promise<string> {
-  const key = await getEncryptionKey();
-  if (!key) {
-    throw new AppError(
-      "AUTH_CONFIG_MISSING",
-      `Set BETTER_AUTH_SECRET to at least ${MIN_BETTER_AUTH_SECRET_LENGTH} characters to store Umami credentials. It encrypts them.`,
-    );
-  }
-  return key;
-}
-
-async function isEncryptionConfigured(): Promise<boolean> {
-  return (await getEncryptionKey()) !== null;
-}
-
-/** What the client may see about a saved Umami login: never the secret or
- *  the header values. */
-type UmamiInstanceSummary = {
-  id: string;
-  baseUrl: string;
-  authType: UmamiAuthType;
-  username: string | null;
-  hasCustomHeaders: boolean;
-  createdAt: string;
-};
-
-function toInstanceSummary(instance: UmamiInstance): UmamiInstanceSummary {
+async function gatewayAuth(): Promise<AnalyticsKeyAuth> {
   return {
-    id: instance.id,
-    baseUrl: instance.baseUrl,
-    authType: instance.authType,
-    username: instance.username,
-    hasCustomHeaders: instance.encryptedHeaders !== null,
-    createdAt: instance.createdAt,
+    gatewayFetch: await getGatewayAnalyticsFetch(AnalyticsProvider.Umami),
   };
 }
 
-/** Decrypts in memory only. The result must never be persisted or logged. */
-async function openInstance(instance: UmamiInstance): Promise<UmamiClient> {
-  const key = await requireEncryptionKey();
-  let secret: string;
-  let headers: UmamiHeader[] = [];
-  try {
-    secret = await symmetricDecrypt({ key, data: instance.encryptedSecret });
-    if (instance.encryptedHeaders) {
-      headers = z
-        .array(umamiHeaderSchema)
-        .parse(
-          JSON.parse(
-            await symmetricDecrypt({ key, data: instance.encryptedHeaders }),
-          ),
-        );
-    }
-  } catch {
-    // A rotated BETTER_AUTH_SECRET makes the stored credentials unreadable.
-    throw new UmamiError(
-      "umami_auth_failed",
-      "The saved Umami credentials can no longer be read. Add the Umami login again.",
-    );
+/** A client for the project's saved connection, its key decrypted in memory. */
+async function clientFor(connection: AnalyticsKeyConnection) {
+  if (await analyticsKeyOnGateway()) {
+    return createUmamiClient({
+      host: connection.host,
+      auth: await gatewayAuth(),
+    });
   }
-  return createUmamiClient({
-    baseUrl: instance.baseUrl,
-    authType: instance.authType,
-    username: instance.username,
-    secret,
-    headers,
-  });
-}
-
-type Problem = { problem: { code: UmamiError["code"]; message: string } };
-
-function asProblem(error: unknown): Problem {
-  if (error instanceof UmamiError) {
-    return { problem: { code: error.code, message: error.message } };
+  if (!connection.encryptedApiKey) {
+    throw new Error(`Umami connection ${connection.id} has no API key.`);
   }
-  throw error;
-}
-
-async function listInstances(
-  organizationId: string,
-): Promise<UmamiInstanceSummary[]> {
-  const rows = await UmamiRepository.listInstances(organizationId);
-  return rows.map(toInstanceSummary);
+  const apiKey = await decryptApiKey(connection.encryptedApiKey);
+  return createUmamiClient({ host: connection.host, auth: { apiKey } });
 }
 
 /**
- * Checks the login against the server (listing its websites proves the URL,
- * credentials, and proxy headers all work) before anything is stored. A
- * failure comes back as a problem to show next to the form.
+ * The host and auth an entered address and key mean on this install. Behind
+ * an Every App gateway the gateway's key is used, and it reaches Umami Cloud
+ * or the self-hosted host the gateway names; elsewhere the key is required.
  */
-async function saveInstance(input: {
-  organizationId: string;
-  userId: string;
-  baseUrl: string;
-  authType: UmamiAuthType;
-  username: string | null;
-  secret: string;
-  headers: UmamiHeader[];
-}): Promise<
-  { instance: UmamiInstanceSummary; websites: UmamiWebsite[] } | Problem
-> {
-  const key = await requireEncryptionKey();
-  const baseUrl = normalizeUmamiBaseUrl(input.baseUrl);
-  if (!baseUrl) {
-    return {
-      problem: {
-        code: "validation_error",
-        message: "Enter the Umami URL, like https://analytics.example.com.",
-      },
-    };
+async function resolveCredentials(
+  credentials: Credentials,
+): Promise<{ host: string; auth: AnalyticsKeyAuth }> {
+  const host = await normalizeUmamiHost(credentials.host);
+  if (await analyticsKeyOnGateway()) return { host, auth: await gatewayAuth() };
+  if (!credentials.apiKey) {
+    throw new AppError("VALIDATION_ERROR", "Enter an Umami API key.");
   }
-  const username = input.authType === "password" ? input.username : null;
+  return { host, auth: { apiKey: credentials.apiKey } };
+}
 
-  let websites: UmamiWebsite[];
+type WebsiteListResult =
+  | { ok: true; host: string; websites: UmamiWebsite[] }
+  | { ok: false; problem: AnalyticsSetupProblem };
+
+/** The Umami websites an entered address and key can view. Nothing is saved. */
+async function listWebsites(
+  credentials: Credentials,
+): Promise<WebsiteListResult> {
   try {
-    websites = await createUmamiClient({
-      baseUrl,
-      authType: input.authType,
-      username,
-      secret: input.secret,
-      headers: input.headers,
-    }).listWebsites();
+    const { host, auth } = await resolveCredentials(credentials);
+    const websites = await createUmamiClient({ host, auth }).listWebsites();
+    return { ok: true, host, websites };
   } catch (error) {
-    return asProblem(error);
-  }
-
-  const encryptedSecret = await symmetricEncrypt({ key, data: input.secret });
-  const encryptedHeaders =
-    input.headers.length > 0
-      ? await symmetricEncrypt({ key, data: JSON.stringify(input.headers) })
-      : null;
-
-  const existing = await UmamiRepository.findMatchingInstance({
-    organizationId: input.organizationId,
-    baseUrl,
-    authType: input.authType,
-    username,
-  });
-  const instance =
-    (existing &&
-      (await UmamiRepository.updateInstanceCredentials({
-        organizationId: input.organizationId,
-        instanceId: existing.id,
-        encryptedSecret,
-        encryptedHeaders,
-        savedByUserId: input.userId,
-      }))) ??
-    (await UmamiRepository.insertInstance({
-      organizationId: input.organizationId,
-      baseUrl,
-      authType: input.authType,
-      username,
-      encryptedSecret,
-      encryptedHeaders,
-      savedByUserId: input.userId,
-    }));
-  return { instance: toInstanceSummary(instance), websites };
-}
-
-async function requireInstance(organizationId: string, instanceId: string) {
-  const instance = await UmamiRepository.getInstance(
-    organizationId,
-    instanceId,
-  );
-  if (!instance) {
-    throw new AppError("NOT_FOUND", "That Umami login isn't saved here.");
-  }
-  return instance;
-}
-
-async function listWebsites(input: {
-  organizationId: string;
-  instanceId: string;
-}): Promise<{ websites: UmamiWebsite[] } | Problem> {
-  const instance = await requireInstance(
-    input.organizationId,
-    input.instanceId,
-  );
-  try {
-    const client = await openInstance(instance);
-    return { websites: await client.listWebsites() };
-  } catch (error) {
-    return asProblem(error);
+    return { ok: false, problem: setupProblem(error) };
   }
 }
+
+type ConnectResult =
+  | { ok: true; connection: AnalyticsKeyConnection }
+  | { ok: false; problem: AnalyticsSetupProblem };
 
 /**
- * Binds a project to one website. Reading the website and a one-day stats
- * window confirms the login can see it and that the server runs a supported
- * Umami version, so a broken pick fails here instead of on the dashboard.
+ * Saves the project's Umami website. Umami keeps no time zone for a website
+ * and its own dashboard reads days in the viewer's, so the time zone is the
+ * browser's of whoever connects.
  */
-async function setWebsite(input: {
-  projectId: string;
-  organizationId: string;
-  userId: string;
-  instanceId: string;
-  websiteId: string;
-  timeZone: string;
-}): Promise<{ connection: UmamiConnection } | Problem> {
-  const instance = await requireInstance(
-    input.organizationId,
-    input.instanceId,
-  );
+async function connect(
+  input: Credentials & {
+    projectId: string;
+    organizationId: string;
+    userId: string;
+    websiteId: string;
+    timeZone: string;
+  },
+): Promise<ConnectResult> {
+  const onGateway = await analyticsKeyOnGateway();
+  // Fails before any Umami call when this install can't save the key.
+  const encrypted =
+    onGateway || !input.apiKey ? null : await encryptApiKey(input.apiKey);
+  let host: string;
   let website: UmamiWebsite;
   try {
-    const client = await openInstance(instance);
-    website = await client.getWebsite(input.websiteId);
-    const now = Date.now();
-    await client.getStats(input.websiteId, {
-      startAt: now - DAY_MILLISECONDS,
-      endAt: now,
-    });
+    const resolved = await resolveCredentials(input);
+    host = resolved.host;
+    // Reading the website proves the key can view it, and so its stats.
+    website = await createUmamiClient(resolved).getWebsite(input.websiteId);
   } catch (error) {
-    return asProblem(error);
+    return { ok: false, problem: setupProblem(error) };
   }
-  const connection = await UmamiRepository.upsertConnection({
+  const connection = await AnalyticsKeyConnectionRepository.upsert({
     projectId: input.projectId,
     organizationId: input.organizationId,
-    instanceId: instance.id,
-    websiteId: website.id,
-    websiteName: website.name || website.domain || website.id,
-    websiteDomain: website.domain ?? null,
+    provider: AnalyticsProvider.Umami,
+    host,
+    encryptedApiKey: encrypted?.encryptedApiKey ?? null,
+    apiKeyHint: encrypted?.apiKeyHint ?? null,
+    siteId: website.id,
+    siteName: website.name,
     timeZone: input.timeZone,
     connectedByUserId: input.userId,
   });
-  return { connection };
-}
-
-async function getConnection(projectId: string) {
-  return UmamiRepository.getConnectionWithInstance(projectId);
-}
-
-/** The project's connection plus a ready client, for reports. */
-async function openConnection(projectId: string) {
-  const row = await UmamiRepository.getConnectionWithInstance(projectId);
-  if (!row) {
-    throw new UmamiError(
-      "umami_not_connected",
-      "Umami is not connected for this project.",
-    );
-  }
-  return {
-    connection: row.connection,
-    instance: row.instance,
-    client: await openInstance(row.instance),
-  };
+  await AnalyticsConnectionService.setActiveProvider(
+    input.projectId,
+    AnalyticsProvider.Umami,
+  );
+  return { ok: true, connection };
 }
 
 async function disconnect(projectId: string): Promise<void> {
-  await UmamiRepository.deleteConnection(projectId);
+  await AnalyticsKeyConnectionRepository.deleteByProjectId(
+    projectId,
+    AnalyticsProvider.Umami,
+  );
 }
 
-async function deleteInstance(input: {
-  organizationId: string;
-  instanceId: string;
-}): Promise<void> {
-  await UmamiRepository.deleteInstance(input.organizationId, input.instanceId);
+/** The project's saved Umami connection, if any. */
+async function getConnection(projectId: string) {
+  return AnalyticsKeyConnectionRepository.getByProjectId(
+    projectId,
+    AnalyticsProvider.Umami,
+  );
 }
 
 export const UmamiService = {
-  isEncryptionConfigured,
-  listInstances,
-  saveInstance,
-  listWebsites,
-  setWebsite,
   getConnection,
-  openConnection,
+  clientFor,
+  listWebsites,
+  connect,
   disconnect,
-  deleteInstance,
 };

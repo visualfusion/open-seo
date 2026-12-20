@@ -13,7 +13,8 @@ import {
   startLocalCheck,
   type getLocalTracker,
 } from "@/serverFunctions/local-seo";
-import { plural } from "./LocalParts";
+import { LocalCheckTrigger } from "@/shared/local-seo";
+import { formatLocalCost, plural } from "./LocalParts";
 
 type TrackerData = Awaited<ReturnType<typeof getLocalTracker>>;
 
@@ -41,10 +42,16 @@ export function CheckMeter({
   checkId: string;
 }) {
   const { locale, t } = useLocale();
-  const { estimate, scans } = data;
+  const { checks, estimate, scans } = data;
+  const scheduled =
+    checks.find((check) => check.id === checkId)?.trigger ===
+    LocalCheckTrigger.Scheduled;
   const done = scans
     .filter((scan) => scan.checkId === checkId)
     .reduce((total, scan) => total + (scan.summary?.completed ?? 0), 0);
+  const duration = scheduled
+    ? t("local_seo.duration_few_minutes")
+    : checkDurationLabel(estimate.keywords, estimate.points, t);
   return (
     <JobMeter
       label={t("local_seo.checking_short")}
@@ -64,7 +71,7 @@ export function CheckMeter({
           t("local_seo.point_plural"),
           locale,
         ),
-        duration: checkDurationLabel(estimate.keywords, estimate.points, t),
+        duration,
       })}
     />
   );
@@ -107,16 +114,7 @@ export function CheckDialog({
     },
   });
   const outOfCredits = getErrorCode(start.error) === "INSUFFICIENT_CREDITS";
-  // Credits are $0.001, so three decimals show the exact maximum.
-  const cost = estimate.costUsd.toLocaleString(
-    locale === "de" ? "de-DE" : "en-US",
-    {
-      style: "currency",
-      currency: "USD",
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 3,
-    },
-  );
+  const cost = formatLocalCost(estimate.costUsd);
   return (
     <GlassDialog
       className="o-area-local-seo"
@@ -127,9 +125,15 @@ export function CheckDialog({
               count: estimate.keywords,
             })
       }
-      description={t("local_seo.confirm_check_desc", {
-        title: tracker.title,
-      })}
+      description={
+        tracker.scheduleInterval !== "manual"
+          ? t("local_seo.confirm_check_desc_scheduled", {
+              title: tracker.title,
+            })
+          : t("local_seo.confirm_check_desc", {
+              title: tracker.title,
+            })
+      }
       onClose={onClose}
       busy={start.isPending}
       actions={

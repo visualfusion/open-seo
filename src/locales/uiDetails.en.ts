@@ -277,4 +277,20 @@ export const uiDetailsEn = {
   install_them_with: "Install them with",
   the_setup_prompt_installs_these: "The setup prompt installs these.",
   command: "Command",
+  agent_setup_connected_lede:
+    "When connected to OpenSEO, your agent can perform complex SEO tasks.",
+  agent_connected_to: "Connected to {name}",
+  agent_connected: "Your agent is connected",
+  agent_now_try_it_out: "Now try it out",
+  agent_open_in: "Open in {name}",
+  agent_copy_prompt: "Copy prompt",
+  agent_prompt_copied: "Prompt copied",
+  agent_other_agents: "Other agents (Claude Code, Codex, Grok Bot, etc.)",
+  agent_paste_setup_prompt: "Paste the setup prompt into your agent.",
+  consent_after_connecting: "After connecting, try asking",
+  openrouter_intro_prefix: "Set ",
+  openrouter_intro_suffix:
+    " to let OpenSEO research your website and suggest prompts for AI visibility. Other features work without it.",
+  openrouter_everyapp_intro:
+    "Prompt suggestions and website research run on OpenRouter. On Every App the gateway holds the key once, for every app.",
 };

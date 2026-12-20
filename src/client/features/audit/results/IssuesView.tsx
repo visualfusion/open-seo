@@ -1,3 +1,4 @@
+/* eslint-disable max-lines -- issue groups, filters, and detail table live together with i18n wiring */
 import { Fragment, useRef, useState, type KeyboardEvent } from "react";
 import {
   WarningIcon,
@@ -6,7 +7,11 @@ import {
   TreeStructureIcon,
   ArrowClockwiseIcon,
 } from "@phosphor-icons/react";
-import { fmtInt, SectionMessage, Spinner } from "@/client/components/optic";
+import {
+  fmtInt,
+  SectionMessage,
+  SkeletonRows,
+} from "@/client/components/optic";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -370,12 +375,10 @@ function PageList({
   }
   if (!pages) {
     return (
-      <div className="o-load-line" role="status">
-        <Spinner />
-        <span>
-          {t(optKey("grouping_issues"), { count: fmtInt(issueCount) })}
-        </span>
-      </div>
+      <SkeletonRows
+        label={t(optKey("grouping_issues"), { count: fmtInt(issueCount) })}
+        rows={Math.min(issueCount, 5)}
+      />
     );
   }
 

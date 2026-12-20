@@ -1,21 +1,25 @@
 import { lazy, Suspense, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { z } from "zod";
 import { revalidateLogic } from "@tanstack/react-form";
 import {
-  WarningIcon,
   ArrowLeftIcon,
   MagnifyingGlassMinusIcon,
   StorefrontIcon,
+  WarningIcon,
 } from "@phosphor-icons/react";
 import { useAppForm } from "@/client/components/form/useAppForm";
 import { GlassDialog, Spinner } from "@/client/components/optic";
 import { usePrewarmSerpLocations } from "@/client/components/usePrewarmSerpLocations";
+import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
 import { lookupLocalBusiness } from "@/serverFunctions/local-seo";
-import { useProjectMarket } from "@/client/features/projects/useProjectMarket";
-import { getIsoCountryCode } from "@/shared/keyword-locations";
+import {
+  getIsoCountryCode,
+  LOCATION_OPTIONS,
+} from "@/shared/keyword-locations";
 import { CityField, FieldBlock } from "./LocalFields";
 import { LocalListingChoices, type Listing } from "./LocalListingChoices";
 
@@ -33,6 +37,10 @@ export function ListingLookup({
   const { t } = useLocale();
   const market = useProjectMarket(projectId);
   const countryCode = market ? getIsoCountryCode(market.locationCode) : "us";
+  // The city search only covers the project's country, so say which one.
+  const countryLabel = LOCATION_OPTIONS.find(
+    (option) => option.code === market?.locationCode,
+  )?.label;
   usePrewarmSerpLocations(countryCode, Boolean(market));
   const [selected, setSelected] = useState(0);
   const lookup = useMutation({
@@ -177,6 +185,22 @@ export function ListingLookup({
                 value={field.state.value || undefined}
                 onChange={(next) => field.handleChange(next ?? "")}
                 countryCode={countryCode}
+                description={
+                  countryLabel ? (
+                    <>
+                      {t("local_seo.cities_in_country_prefix", {
+                        country: countryLabel,
+                      })}{" "}
+                      <Link
+                        to="/p/$projectId/settings"
+                        params={{ projectId }}
+                        className="o-ls-link"
+                      >
+                        {t("local_seo.change_link")}
+                      </Link>
+                    </>
+                  ) : undefined
+                }
                 error={field.state.meta.errors[0]?.message}
               />
             )}

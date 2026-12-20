@@ -288,4 +288,15 @@ export const localSeoDe = {
     "Jede Prüfung führt eine Suche pro Keyword an jedem Punkt aus.",
   delete_business_warning_short:
     "Keywords und Ranking-Verlauf werden ebenfalls gelöscht. Das kann nicht rückgängig gemacht werden.",
+  wait_for_check_before_saving_area:
+    "Warte, bis die laufende Prüfung abgeschlossen ist, bevor du deine Bereichsänderungen speicherst.",
+  duration_few_minutes: "wenige Minuten",
+  confirm_check_desc_scheduled:
+    "Wir durchsuchen Google Maps mobil von jedem Punkt im Bereich von {title}. Deine geplanten Prüfungen ändern sich nicht.",
+  each_check_costs_up_to: "Jede Prüfung kostet bis zu {cost}.",
+  each_scheduled_check_costs_up_to:
+    "Jede geplante Prüfung kostet bis zu {cost}.",
+  cities_in_country_prefix: "Städte in {country}, dem Land dieses Projekts.",
+  change_link: "Ändern",
+  next_check_label: "Nächste {date}",
 };

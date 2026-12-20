@@ -12,6 +12,7 @@ import { useLocale } from "@/client/lib/i18n";
 
 /** Top pages: the pages on the looked-up site that earn the most links. */
 export function PagesTable({
+  loading,
   rows,
   targetHost,
   sort,
@@ -19,6 +20,7 @@ export function PagesTable({
 }: {
   rows: TopPageRow[];
   targetHost: string;
+  loading?: boolean;
   sort: GridSort;
   onSort: (field: string) => void;
 }) {
@@ -52,7 +54,6 @@ export function PagesTable({
       width: "148px",
       align: "end",
       sortable: true,
-      hideBelow: 480,
       cell: (row) => <Count value={row.referringDomains} />,
     },
     {
@@ -62,7 +63,6 @@ export function PagesTable({
       width: "136px",
       align: "end",
       sortable: true,
-      hideBelow: 560,
       cell: (row) => (
         <Authority
           value={row.rank}
@@ -77,13 +77,15 @@ export function PagesTable({
       width: "116px",
       align: "end",
       sortable: true,
-      hideBelow: 720,
       cell: (row) => <Count value={row.brokenBacklinks} />,
     },
   ];
 
   return (
     <DataGrid
+      loading={loading ? 10 : false}
+      virtualize
+      scrollX
       actionsWidth="72px"
       label={t("backlinks.optic.view_top_pages")}
       columns={columns}

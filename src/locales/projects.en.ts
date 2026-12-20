@@ -64,7 +64,8 @@ export const projectsEn = {
     delete_confirm_title: "Delete “{name}” for good?",
     delete_confirm_button: "Delete permanently",
     delete_confirm_desc:
-      "This deletes the project and all of its data: audits, rank tracking, saved keywords, reports, AI visibility, and chats. It can't be undone.",
+      "This deletes the project and all its data, including audits, rank tracking, saved keywords, reports, and AI visibility results. It can't be undone.",
+    website_setup_missing_domain: "Add a website for {name}, or remove it.",
   },
   no_access: {
     title: "No projects yet",

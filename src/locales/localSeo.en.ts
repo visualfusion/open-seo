@@ -272,4 +272,14 @@ export const localSeoEn = {
   start_step_3_desc: "Each check runs one search per keyword at every point.",
   delete_business_warning_short:
     "Its keywords and ranking history are deleted too. This can't be undone.",
+  wait_for_check_before_saving_area:
+    "Wait for the current check to finish before saving your area changes.",
+  duration_few_minutes: "a few minutes",
+  confirm_check_desc_scheduled:
+    "We search Google Maps on mobile from every point of {title}'s area. Your scheduled checks don't change.",
+  each_check_costs_up_to: "Each check costs up to {cost}.",
+  each_scheduled_check_costs_up_to: "Each scheduled check costs up to {cost}.",
+  cities_in_country_prefix: "Cities in {country}, this project's country.",
+  change_link: "Change",
+  next_check_label: "Next {date}",
 };

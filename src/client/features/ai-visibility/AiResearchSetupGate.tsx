@@ -10,7 +10,7 @@ import { useLocale } from "@/client/lib/i18n";
 import { isEveryAppClientAuthMode } from "@/lib/auth-mode";
 import { projectsQueryOptions } from "@/client/features/projects/projectQueries";
 import { WebsiteResearchProgress } from "@/client/features/projects/WebsiteResearchProgress";
-import { OpenRouterKeyGate } from "./OpenRouterKeyGate";
+import { OpenRouterKeySetup } from "./OpenRouterKeySetup";
 import { WebsiteSetupReview } from "@/client/features/projects/WebsiteSetupReview";
 import { startAiResearchSetup } from "@/serverFunctions/ai-visibility";
 import { updateProjectContext } from "@/serverFunctions/projectContext";
@@ -25,7 +25,7 @@ import {
   aiTrackerQueryOptions,
   aiVisibilityKey,
 } from "./shared";
-import { GateFrame } from "@/client/features/projects/GateFrame";
+import { GateFrame, GateLoading } from "@/client/features/projects/GateFrame";
 
 /** What the page offers once set up, said before setup starts. */
 export type AiSetupIntro = { title: string; body: string };
@@ -136,7 +136,7 @@ export function AiResearchSetupGate({
     // loadSetupResults only reads projectId, which keys this gate.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [finishing]);
-  if (setup.isPending) return null;
+  if (setup.isPending) return <GateLoading />;
   if (setup.isError)
     return (
       <AiQueryError
@@ -147,122 +147,120 @@ export function AiResearchSetupGate({
       />
     );
   if (status === "ready" && !finishing) return children;
+  if (status === "needs_openrouter_key")
+    return (
+      <OpenRouterKeySetup
+        onConfirm={() => void setup.refetch()}
+        pending={setup.isFetching}
+      />
+    );
   const data = setup.data;
-  // Saved results open without an OpenRouter key; only setup needs one.
-  return (
-    <OpenRouterKeyGate projectId={projectId}>{renderSetup()}</OpenRouterKeyGate>
-  );
-
-  function renderSetup() {
-    if (data.review)
-      return (
-        <GateFrame>
-          <WebsiteSetupReview
-            projectId={projectId}
-            research={data.review}
-            saving={save.isPending}
-            error={save.isError}
-            onSave={(accepted) => save.mutate(accepted)}
-          />
-        </GateFrame>
-      );
-    if (status === "running" || start.isPending || finishing)
-      return (
-        <GateFrame>
-          <WebsiteResearchProgress
-            missingOverview={data.missingOverview}
-            missingCompetitors={data.missingCompetitors}
-            note={t("ai_visibility.details.you_can_leave_the_page")}
-          />
-        </GateFrame>
-      );
-    const failed = status === "failed" || start.isError;
-    const unreadable = !start.isError && data.failure === "website_unreadable";
+  if (data.review)
     return (
       <GateFrame>
-        <Panel labelledBy="ai-setup-title">
-          <div className="o-msg o-msg-page">
-            <span className="o-ic">
-              <SparkleIcon aria-hidden />
-            </span>
-            <h3 id="ai-setup-title">
-              {intro === TRACKING_INTRO
-                ? t("ai_visibility.details.setup_heading")
-                : intro.title}
-            </h3>
-            <p>
-              {intro === TRACKING_INTRO
-                ? t("ai_visibility.details.setup_body")
-                : intro.body}
-            </p>
-            {getErrorCode(start.error) === "INSUFFICIENT_CREDITS" ? (
-              <div className="mt-4">
-                <InsufficientCreditsError
-                  title={t(
-                    "ai_visibility.details.we_couldn_t_set_up_ai_visibility",
-                  )}
-                />
-              </div>
-            ) : failed ? (
-              <div className="o-error-strip av-error mt-4" role="alert">
-                <WarningIcon aria-hidden />
-                <span>
-                  {unreadable
-                    ? t("ai_visibility.details.we_couldn_t_read_protection_may")
-                    : !start.isError && data.failure === "subrequest_limit"
-                      ? t("ai_visibility.details.subrequest_limit")
-                      : isEveryAppClientAuthMode()
-                        ? t(
-                            "ai_visibility.details.we_couldn_t_finish_it_needs_treg",
-                          )
-                        : t(
-                            "ai_visibility.details.we_couldn_t_finish_try_again",
-                          )}
-                </span>
-              </div>
-            ) : null}
-            {unreadable && (
-              <Field className="mt-4 max-w-[520px]">
-                <FieldLabel htmlFor="business-overview">
-                  {t("ai_visibility.details.what_you_sell_who_and_where")}
-                </FieldLabel>
-                <Textarea
-                  id="business-overview"
-                  value={overview}
-                  onChange={(event) => setOverview(event.target.value)}
-                  maxLength={PROSE_MAX_CHARS}
-                  rows={4}
-                />
-                {saveOverview.isError && (
-                  <p className="text-sm text-(--o-bad)">
-                    {t("ai_visibility.details.we_couldn_t_save_try_again")}
-                  </p>
-                )}
-              </Field>
-            )}
-            <div className="o-actions">
-              <button
-                type="button"
-                className="o-btn o-btn-primary"
-                disabled={saveOverview.isPending || start.isPending}
-                onClick={() =>
-                  overview.trim() ? saveOverview.mutate() : start.mutate()
-                }
-              >
-                {saveOverview.isPending ? <Spinner size="xs" /> : null}
-                {failed
-                  ? t("ui.error_boundary.try_again")
-                  : t("ai_visibility.details.start_research")}
-              </button>
-              <span className="o-setup-note">
-                {isEveryAppClientAuthMode()
-                  ? t("ai_visibility.details.setup_cost_everyapp")
-                  : t("ai_visibility.details.setup_cost_credits")}
-              </span>
-            </div>
-          </div>
-        </Panel>
+        <WebsiteSetupReview
+          projectId={projectId}
+          research={data.review}
+          saving={save.isPending}
+          error={save.isError}
+          onSave={(accepted) => save.mutate(accepted)}
+        />
       </GateFrame>
     );
-  }
+  if (status === "running" || start.isPending || finishing)
+    return (
+      <GateFrame>
+        <WebsiteResearchProgress
+          missingOverview={data.missingOverview}
+          missingCompetitors={data.missingCompetitors}
+          note={t("ai_visibility.details.you_can_leave_the_page")}
+        />
+      </GateFrame>
+    );
+  const failed = status === "failed" || start.isError;
+  const unreadable = !start.isError && data.failure === "website_unreadable";
+  return (
+    <GateFrame>
+      <Panel labelledBy="ai-setup-title">
+        <div className="o-msg o-msg-page">
+          <span className="o-ic">
+            <SparkleIcon aria-hidden />
+          </span>
+          <h3 id="ai-setup-title">
+            {intro === TRACKING_INTRO
+              ? t("ai_visibility.details.setup_heading")
+              : intro.title}
+          </h3>
+          <p>
+            {intro === TRACKING_INTRO
+              ? t("ai_visibility.details.setup_body")
+              : intro.body}
+          </p>
+          {getErrorCode(start.error) === "INSUFFICIENT_CREDITS" ? (
+            <div className="mt-4">
+              <InsufficientCreditsError
+                title={t(
+                  "ai_visibility.details.we_couldn_t_set_up_ai_visibility",
+                )}
+              />
+            </div>
+          ) : failed ? (
+            <div className="o-error-strip av-error mt-4" role="alert">
+              <WarningIcon aria-hidden />
+              <span>
+                {unreadable
+                  ? t("ai_visibility.details.we_couldn_t_read_protection_may")
+                  : !start.isError && data.failure === "subrequest_limit"
+                    ? t("ai_visibility.details.subrequest_limit")
+                    : isEveryAppClientAuthMode()
+                      ? t(
+                          "ai_visibility.details.we_couldn_t_finish_it_needs_treg",
+                        )
+                      : t("ai_visibility.details.we_couldn_t_finish_try_again")}
+              </span>
+            </div>
+          ) : null}
+          {unreadable && (
+            <Field className="mt-4 max-w-[520px]">
+              <FieldLabel htmlFor="business-overview">
+                {t("ai_visibility.details.what_you_sell_who_and_where")}
+              </FieldLabel>
+              <Textarea
+                id="business-overview"
+                value={overview}
+                onChange={(event) => setOverview(event.target.value)}
+                maxLength={PROSE_MAX_CHARS}
+                rows={4}
+              />
+              {saveOverview.isError && (
+                <p className="text-sm text-(--o-bad)">
+                  {t("ai_visibility.details.we_couldn_t_save_try_again")}
+                </p>
+              )}
+            </Field>
+          )}
+          <div className="o-actions">
+            <button
+              type="button"
+              className="o-btn o-btn-primary"
+              disabled={saveOverview.isPending || start.isPending}
+              onClick={() =>
+                overview.trim() ? saveOverview.mutate() : start.mutate()
+              }
+            >
+              {saveOverview.isPending ? <Spinner size="xs" /> : null}
+              {failed
+                ? t("ui.error_boundary.try_again")
+                : t("ai_visibility.details.start_research")}
+            </button>
+            <span className="o-setup-note">
+              {isEveryAppClientAuthMode()
+                ? t("ai_visibility.details.setup_cost_everyapp")
+                : t("ai_visibility.details.setup_cost_credits")}
+            </span>
+          </div>
+        </div>
+      </Panel>
+    </GateFrame>
+  );
 }

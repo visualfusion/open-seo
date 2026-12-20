@@ -1,111 +1,60 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRightIcon, CheckIcon } from "@phosphor-icons/react";
-import { AgentList } from "./AgentList";
+import { AgentSetupPanel } from "./AgentSetupPanel";
 import { ONE_CLICK_INSTALLS } from "./agentInstalls";
-import { AgentSetupPanel, AGENT_SETUP_DOCS_URL } from "./AgentSetupPanel";
 import { getAgentSetupPrompt } from "./agentSetupPrompt";
-import { captureClientEvent } from "@/client/lib/posthog";
+import { getAgentStarterPrompt } from "./agentStarterPrompt";
 import { useLocale } from "@/client/lib/i18n";
 import { WizardFooter } from "@/client/features/onboarding/WizardFooter";
-import { Btn, btnClass } from "@/client/components/optic";
-import { getMcpAuthorizedAt } from "@/serverFunctions/onboarding";
+import { Btn, btnClass, CopyButton } from "@/client/components/optic";
+import { captureClientEvent } from "@/client/lib/posthog";
+import { getOnboardingAgent } from "@/serverFunctions/onboarding";
 
-/** Last onboarding step. Onboarding finishes when the user clicks Go to
- *  dashboard, or when their agent connects over MCP (the server marks it). */
 export function AgentSetup({
+  onConnected,
   onFinish,
   onBack,
 }: {
+  onConnected: () => void;
   onFinish: () => void;
   onBack: () => void;
 }) {
   const { t } = useLocale();
-  const prompt = getAgentSetupPrompt(window.location.origin);
-  const [copied, setCopied] = useState(false);
-  // Once the user copies the prompt or opens an agent listing, Go to dashboard
-  // becomes the main button.
-  const [startedSetup, setStartedSetup] = useState(false);
-  // Polls while the tab is visible, so the step moves on within a few seconds
-  // of the user returning from their agent.
-  const { data } = useQuery({
-    queryKey: ["mcpAuthorizedAt"],
-    queryFn: () => getMcpAuthorizedAt(),
-    // Stop once connected: the step is done and moves on by itself.
-    refetchInterval: (query) =>
-      query.state.data?.authorizedAt ? false : 3_000,
+  const { data: connection } = useQuery({
+    queryKey: ["onboardingAgent"],
+    queryFn: () => getOnboardingAgent(),
+    refetchInterval: (query) => (query.state.data ? false : 3_000),
   });
-  const connected = Boolean(data?.authorizedAt);
 
-  // Leave "Connected" on screen briefly before moving on.
-  const finish = useEffectEvent(onFinish);
+  // Manual connections don't complete onboarding through the OAuth callback.
+  // Save once on confirmation, without navigating away from the first task.
+  const connected = Boolean(connection);
+  const saveCompletion = useEffectEvent(onConnected);
   useEffect(() => {
-    if (!connected) return;
-    const timer = setTimeout(finish, 1_500);
-    return () => clearTimeout(timer);
+    if (connected) saveCompletion();
   }, [connected]);
 
   return (
     <div>
-      <div className="mb-8">
-        <h1 className="o-ob-title">{t("ai.setup.title")}</h1>
-        <p className="o-ob-lede">{t("ai.panel.description")}</p>
-        <AgentList />
-      </div>
-      <AgentSetupPanel
-        prompt={prompt}
-        copyVariant={startedSetup ? "secondary" : "primary"}
-        onCopy={() => {
-          setCopied(true);
-          setStartedSetup(true);
-          captureClientEvent("onboarding:setup_prompt_copy");
-        }}
-        actions={ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
-          <a
-            key={agent}
-            href={href}
-            target="_blank"
-            rel="noreferrer"
-            className={btnClass("secondary", "lg")}
-            onClick={() => {
-              setStartedSetup(true);
-              captureClientEvent("onboarding:add_to_agent_click", { agent });
-            }}
-          >
-            <Icon aria-hidden />
-            {/* "Add to" drops on narrow screens so both buttons fit one row. */}
-            <span>
-              <span className="max-sm:sr-only">{t("ai.details.add_to")} </span>
-              {name}
-            </span>
-          </a>
-        ))}
-      >
-        {connected ? (
-          <p role="status" className="o-ob-plugin-ok">
-            <CheckIcon aria-hidden />
-            {t("settings.connected_agents_connected")}
+      {connection ? (
+        <FirstTask {...connection} />
+      ) : (
+        <>
+          <h1 className="o-ob-title">{t("ui.details.connect_your_agent")}</h1>
+          <p className="o-ob-lede">
+            {t("ui.details.agent_setup_connected_lede")}
           </p>
-        ) : copied ? (
-          <p className="o-ob-plugin-note">
-            {t("ai.details.paste_it_into_your_the_connection")}
-          </p>
-        ) : null}
-        <p className="o-ob-manual">
-          Using another client?{" "}
-          <a href={AGENT_SETUP_DOCS_URL} target="_blank" rel="noreferrer">
-            Manual setup
-          </a>
-        </p>
-      </AgentSetupPanel>
+          <AgentSetupPanel
+            prompt={getAgentSetupPrompt(window.location.origin)}
+          />
+        </>
+      )}
       <div className="o-ob-agent-foot">
         <WizardFooter
-          onBack={onBack}
+          onBack={connection ? undefined : onBack}
           continueAction={
-            <Btn
-              variant={startedSetup ? "primary" : "secondary"}
-              onClick={onFinish}
-            >
+            <Btn variant="quiet" onClick={onFinish}>
               {t("ai.onboarding.go_to_dashboard")}{" "}
               <ArrowRightIcon aria-hidden />
             </Btn>
@@ -113,5 +62,54 @@ export function AgentSetup({
         />
       </div>
     </div>
+  );
+}
+
+function FirstTask({
+  webChat,
+  domain,
+}: NonNullable<Awaited<ReturnType<typeof getOnboardingAgent>>>) {
+  const { t } = useLocale();
+  const chat = ONE_CLICK_INSTALLS.find(({ agent }) => agent === webChat);
+  const { question, prompt } = getAgentStarterPrompt(domain);
+
+  return (
+    <>
+      <p className="o-ob-connected" role="status">
+        <CheckIcon className="size-5 text-(--o-good)" aria-hidden />
+        {chat
+          ? t("ui.details.agent_connected_to", { name: chat.name })
+          : t("ui.details.agent_connected")}
+      </p>
+      <h1 className="o-ob-title">{t("ui.details.agent_now_try_it_out")}</h1>
+      <p className="o-ob-question">{question}</p>
+      <div className="mt-6 flex flex-col">
+        {chat ? (
+          <a
+            className={btnClass("primary", "lg")}
+            href={chat.newChatUrl(prompt)}
+            target="_blank"
+            rel="noreferrer"
+            onClick={() =>
+              captureClientEvent("onboarding:open_in_agent_click", {
+                agent: chat.agent,
+              })
+            }
+          >
+            <chat.Icon aria-hidden />
+            {t("ui.details.agent_open_in", { name: chat.name })}
+          </a>
+        ) : (
+          <CopyButton
+            variant="primary"
+            size="lg"
+            value={prompt}
+            label={t("ui.details.agent_copy_prompt")}
+            successMessage={t("ui.details.agent_prompt_copied")}
+            onCopy={() => captureClientEvent("onboarding:agent_prompt_copy")}
+          />
+        )}
+      </div>
+    </>
   );
 }

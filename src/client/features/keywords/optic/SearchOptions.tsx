@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { useId, useRef } from "react";
 import { CheckIcon, SlidersHorizontalIcon } from "@phosphor-icons/react";
 import { useLocale } from "@/client/lib/i18n";
 import {
@@ -53,6 +53,7 @@ export function SearchOptions({
   } = controller;
   const clickstreamId = useId();
   const groupId = useId();
+  const popupRef = useRef<HTMLDivElement>(null);
 
   return (
     <controlsForm.Subscribe selector={(state) => state.values}>
@@ -93,7 +94,15 @@ export function SearchOptions({
                 <span className="o-badge">{changedCount}</span>
               ) : null}
             </PopoverTrigger>
-            <PopoverContent align="end" sideOffset={10} className="o-pop gap-0">
+            <PopoverContent
+              ref={popupRef}
+              align="end"
+              sideOffset={10}
+              className="o-pop gap-0"
+              // A click opens onto the popup, so no control lights a focus
+              // ring nobody asked for; the keyboard still lands on the first.
+              initialFocus={(type) => type === "keyboard" || popupRef.current}
+            >
               <div className="o-pop-h">
                 <b>{t("keywords.options.title")}</b>
                 <span>{t("keywords.optic.apply_next_search")}</span>

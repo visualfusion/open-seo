@@ -1,55 +1,63 @@
-import type { ReactNode } from "react";
-import { PackageIcon } from "@phosphor-icons/react";
-import { CopyButton } from "@/client/components/optic";
-import type { BtnVariant } from "@/client/components/optic/Button";
+import { CaretDownIcon } from "@phosphor-icons/react";
+import { ONE_CLICK_INSTALLS } from "./agentInstalls";
+import { btnClass, CopyButton } from "@/client/components/optic";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/client/components/ui/collapsible";
 import { useLocale } from "@/client/lib/i18n";
+import { captureClientEvent } from "@/client/lib/posthog";
 
 export const AGENT_SETUP_DOCS_URL = "https://openseo.so/docs/agent-setup";
-export function AgentSetupPanel({
-  prompt,
-  onCopy,
-  copyVariant = "primary",
-  actions,
-  children,
-}: {
-  prompt: string;
-  onCopy?: () => void;
-  copyVariant?: BtnVariant;
-  /** Buttons shown side by side under the copy button, e.g. one-click installs. */
-  actions?: ReactNode;
-  /** Shown under the copy button, e.g. what to do after copying. */
-  children?: ReactNode;
-}) {
+
+export function AgentSetupPanel({ prompt }: { prompt: string }) {
   const { t } = useLocale();
-  // Sits straight on the onboarding card: one surface, no box inside it.
   return (
-    <>
-      <div className="o-ob-plugin">
-        <div className="o-ob-plugin-head">
-          <span className="o-ob-plugin-ic">
-            <PackageIcon aria-hidden />
-          </span>
-          <div>
-            <p className="o-ob-plugin-name">{t("ai.panel.plugin_title")}</p>
-            <p className="o-ob-plugin-meta">{t("ai.panel.plugin_subtitle")}</p>
+    <div className="mt-6 flex flex-col gap-3">
+      {ONE_CLICK_INSTALLS.map(({ agent, name, href, Icon }) => (
+        <a
+          key={agent}
+          href={href}
+          target="_blank"
+          rel="noreferrer"
+          className={btnClass("primary", "lg")}
+          onClick={() =>
+            captureClientEvent("onboarding:add_to_agent_click", { agent })
+          }
+        >
+          <Icon aria-hidden />
+          {t("ai.details.add_to")} {name}
+        </a>
+      ))}
+      <Collapsible>
+        <CollapsibleTrigger className="o-ob-disclosure min-h-6 text-left text-balance pointer-coarse:min-h-11">
+          <CaretDownIcon aria-hidden className="shrink-0" />
+          {t("ui.details.agent_other_agents")}
+        </CollapsibleTrigger>
+        <CollapsibleContent className="pt-3">
+          <p className="o-auth-text">
+            {t("ui.details.agent_paste_setup_prompt")}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <CopyButton
+              size="md"
+              value={prompt}
+              label={t("ai.panel.copy_button")}
+              successMessage={t("ai.panel.copy_success")}
+              onCopy={() => captureClientEvent("onboarding:setup_prompt_copy")}
+            />
+            <a
+              href={AGENT_SETUP_DOCS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className={btnClass("quiet")}
+            >
+              {t("ai.panel.manual_setup")}
+            </a>
           </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <CopyButton
-            variant={copyVariant}
-            size="lg"
-            className="w-full"
-            value={prompt}
-            label={t("ai.panel.copy_button")}
-            successMessage={t("ai.panel.copy_success")}
-            onCopy={onCopy}
-          />
-          {actions ? (
-            <div className="o-ob-plugin-actions">{actions}</div>
-          ) : null}
-        </div>
-        {children}
-      </div>
-    </>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   );
 }

@@ -1,14 +1,15 @@
-import { FilterChip, FilterSheet, fmtInt } from "@/client/components/optic";
 import { useMemo, useState } from "react";
-import { MinusIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
-import { fmtCompact, RangeFilter, rangeText } from "@/client/components/optic";
 import { getTranslation, useLocale } from "@/client/lib/i18n";
 import {
-  cpcRangeFormat,
-  formatAmount,
-  fromUsd,
-  type Money,
-} from "@/client/lib/money";
+  FilterActions,
+  FilterChip,
+  FilterSheet,
+  WordFilter,
+  fmtCompact,
+  rangeText,
+} from "@/client/components/optic";
+import { formatAmount, type Money } from "@/client/lib/money";
+import { KeywordMetricFilters } from "@/client/components/KeywordMetricFilters";
 import { useMoney } from "@/client/lib/useMoney";
 import type { RankTrackingRow } from "@/types/schemas/rank-tracking";
 import {
@@ -182,12 +183,6 @@ export function FilterControls({
   );
 }
 
-const VOLUME_STOPS = [
-  0, 10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000, 500000, 1000000,
-];
-const CPC_STOPS = [0, 0.25, 0.5, 1, 2, 3, 5, 8, 12, 20, 35, 50];
-const KD_STOPS = Array.from({ length: 21 }, (_, index) => index * 5);
-
 function FilterPanel({
   rows,
   values,
@@ -220,36 +215,11 @@ function FilterPanel({
       </div>
       <div className="o-filter-body">
         <div className="o-fgroup">
-          <div className="o-terms">
-            <label>
-              <span>{t("ranks.details.include_words")}</span>
-              <span className="o-field">
-                <MagnifyingGlassIcon aria-hidden />
-                <input
-                  value={values.include}
-                  placeholder={t("ranks.details.include_words_placeholder")}
-                  aria-label={t("ranks.details.include_words_aria")}
-                  onChange={(event) =>
-                    onChange({ include: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-            <label>
-              <span>{t("ranks.details.exclude_words")}</span>
-              <span className="o-field">
-                <MinusIcon aria-hidden />
-                <input
-                  value={values.exclude}
-                  placeholder={t("ranks.details.exclude_words_placeholder")}
-                  aria-label={t("ranks.details.exclude_words_aria")}
-                  onChange={(event) =>
-                    onChange({ exclude: event.target.value })
-                  }
-                />
-              </span>
-            </label>
-          </div>
+          <WordFilter
+            values={values}
+            onChange={onChange}
+            placeholders={{ include: "audit, checker", exclude: "free, jobs" }}
+          />
         </div>
 
         {devices.includes("desktop") ? (
@@ -287,76 +257,27 @@ function FilterPanel({
           />
         ) : null}
 
-        <RangeFilter
-          title={t("ranks.filters.volume")}
-          stops={VOLUME_STOPS}
-          openEnded
-          data={rows.map((row) => row.searchVolume)}
-          min={values.minVolume}
-          max={values.maxVolume}
-          format={(n) => fmtCompact(n)}
-          onChange={(min, max) => onChange({ minVolume: min, maxVolume: max })}
-          presets={[
-            { label: t("ranks.details.under_1k"), min: "", max: "999" },
-            { label: "100+", min: "100", max: "" },
-            { label: "1K+", min: "1000", max: "" },
-            { label: "10K+", min: "10000", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title={t("ranks.filters.kd")}
-          stops={KD_STOPS}
-          data={rows.map((row) => row.keywordDifficulty)}
-          min={values.minKd}
-          max={values.maxKd}
-          format={(n) => String(n)}
-          onChange={(min, max) => onChange({ minKd: min, maxKd: max })}
-          presets={[
-            { label: t("ranks.details.kd_easy"), min: "", max: "29" },
-            { label: t("ranks.details.kd_medium"), min: "30", max: "49" },
-            { label: t("ranks.details.kd_hard"), min: "50", max: "69" },
-            { label: t("ranks.details.kd_very_hard"), min: "70", max: "" },
-          ]}
-        />
-        <RangeFilter
-          title={t("ranks.details.cost_per_click")}
-          {...cpcRangeFormat(money)}
-          stops={CPC_STOPS}
-          openEnded
-          step="0.01"
-          data={rows.map((row) =>
-            row.cpc == null ? null : fromUsd(row.cpc, money),
-          )}
-          min={values.minCpc}
-          max={values.maxCpc}
-          onChange={(min, max) => onChange({ minCpc: min, maxCpc: max })}
+        <KeywordMetricFilters
+          rows={rows}
+          money={money}
+          volume={{
+            min: values.minVolume,
+            max: values.maxVolume,
+            onChange: (minVolume, maxVolume) =>
+              onChange({ minVolume, maxVolume }),
+          }}
+          values={values}
+          onChange={onChange}
         />
       </div>
-      <div className="o-filter-foot">
-        <button
-          type="button"
-          className="o-btn o-btn-quiet o-sm"
-          disabled={!hasAny}
-          onClick={() => onChange(EMPTY_FILTERS)}
-        >
-          {t("ranks.filters.clear_all")}
-        </button>
-        <button
-          type="button"
-          className="o-btn o-btn-primary o-sm"
-          aria-live="polite"
-          onClick={onApply}
-        >
-          {shown === 0
-            ? t("ranks.details.no_keywords_match")
-            : shown === rows.length
-              ? t("ranks.details.show_all_keywords", { count: fmtInt(shown) })
-              : t("ranks.details.show_some_keywords", {
-                  shown: fmtInt(shown),
-                  total: fmtInt(rows.length),
-                })}
-        </button>
-      </div>
+      <FilterActions
+        active={hasAny}
+        onClear={() => onChange(EMPTY_FILTERS)}
+        onApply={onApply}
+        shown={shown}
+        total={rows.length}
+        noun="keywords"
+      />
     </>
   );
 }

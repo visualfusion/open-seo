@@ -1,6 +1,5 @@
-import { WarningIcon, ArrowClockwiseIcon } from "@phosphor-icons/react";
-import { Spinner } from "@/client/components/optic";
-import { GetCreditsButton } from "@/client/features/billing/InsufficientCreditsError";
+import { WarningIcon } from "@phosphor-icons/react";
+import { PaidSearchActions } from "@/client/features/billing/PaidSearchActions";
 import { getErrorCode } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
 
@@ -27,18 +26,12 @@ export function SearchError({
 }) {
   const { t } = useLocale();
   const outOfCredits = getErrorCode(error) === "INSUFFICIENT_CREDITS";
-  const action = outOfCredits ? (
-    <GetCreditsButton />
-  ) : (
-    <button
-      type="button"
-      className="o-btn o-btn-secondary o-sm"
-      onClick={onRetry}
-      disabled={retrying}
-    >
-      {retrying ? <Spinner size="xs" /> : <ArrowClockwiseIcon aria-hidden />}
-      {t("ui.error_boundary.try_again")}
-    </button>
+  const action = (
+    <PaidSearchActions
+      outOfCredits={outOfCredits}
+      onRetry={onRetry}
+      retrying={retrying}
+    />
   );
 
   if (inline) {

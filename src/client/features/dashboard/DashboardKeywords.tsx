@@ -5,7 +5,7 @@ import { CaretRightIcon } from "@phosphor-icons/react";
 import { fmtCompact, fmtInt, Seg } from "@/client/components/optic";
 import { useLocale } from "@/client/lib/i18n";
 import { GoogleConnectionCard } from "@/client/features/integrations/GoogleConnectionCard";
-import { getSearchPerformanceReport } from "@/serverFunctions/searchPerformance";
+import { getSearchPerformanceOpportunities } from "@/serverFunctions/searchPerformance";
 import {
   getDashboardEmergingQueries,
   getDashboardKeywords,
@@ -67,9 +67,9 @@ export function DashboardKeywords({
     retry: false,
   });
   const striking = useQuery({
-    queryKey: ["dashboardGscReport", projectId, siteUrl, "last_28_days"],
+    queryKey: ["dashboardGscOpportunities", projectId, siteUrl, "last_28_days"],
     queryFn: () =>
-      getSearchPerformanceReport({
+      getSearchPerformanceOpportunities({
         data: { projectId, dateRange: "last_28_days" },
       }),
     enabled: connected && source === "striking",
@@ -90,7 +90,7 @@ export function DashboardKeywords({
     source === "striking"
       ? striking.data && {
           connected: striking.data.connected,
-          rows: striking.data.connected ? striking.data.strikingDistance : [],
+          rows: striking.data.connected ? striking.data.rows : [],
         }
       : cached?.value;
   if (result && !result.connected)

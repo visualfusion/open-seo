@@ -268,6 +268,9 @@ export const billingDetailsEn = {
   refills_on: "Refills {v1}",
   top_ups_label: "Top-ups",
   free_credits_banner_used: "You’ve used your free credits.",
+  free_credits_used_amount: "You’ve used your ${amount} of free credits.",
+  free_credits_left_amount: "${remaining} of your ${total} free credits left.",
+  upgrade_to_base: "Upgrade to Base",
   to_get_monthly_credits: "to get ${v1} of credits every month.",
   auto_reload_card_failed_banner:
     "You’re out of credits and auto-reload couldn’t charge your card.",

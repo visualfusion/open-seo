@@ -244,6 +244,7 @@ function LatestTable({
   if (rows.length === 0) return null;
   return (
     <DataGrid
+      virtualize
       label={t("local_seo.tracked_keywords")}
       columns={columns}
       rows={sorted}

@@ -242,6 +242,7 @@ export function KeywordTable({
 
   return (
     <DataGrid
+      virtualize
       label={t("ranks.details.tracked_keywords")}
       columns={columns}
       rows={rows}

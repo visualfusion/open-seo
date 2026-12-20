@@ -9,7 +9,7 @@ import {
   XIcon,
 } from "@phosphor-icons/react";
 import { cn } from "cn";
-import { Spinner } from "@/client/components/optic";
+import { SkeletonRows } from "@/client/components/optic";
 import { getStandardErrorMessage } from "@/client/lib/error-messages";
 import { useLocale } from "@/client/lib/i18n";
 import { aiTrackerQueryOptions } from "@/client/features/ai-visibility/shared";
@@ -190,10 +190,10 @@ export function PromptStartPanels({
             </Link>
           </div>
           {trackerQuery.isPending ? (
-            <div className="o-serp-wait">
-              <Spinner />
-              <p>{t("brand_lookup.details.pe_loading_tracked_prompts")}</p>
-            </div>
+            <SkeletonRows
+              label={t("brand_lookup.details.pe_loading_tracked_prompts")}
+              rows={3}
+            />
           ) : trackerQuery.isError ? (
             <div className="o-msg o-compact" role="alert">
               <h3>

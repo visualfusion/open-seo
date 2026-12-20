@@ -5,20 +5,24 @@ import { safeHostname } from "@/shared/safe-url";
 import { ActivationRepository } from "@/server/features/activation/repositories/ActivationRepository";
 import { AuditRepository } from "@/server/features/audit/repositories/AuditRepository";
 import { getIssueTypePageCountsForAudit } from "@/server/features/audit/repositories/auditSummaryQueries";
-import { Ga4ConnectionRepository } from "@/server/features/ga4/repositories/Ga4ConnectionRepository";
+import { AnalyticsConnectionService } from "@/server/features/analytics/services/AnalyticsConnectionService";
+import { AnalyticsProvider } from "@/shared/analytics";
 import { GscConnectionRepository } from "@/server/features/gsc/repositories/GscConnectionRepository";
-import { UmamiRepository } from "@/server/features/umami/repositories/UmamiRepository";
 import { ReportRepository } from "@/server/features/reports/repositories/ReportRepository";
 
 export type DashboardActivation = {
   domain: string | null;
+  /** Older open tabs still read this shape when they refetch on focus. */
   ga4: {
     connected: boolean;
     propertyDisplayName: string | null;
     cardDismissedAt: string | null;
   };
+  analytics: {
+    provider: AnalyticsProvider | null;
+    cardDismissedAt: string | null;
+  };
   gsc: { connected: boolean; siteUrl: string | null };
-  umami: { connected: boolean; websiteName: string | null };
   mcp: {
     authorizedAt: string | null;
     firstToolCallAt: string | null;
@@ -63,9 +67,8 @@ async function getActivation(input: {
   domain: string | null;
 }): Promise<DashboardActivation> {
   const [
-    ga4,
+    analytics,
     gsc,
-    umami,
     orgActivation,
     projectActivation,
     projectCount,
@@ -75,9 +78,8 @@ async function getActivation(input: {
     hasAudit,
     hasSkillReport,
   ] = await Promise.all([
-    Ga4ConnectionRepository.getByProjectId(input.projectId),
+    AnalyticsConnectionService.listProjectAnalytics(input.projectId),
     GscConnectionRepository.getByProjectId(input.projectId),
-    UmamiRepository.getConnection(input.projectId),
     ActivationRepository.getOrganizationActivation(input.organizationId),
     ActivationRepository.getProjectActivation(input.projectId),
     ProjectRepository.countProjects(input.organizationId),
@@ -88,21 +90,24 @@ async function getActivation(input: {
     ReportRepository.hasSkillReportInOrganization(input.organizationId),
   ]);
 
+  const ga4 = analytics.connected.find(
+    (connection) => connection.provider === AnalyticsProvider.GoogleAnalytics,
+  );
   return {
     domain: input.domain,
     hasMultipleProjects: projectCount > 1,
     hasTeammate,
     dismissedSteps: dismissals.skippedSteps,
     ga4: {
-      connected: ga4 !== null,
-      propertyDisplayName: ga4?.propertyDisplayName ?? null,
-      cardDismissedAt: projectActivation?.ga4CardDismissedAt ?? null,
+      connected: !!ga4,
+      propertyDisplayName: ga4?.siteName ?? null,
+      cardDismissedAt: projectActivation?.analyticsCardDismissedAt ?? null,
+    },
+    analytics: {
+      provider: analytics.active?.provider ?? null,
+      cardDismissedAt: projectActivation?.analyticsCardDismissedAt ?? null,
     },
     gsc: { connected: gsc !== null, siteUrl: gsc?.siteUrl ?? null },
-    umami: {
-      connected: umami !== null,
-      websiteName: umami?.websiteName ?? null,
-    },
     mcp: {
       authorizedAt: orgActivation?.firstMcpAuthorizedAt ?? null,
       firstToolCallAt: orgActivation?.firstMcpToolCallAt ?? null,

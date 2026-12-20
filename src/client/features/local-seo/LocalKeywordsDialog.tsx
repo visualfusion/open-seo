@@ -10,13 +10,21 @@ import {
   MAX_LOCAL_KEYWORDS,
 } from "@/types/schemas/local-seo";
 import { updateLocalKeywords } from "@/serverFunctions/local-seo";
+import { isHostedClientAuthMode } from "@/lib/auth-mode";
+import {
+  estimateLocalLiveCheckCost,
+  estimateLocalScheduledCheckCost,
+  type LocalScheduleInterval,
+} from "@/shared/local-seo";
 import { KeywordList } from "./LocalFields";
+import { formatLocalCost } from "./LocalParts";
 
 export function LocalKeywordsDialog({
   projectId,
   trackerId,
   keywords,
   points,
+  scheduleInterval,
   onClose,
 }: {
   projectId: string;
@@ -24,9 +32,10 @@ export function LocalKeywordsDialog({
   keywords: { keyword: string }[];
   /** Grid points, to say what each check will run. */
   points: number;
+  scheduleInterval: LocalScheduleInterval;
   onClose: () => void;
 }) {
-  const { locale, t } = useLocale();
+  const { t } = useLocale();
   const queryClient = useQueryClient();
   const save = useMutation({
     mutationFn: (terms: string[]) =>
@@ -65,23 +74,23 @@ export function LocalKeywordsDialog({
         <form.Subscribe
           selector={(state) => cleanKeywords(state.values.keywords).length}
         >
-          {(count) =>
-            count
-              ? (() => {
-                  const total = count * points;
-                  return t(
-                    total === 1
-                      ? "local_seo.each_check_searches_one"
-                      : "local_seo.each_check_searches_many",
-                    {
-                      count: total.toLocaleString(
-                        locale === "de" ? "de-DE" : "en-US",
-                      ),
-                    },
-                  );
-                })()
-              : null
-          }
+          {(count) => {
+            if (!count) return null;
+            const searches = count * points;
+            const scheduled = scheduleInterval !== "manual";
+            const estimate = scheduled
+              ? estimateLocalScheduledCheckCost(searches)
+              : estimateLocalLiveCheckCost(searches);
+            const perCheckUsd = isHostedClientAuthMode()
+              ? estimate.costUsd
+              : estimate.rawUsd;
+            return t(
+              scheduled
+                ? "local_seo.each_scheduled_check_costs_up_to"
+                : "local_seo.each_check_costs_up_to",
+              { cost: formatLocalCost(perCheckUsd) },
+            );
+          }}
         </form.Subscribe>
       }
       actions={

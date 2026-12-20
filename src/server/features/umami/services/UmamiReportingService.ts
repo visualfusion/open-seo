@@ -1,427 +1,346 @@
 import {
-  ga4DateInTimeZone,
-  inclusiveGa4Days,
-  shiftGa4Date,
-} from "@/server/features/ga4/services/Ga4Dates";
-import {
   comparisonValue,
   previousPeriod,
-} from "@/server/features/ga4/services/Ga4ReportEnhancements";
+  resolveReportDateRange,
+} from "@/server/features/analytics/analyticsDates";
+import {
+  keyConnectionSource,
+  MAX_TREND_ROWS,
+  normalizePage,
+  numberOrNull,
+  pagedReport,
+  requireKeyConnection,
+  type DateInput,
+  type PageInput,
+  type ReportRow,
+} from "@/server/features/analytics/keyProviderReports";
+import type { AnalyticsKeyConnection } from "@/server/features/analytics/repositories/AnalyticsKeyConnectionRepository";
 import { UmamiService } from "@/server/features/umami/services/UmamiService";
-import type { UmamiStats, UmamiTimeRange } from "@/server/lib/umamiClient";
-import { UmamiError } from "@/server/lib/umamiErrors";
+import {
+  CONVERSIONS_DEFINITION,
+  countMetrics,
+  COUNT_METRICS,
+  CAMPAIGN_DEFINITION,
+  REFERRER_DEFINITION,
+  mapUmamiError,
+  MAX_HOSTNAMES,
+  ORGANIC_CHANNEL,
+  ORGANIC_DEFINITION,
+  ROW_LIMIT,
+  SEARCH_REFERRER_DEFINITION,
+  SEARCH_REFERRER_FILTERS,
+  umamiRange,
+  unsupported,
+  visitMetrics,
+  VISIT_METRICS,
+} from "@/server/features/umami/services/umamiReportSupport";
+import type { UmamiMetricRow, UmamiRange } from "@/server/lib/umamiClient";
+import { AnalyticsProvider } from "@/shared/analytics";
 
-export type UmamiChannel = "organic_search" | "all";
-type UmamiReportKind =
-  | "landing_pages"
-  | "page_performance"
-  | "referrers"
-  | "channels";
+// Reports over Umami's metrics API. Umami groups visits into channels but
+// can't filter by one, so the Organic Search totals come from its channel
+// breakdown, and the per-page and per-day slices filter on the same search
+// engine referrers its channel uses.
 
-type DateRange = { startDate: string; endDate: string };
+type UmamiChannel = "organic_search" | "all";
+type UmamiAcquisitionBreakdown = "channel_group" | "source_medium" | "campaign";
+type UmamiConversionBreakdown = "event" | "event_and_landing_page";
 
-const DEFAULT_LIMIT = 100;
-const MAX_LIMIT = 1_000;
+async function runReport(input: {
+  projectId: string;
+  page: PageInput;
+  reportKind: string;
+  channel: UmamiChannel;
+  breakdown: string | null;
+  dimensions: readonly string[];
+  metrics: readonly string[];
+  definition: string | null;
+  /** Every row of the report, largest first. */
+  read: (
+    client: Awaited<ReturnType<typeof UmamiService.clientFor>>,
+    connection: AnalyticsKeyConnection,
+    range: UmamiRange,
+  ) => Promise<{ rows: ReportRow[]; warnings?: string[] }>;
+}) {
+  const connection = await requireKeyConnection(
+    input.projectId,
+    AnalyticsProvider.Umami,
+  );
+  const dateRange = resolveReportDateRange(input.page, connection.timeZone);
+  const page = normalizePage(input.page);
+  try {
+    const client = await UmamiService.clientFor(connection);
+    const { rows, warnings } = await input.read(
+      client,
+      connection,
+      umamiRange(dateRange.resolvedDateRange, connection.timeZone),
+    );
+    const report = pagedReport({
+      connection,
+      provider: AnalyticsProvider.Umami,
+      dateRange,
+      page,
+      reportKind: input.reportKind,
+      channel: input.channel,
+      breakdown: input.breakdown,
+      dimensions: input.dimensions,
+      metrics: input.metrics,
+      definition: input.definition,
+      rows: rows.slice(page.offset, page.offset + page.limit),
+      totalRowCount: rows.length,
+    });
+    return { ...report, warnings: [...report.warnings, ...(warnings ?? [])] };
+  } catch (error) {
+    mapUmamiError(error);
+  }
+}
 
-// Umami's referrer filter accepts a `re.` regex (Umami v3+), run as a
-// case-insensitive Postgres or ClickHouse (RE2) match, so no lookaheads. The
-// filter is event-level: it matches only the entry pageview of a search visit,
-// which carries the external referrer. That is right for counting visits and
-// visitors per entry page or referrer, and wrong for anything that needs the
-// rest of the visit (pageviews, bounces, time), so those come from Umami's own
-// per-visit channel report instead. Subdomain labels are limited to www, m,
-// search and two-letter regions, so gemini.google.com or news.google.com
-// don't count as search.
-const ORGANIC_REFERRER_FILTER =
-  "re.^((www|m|[a-z]{2})\\.)?(([a-z]{2}\\.)?search\\.)?(google|bing|duckduckgo|ecosia|yandex|baidu|yahoo|qwant|startpage|brave|naver|seznam|msn)\\.|^ya\\.ru$|^com\\.google\\.android\\.googlequicksearchbox";
+/** Rows of one metrics breakdown: `dimension` named from Umami's `name`. */
+function breakdownRows(
+  rows: UmamiMetricRow[],
+  dimension: string,
+  metrics: (row: UmamiMetricRow) => ReportRow,
+) {
+  return {
+    rows: rows.map((row) => ({ [dimension]: row.name, ...metrics(row) })),
+  };
+}
 
-// Umami's name for search-engine visits in its channel report.
-const ORGANIC_CHANNEL = "organicSearch";
+async function getOrganicLandingPages(
+  input: PageInput & { projectId: string },
+) {
+  return runReport({
+    projectId: input.projectId,
+    page: input,
+    reportKind: "landing_pages",
+    channel: "organic_search",
+    breakdown: null,
+    dimensions: ["hostName", "landingPage"],
+    metrics: COUNT_METRICS,
+    definition: SEARCH_REFERRER_DEFINITION,
+    // Umami's entry pages are paths, so each hostname is read on its own.
+    async read(client, connection, range) {
+      const hostnames = await client.metrics(connection.siteId, {
+        type: "hostname",
+        range,
+        limit: MAX_HOSTNAMES + 1,
+        filters: SEARCH_REFERRER_FILTERS,
+      });
+      const perHost = await Promise.all(
+        hostnames.slice(0, MAX_HOSTNAMES).map(async (host) => {
+          const entries = await client.metrics(connection.siteId, {
+            type: "entry",
+            range,
+            limit: ROW_LIMIT,
+            filters: {
+              ...SEARCH_REFERRER_FILTERS,
+              hostname: `eq.${host.name}`,
+            },
+          });
+          return entries.map((entry) => ({
+            hostName: host.name,
+            landingPage: entry.name,
+            ...countMetrics(entry),
+          }));
+        }),
+      );
+      const rows = perHost.flat();
+      rows.sort(
+        (a, b) =>
+          (b.visits ?? 0) - (a.visits ?? 0) ||
+          a.hostName.localeCompare(b.hostName) ||
+          a.landingPage.localeCompare(b.landingPage),
+      );
+      return {
+        rows,
+        warnings:
+          hostnames.length > MAX_HOSTNAMES ? ["hostnames_truncated"] : [],
+      };
+    },
+  });
+}
 
-// Umami silently switches `unit=day` to months once a range spans more than
-// seven calendar months, so longer trends are requested monthly up front.
-const MAX_DAILY_TREND_DAYS = 180;
-
-const REPORTS = {
-  landing_pages: {
-    type: "entry",
-    dimension: "landingPage",
-    metrics: ["visits", "visitors"],
-  },
-  page_performance: {
-    type: "path",
-    dimension: "pagePath",
-    metrics: ["pageviews", "visitors", "visits"],
-  },
-  referrers: {
-    type: "referrer",
-    dimension: "referrer",
-    metrics: ["visits", "visitors"],
-  },
-  channels: {
+const ACQUISITION: Record<
+  UmamiAcquisitionBreakdown,
+  {
+    type: string;
+    dimension: string;
+    metrics: readonly string[];
+    definition: string | null;
+  }
+> = {
+  channel_group: {
     type: "channel",
     dimension: "channel",
-    metrics: ["visits", "visitors", "pageviews"],
+    metrics: VISIT_METRICS,
+    definition: null,
   },
-} as const;
-
-function parseDate(value: string): boolean {
-  return (
-    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
-    !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`))
-  );
-}
-
-/** Same defaults as the GA4 reports: the last 28 complete days in the
- *  connection's time zone, with a future endDate moved back to yesterday. */
-function resolveUmamiDateRange(
-  input: { startDate?: string; endDate?: string },
-  timeZone: string,
-  now: Date = new Date(),
-) {
-  if (Boolean(input.startDate) !== Boolean(input.endDate)) {
-    throw new UmamiError(
-      "validation_error",
-      "Provide both startDate and endDate, or neither.",
-    );
-  }
-  const requestedDateRange =
-    input.startDate && input.endDate
-      ? { startDate: input.startDate, endDate: input.endDate }
-      : null;
-  if (
-    requestedDateRange &&
-    (!parseDate(requestedDateRange.startDate) ||
-      !parseDate(requestedDateRange.endDate) ||
-      requestedDateRange.startDate > requestedDateRange.endDate)
-  ) {
-    throw new UmamiError(
-      "validation_error",
-      "Dates must be valid YYYY-MM-DD values with startDate on or before endDate.",
-    );
-  }
-  const lastCompleteDay = shiftGa4Date(ga4DateInTimeZone(now, timeZone), -1);
-  let endDate = requestedDateRange?.endDate ?? lastCompleteDay;
-  const startDate = requestedDateRange?.startDate ?? shiftGa4Date(endDate, -27);
-  const warnings: string[] = [];
-  if (endDate > lastCompleteDay) {
-    endDate = lastCompleteDay;
-    warnings.push("end_date_clamped");
-  }
-  if (startDate > endDate) {
-    throw new UmamiError(
-      "validation_error",
-      "The resolved startDate is after the last complete day.",
-    );
-  }
-  return {
-    requestedDateRange,
-    resolvedDateRange: { startDate, endDate },
-    warnings,
-  };
-}
-
-// Milliseconds the zone is ahead of UTC at this instant.
-function zoneOffset(instant: number, timeZone: string): number {
-  const parts = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hourCycle: "h23",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit",
-    })
-      .formatToParts(new Date(instant))
-      .map((part) => [part.type, Number(part.value)]),
-  );
-  const asUtc = Date.UTC(
-    parts.year,
-    parts.month - 1,
-    parts.day,
-    parts.hour,
-    parts.minute,
-    parts.second,
-  );
-  return asUtc - Math.floor(instant / 1000) * 1000;
-}
-
-/** Epoch milliseconds of local midnight that starts `date` in `timeZone`. */
-function zonedMidnight(date: string, timeZone: string): number {
-  const utcMidnight = Date.parse(`${date}T00:00:00.000Z`);
-  const guess = utcMidnight - zoneOffset(utcMidnight, timeZone);
-  // A DST change between the guess and midnight shifts the offset once more.
-  return utcMidnight - zoneOffset(guess, timeZone);
-}
-
-function toUmamiTimeRange(range: DateRange, timeZone: string): UmamiTimeRange {
-  return {
-    startAt: zonedMidnight(range.startDate, timeZone),
-    endAt: zonedMidnight(shiftGa4Date(range.endDate, 1), timeZone) - 1,
-  };
-}
-
-const NO_TRAFFIC: UmamiStats = {
-  pageviews: 0,
-  visitors: 0,
-  visits: 0,
-  bounces: 0,
-  totaltime: 0,
+  source_medium: {
+    type: "referrer",
+    dimension: "referringDomain",
+    metrics: COUNT_METRICS,
+    definition: REFERRER_DEFINITION,
+  },
+  campaign: {
+    type: "utmCampaign",
+    dimension: "utmCampaign",
+    metrics: COUNT_METRICS,
+    definition: CAMPAIGN_DEFINITION,
+  },
 };
 
-function summarize(stats: UmamiStats) {
-  return {
-    visits: stats.visits,
-    visitors: stats.visitors,
-    pageviews: stats.pageviews,
-    bounceRate: stats.visits > 0 ? stats.bounces / stats.visits : null,
-    avgVisitDurationSeconds:
-      stats.visits > 0 ? stats.totaltime / stats.visits : null,
-  };
-}
-
-const OVERVIEW_METRICS = [
-  "visits",
-  "visitors",
-  "pageviews",
-  "bounceRate",
-  "avgVisitDurationSeconds",
-] as const;
-
-type Series = { x: string; y: number }[];
-type TrendUnit = "day" | "month";
-
-// Umami labels buckets "YYYY-MM-DDT00:00:00Z" in the requested zone.
-function byPeriod(rows: Series, unit: TrendUnit) {
-  const length = unit === "day" ? 10 : 7;
-  return new Map(rows.map((row) => [row.x.slice(0, length), row.y]));
-}
-
-function periods(range: DateRange, unit: TrendUnit): string[] {
-  if (unit === "day") {
-    const days: string[] = [];
-    for (
-      let date = range.startDate;
-      date <= range.endDate;
-      date = shiftGa4Date(date, 1)
-    ) {
-      days.push(date);
-    }
-    return days;
-  }
-  const months: string[] = [];
-  let [year, month] = range.startDate.split("-").map(Number);
-  const last = range.endDate.slice(0, 7);
-  for (;;) {
-    const key = `${year}-${String(month).padStart(2, "0")}`;
-    if (key > last) break;
-    months.push(key);
-    month = month === 12 ? 1 : month + 1;
-    if (month === 1) year += 1;
-  }
-  return months;
-}
-
-/** Zero-fill the series across the range: Umami omits empty periods. With
- *  the organic filter only entry pageviews match, so pageviews are left out
- *  rather than reported as a visit count. */
-function fillTrend(
-  series: { pageviews: Series; sessions: Series },
-  range: DateRange,
-  unit: TrendUnit,
-  includePageviews: boolean,
-) {
-  const pageviews = byPeriod(series.pageviews, unit);
-  const visitors = byPeriod(series.sessions, unit);
-  return periods(range, unit).map((date) => ({
-    date,
-    visitors: visitors.get(date) ?? 0,
-    pageviews: includePageviews ? (pageviews.get(date) ?? 0) : null,
-  }));
-}
-
-function source(
-  connection: {
-    websiteId: string;
-    websiteName: string;
-    websiteDomain: string | null;
-  },
-  instance: { baseUrl: string },
-) {
-  return {
-    provider: "umami" as const,
-    instanceUrl: instance.baseUrl,
-    websiteId: connection.websiteId,
-    websiteName: connection.websiteName,
-    websiteDomain: connection.websiteDomain,
-  };
-}
-
-async function getOverview(
-  input: {
+async function getTrafficAcquisition(
+  input: PageInput & {
     projectId: string;
-    startDate?: string;
-    endDate?: string;
+    breakdown?: UmamiAcquisitionBreakdown;
+  },
+) {
+  const breakdown = input.breakdown ?? "channel_group";
+  const spec = ACQUISITION[breakdown];
+  return runReport({
+    projectId: input.projectId,
+    page: input,
+    reportKind: "traffic_acquisition",
+    channel: "all",
+    breakdown,
+    dimensions: [spec.dimension],
+    metrics: spec.metrics,
+    definition: spec.definition,
+    async read(client, connection, range) {
+      const rows = await client.metrics(connection.siteId, {
+        type: spec.type,
+        range,
+        limit: ROW_LIMIT,
+      });
+      return breakdownRows(
+        rows,
+        spec.dimension,
+        breakdown === "channel_group" ? visitMetrics : countMetrics,
+      );
+    },
+  });
+}
+
+async function getConversions(
+  input: PageInput & {
+    projectId: string;
+    breakdown?: UmamiConversionBreakdown;
     channel?: UmamiChannel;
   },
-  opts: { now?: Date } = {},
 ) {
-  const { connection, instance, client } = await UmamiService.openConnection(
-    input.projectId,
-  );
-  const channel = input.channel ?? "organic_search";
-  const organic = channel === "organic_search";
-  const dateRange = resolveUmamiDateRange(input, connection.timeZone, opts.now);
-  const { resolvedDateRange } = dateRange;
-  const previousDateRange = previousPeriod(resolvedDateRange);
-  const currentRange = toUmamiTimeRange(resolvedDateRange, connection.timeZone);
-  const previousRange = toUmamiTimeRange(
-    previousDateRange,
-    connection.timeZone,
-  );
-  const unit: TrendUnit =
-    inclusiveGa4Days(resolvedDateRange.startDate, resolvedDateRange.endDate) >
-    MAX_DAILY_TREND_DAYS
-      ? "month"
-      : "day";
-
-  // Organic totals are Umami's own per-visit organicSearch channel, so
-  // pageviews, bounces and time cover the whole visit.
-  const totals = async (range: UmamiTimeRange): Promise<UmamiStats> => {
-    if (!organic) return client.getStats(connection.websiteId, range);
-    const channels = await client.getExpandedMetrics(
-      connection.websiteId,
-      range,
-      { type: "channel", limit: MAX_LIMIT, offset: 0 },
+  if ((input.channel ?? "organic_search") === "organic_search")
+    unsupported(
+      "Umami can't split custom events by channel. Call again with channel=all.",
     );
-    return channels.find((row) => row.name === ORGANIC_CHANNEL) ?? NO_TRAFFIC;
-  };
-
-  const [currentStats, previousStats, series] = await Promise.all([
-    totals(currentRange),
-    totals(previousRange),
-    client.getSeries(connection.websiteId, currentRange, {
-      unit,
-      timeZone: connection.timeZone,
-      referrer: organic ? ORGANIC_REFERRER_FILTER : undefined,
-    }),
-  ]);
-  const current = summarize(currentStats);
-  const previous = summarize(previousStats);
-  return {
-    status: "ok" as const,
-    source: source(connection, instance),
-    request: {
-      requestedDateRange: dateRange.requestedDateRange,
-      resolvedDateRange,
-      previousDateRange,
-      timeZone: connection.timeZone,
-      channel,
-      trend: unit === "day" ? ("daily" as const) : ("monthly" as const),
+  if (input.breakdown === "event_and_landing_page")
+    unsupported(
+      "Umami can't split custom events by landing page. Call again with breakdown=event.",
+    );
+  return runReport({
+    projectId: input.projectId,
+    page: input,
+    reportKind: "conversions",
+    channel: "all",
+    breakdown: "event",
+    dimensions: ["eventName"],
+    metrics: ["eventCount", "visitors"],
+    definition: CONVERSIONS_DEFINITION,
+    async read(client, connection, range) {
+      const rows = await client.metrics(connection.siteId, {
+        type: "event",
+        range,
+        limit: ROW_LIMIT,
+      });
+      // For events Umami's `pageviews` is the number of times each fired.
+      return breakdownRows(rows, "eventName", (row) => ({
+        eventCount: numberOrNull(row.pageviews),
+        visitors: numberOrNull(row.visitors),
+      }));
     },
-    current,
-    previous,
-    comparison: Object.fromEntries(
-      OVERVIEW_METRICS.map((metric) => [
-        metric,
-        comparisonValue(current[metric], previous[metric]),
-      ]),
-    ),
-    trend: fillTrend(series, resolvedDateRange, unit, !organic),
-    warnings: dateRange.warnings,
-  };
+  });
 }
 
-export type UmamiReportInput = {
-  projectId: string;
-  kind: UmamiReportKind;
-  channel?: UmamiChannel;
-  startDate?: string;
-  endDate?: string;
-  limit?: number;
-  offset?: number;
+async function getOrganicOverview(
+  input: DateInput & { projectId: string; trend?: "daily" | "weekly" },
+) {
+  if (input.trend === "weekly")
+    unsupported(
+      "Umami reports organic visits by day only. Call again with trend=daily.",
+    );
+  const connection = await requireKeyConnection(
+    input.projectId,
+    AnalyticsProvider.Umami,
+  );
+  const tz = connection.timeZone;
+  const dateRange = resolveReportDateRange(input, tz);
+  const range = dateRange.resolvedDateRange;
+  const previousDateRange = previousPeriod(range);
+  try {
+    const client = await UmamiService.clientFor(connection);
+    const organicTotals = async (period: typeof range) => {
+      const channels = await client.metrics(connection.siteId, {
+        type: "channel",
+        range: umamiRange(period, tz),
+        limit: ROW_LIMIT,
+      });
+      return visitMetrics(channels.find((row) => row.name === ORGANIC_CHANNEL));
+    };
+    const [current, previous, series] = await Promise.all([
+      organicTotals(range),
+      organicTotals(previousDateRange),
+      client.dailyPageviews(connection.siteId, {
+        range: umamiRange(range, tz),
+        filters: SEARCH_REFERRER_FILTERS,
+      }),
+    ]);
+    // Umami labels each day `YYYY-MM-DDT00:00:00Z` in the zone it was asked for.
+    // Umami's `sessions` series counts distinct visitors per day.
+    const trend = series.sessions.map(
+      (point): ReportRow => ({
+        date: point.x.slice(0, 10),
+        visitors: point.y,
+      }),
+    );
+    return {
+      status: "ok" as const,
+      source: keyConnectionSource(connection, AnalyticsProvider.Umami),
+      request: {
+        requestedDateRange: dateRange.requestedDateRange,
+        resolvedDateRange: range,
+        previousDateRange,
+        timeZone: tz,
+        channel: "organic_search" as const,
+        trend: "daily" as const,
+      },
+      definition: `${ORGANIC_DEFINITION} The daily trend counts visitors from those search engines: ${SEARCH_REFERRER_DEFINITION}`,
+      current,
+      previous,
+      comparison: Object.fromEntries(
+        VISIT_METRICS.map((metric) => [
+          metric,
+          comparisonValue(
+            numberOrNull(current[metric]),
+            numberOrNull(previous[metric]),
+          ),
+        ]),
+      ),
+      trend: trend.slice(0, MAX_TREND_ROWS),
+      warnings: [
+        ...dateRange.warnings,
+        ...(trend.length > MAX_TREND_ROWS ? ["trend_truncated"] : []),
+      ],
+    };
+  } catch (error) {
+    mapUmamiError(error);
+  }
+}
+
+export const UmamiReportingService = {
+  getOrganicOverview,
+  getOrganicLandingPages,
+  getTrafficAcquisition,
+  getConversions,
 };
-
-async function runReport(input: UmamiReportInput) {
-  const limit = input.limit ?? DEFAULT_LIMIT;
-  const offset = input.offset ?? 0;
-  if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
-    throw new UmamiError(
-      "validation_error",
-      `limit must be an integer from 1 to ${MAX_LIMIT}.`,
-    );
-  }
-  if (!Number.isInteger(offset) || offset < 0) {
-    throw new UmamiError(
-      "validation_error",
-      "offset must be a non-negative integer.",
-    );
-  }
-  const { connection, instance, client } = await UmamiService.openConnection(
-    input.projectId,
-  );
-  const definition = REPORTS[input.kind];
-  // The channel report is itself the channel split, and pageviews per path
-  // under the organic filter would count only landing hits, so neither is
-  // filtered.
-  const channel =
-    input.kind === "channels" || input.kind === "page_performance"
-      ? "all"
-      : (input.channel ?? "organic_search");
-  const dateRange = resolveUmamiDateRange(input, connection.timeZone);
-  const range = toUmamiTimeRange(
-    dateRange.resolvedDateRange,
-    connection.timeZone,
-  );
-  const referrer =
-    channel === "organic_search" ? ORGANIC_REFERRER_FILTER : undefined;
-
-  // Umami returns no total, so one extra row tells whether another page
-  // exists. Its channel report ignores limit and offset and returns every
-  // channel, so that one is paged here.
-  const metrics =
-    input.kind === "channels"
-      ? (
-          await client.getExpandedMetrics(connection.websiteId, range, {
-            type: definition.type,
-            limit: MAX_LIMIT,
-            offset: 0,
-          })
-        ).slice(offset, offset + limit + 1)
-      : await client.getExpandedMetrics(connection.websiteId, range, {
-          type: definition.type,
-          limit: limit + 1,
-          offset,
-          referrer,
-        });
-  const rows = metrics.slice(0, limit).map((metric) => ({
-    [definition.dimension]: metric.name,
-    ...Object.fromEntries(
-      definition.metrics.map((name) => [name, metric[name]]),
-    ),
-  }));
-  return {
-    status: "ok" as const,
-    source: source(connection, instance),
-    request: {
-      reportKind: input.kind,
-      requestedDateRange: dateRange.requestedDateRange,
-      resolvedDateRange: dateRange.resolvedDateRange,
-      timeZone: connection.timeZone,
-      channel,
-      dimensions: [definition.dimension],
-      metrics: [...definition.metrics],
-    },
-    rowCount: rows.length,
-    rows,
-    pageInfo: { limit, offset, hasMore: metrics.length > limit },
-    warnings: dateRange.warnings,
-  };
-}
-
-export type UmamiReportResult = Awaited<ReturnType<typeof runReport>>;
-export type UmamiOverviewResult = Awaited<ReturnType<typeof getOverview>>;
-
-export const UmamiReportingService = { getOverview, runReport };
+export type UmamiOverviewResult = Awaited<
+  ReturnType<typeof UmamiReportingService.getOrganicOverview>
+>;

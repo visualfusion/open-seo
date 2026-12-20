@@ -367,4 +367,11 @@ export const ranksDetailsEn = {
   use_check_now_toast: "Use “Check now” to check these keywords",
   schedule_manual_label: "Manual",
   schedule_monthly_label: "Monthly",
+  no_positions_queued:
+    "No positions yet. They show here after the first check, which is queued.",
+  queued_since_inline: "· queued since {time}",
+  scheduled_check_queued_one: "A scheduled check is queued.",
+  scheduled_check_queued_many: "{count} scheduled checks are queued.",
+  scheduled_checks_queued_desc:
+    "They will start on their own when we have capacity.",
 };

@@ -6,10 +6,7 @@ import {
 import { ExportMenu, fmtInt, Spinner } from "@/client/components/optic";
 import { DomainFilters } from "@/client/features/domain/components/DomainFilters";
 import { DomainPagesTable } from "@/client/features/domain/components/DomainPagesTable";
-import {
-  FailedMessage,
-  TableLoading,
-} from "@/client/features/domain/components/States";
+import { FailedMessage } from "@/client/features/domain/components/States";
 import { TableFoot } from "@/client/features/domain/components/TableFoot";
 import {
   PAGE_FILTER_FIELDS,
@@ -157,8 +154,8 @@ export function PagesTab({
     });
 
   let body: ReactNode;
-  if (query.data === undefined) {
-    body = query.isError ? (
+  if (query.data === undefined && query.isError) {
+    body = (
       <FailedMessage
         error={query.error}
         title={t("domain.optic.pages_error_title")}
@@ -166,13 +163,8 @@ export function PagesTab({
         onRetry={() => void query.refetch()}
         retrying={query.isFetching}
       />
-    ) : (
-      <TableLoading
-        variant="pages"
-        message={t("domain.optic.loading_pages_for", { target })}
-      />
     );
-  } else if (rows.length === 0) {
+  } else if (query.data && rows.length === 0) {
     body = (
       <div className="o-msg o-msg-divider">
         <span className="o-ic">
@@ -214,11 +206,17 @@ export function PagesTab({
             retrying={query.isFetching}
           />
         ) : null}
+        {query.isPending ? (
+          <p role="status" className="o-sr">
+            {t("domain.optic.loading_pages_for", { target })}
+          </p>
+        ) : null}
         <div
           className="o-dom-grid"
           data-refetching={refetching ? "" : undefined}
         >
           <DomainPagesTable
+            loading={query.isPending}
             domain={hostname}
             rows={rows}
             siteTraffic={siteTraffic}
@@ -245,19 +243,21 @@ export function PagesTab({
             }
           />
         </div>
-        <TableFoot
-          noun={{
-            one: t("domain.optic.noun_page_one"),
-            many: t("domain.optic.noun_page_many"),
-          }}
-          page={routeState.page}
-          pageSize={routeState.pageSize}
-          totalCount={totalCount}
-          hasNextPage={query.data.hasMore}
-          loading={query.isFetching}
-          onPageChange={onPageChange}
-          onPageSizeChange={onPageSizeChange}
-        />
+        {query.data ? (
+          <TableFoot
+            noun={{
+              one: t("domain.optic.noun_page_one"),
+              many: t("domain.optic.noun_page_many"),
+            }}
+            page={routeState.page}
+            pageSize={routeState.pageSize}
+            totalCount={totalCount}
+            hasNextPage={query.data.hasMore}
+            loading={query.isFetching}
+            onPageChange={onPageChange}
+            onPageSizeChange={onPageSizeChange}
+          />
+        ) : null}
       </>
     );
   }

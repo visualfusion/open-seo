@@ -1,4 +1,3 @@
-import { umamiDe } from "./umami.de";
 import type { TranslationDict } from "./en";
 import { uiDe } from "./ui.de";
 import { authDe } from "./auth.de";
@@ -27,8 +26,8 @@ import { projectSettingsDe } from "./projectSettings.de";
 import { savedKeywordsDe } from "./savedKeywords.de";
 import { widgetsDe } from "./widgets.de";
 import { wrappedDe } from "./wrapped.de";
+import { analyticsDe } from "./analytics.de";
 export const de: TranslationDict = {
-  umami: umamiDe,
   ui: uiDe,
   auth: authDe,
   common: {
@@ -101,4 +100,5 @@ export const de: TranslationDict = {
   saved_keywords: savedKeywordsDe,
   widgets: widgetsDe,
   wrapped: wrappedDe,
+  analytics: analyticsDe,
 };

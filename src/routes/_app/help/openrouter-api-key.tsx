@@ -49,12 +49,12 @@ function OpenrouterApiKeyHelpPage() {
       title={t("sam.help.openrouter.title")}
       intro={
         <>
-          {t("sam.help.openrouter.intro_prefix")}
+          {t("ui.details.openrouter_intro_prefix")}
           <code>OPENROUTER_API_KEY</code>
-          {t("sam.help.openrouter.intro_suffix")}
+          {t("ui.details.openrouter_intro_suffix")}
         </>
       }
-      everyAppIntro={t("sam.help.openrouter.everyapp_intro")}
+      everyAppIntro={t("ui.details.openrouter_everyapp_intro")}
       secretName="OPENROUTER_API_KEY"
       steps={
         <>

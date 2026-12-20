@@ -1,3 +1,4 @@
+import { paidSearchOptions } from "@/client/lib/paidSearchOptions";
 import { useMemo } from "react";
 import { useQuery, type QueryKey } from "@tanstack/react-query";
 import type {
@@ -104,7 +105,7 @@ export function useBacklinksPageData({
 
   const overviewQuery = useQuery({
     queryKey: ["backlinksOverview", ...baseQueryKeyParts],
-    enabled: targetReady,
+    ...paidSearchOptions(targetReady),
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     queryFn: () => getBacklinksOverview({ data: { projectId, target, scope } }),
   });
@@ -136,7 +137,9 @@ export function useBacklinksPageData({
       rowsMode,
       searchState.includeSpam ?? false,
     ],
-    enabled: targetReady && tab === "backlinks" && !rowsFilterError,
+    ...paidSearchOptions(
+      targetReady && tab === "backlinks" && !rowsFilterError,
+    ),
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     // Over-budget filters never run the query, so no rows (and no export) may
     // stand in for them.
@@ -174,7 +177,7 @@ export function useBacklinksPageData({
       domainsSort.order,
       domainsFilters,
     ],
-    enabled: targetReady && tab === "domains",
+    ...paidSearchOptions(targetReady && tab === "domains"),
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     placeholderData: keepSameTarget,
     queryFn: () =>
@@ -208,7 +211,7 @@ export function useBacklinksPageData({
       pagesSort.order,
       pagesFilters,
     ],
-    enabled: targetReady && tab === "pages",
+    ...paidSearchOptions(targetReady && tab === "pages"),
     staleTime: BACKLINKS_QUERY_STALE_TIME_MS,
     placeholderData: keepSameTarget,
     queryFn: () =>

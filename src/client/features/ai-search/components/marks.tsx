@@ -3,31 +3,15 @@ import { Switch } from "@/client/components/optic";
 import { EngineIcon } from "@/client/features/ai-visibility/EngineIcon";
 import { getCurrentLocale, getTranslation } from "@/client/lib/i18n";
 import type { AiEngine } from "@/shared/ai-visibility";
-import type { ResearchScope } from "@/shared/researchScope";
+import type { PromptExplorerModel } from "@/types/schemas/ai-search";
 
 const ENGINES = {
   chat_gpt: "chatgpt",
   claude: "claude",
   gemini: "gemini",
   perplexity: "perplexity",
-  google: "google_ai_overview",
-} as const satisfies Record<string, AiEngine>;
+} as const satisfies Record<PromptExplorerModel, AiEngine>;
 
-export const SCOPE_LABEL_KEYS: Record<ResearchScope, string> = {
-  exact_url: "brand_lookup.details.scope_exact_url_label",
-  subfolder: "brand_lookup.details.scope_subfolder_label",
-  domain: "brand_lookup.details.scope_domain_label",
-  subdomains: "brand_lookup.details.scope_subdomains_label",
-};
-
-export const SCOPE_DESC_KEYS: Record<ResearchScope, string> = {
-  exact_url: "brand_lookup.details.scope_exact_url_desc",
-  subfolder: "brand_lookup.details.scope_subfolder_desc",
-  domain: "brand_lookup.details.scope_domain_desc",
-  subdomains: "brand_lookup.details.scope_subdomains_desc",
-};
-
-/** A model's or platform's logo (chat_gpt, claude, gemini, perplexity, google). */
 export function ModelIcon({ k }: { k: keyof typeof ENGINES }) {
   return <EngineIcon engine={ENGINES[k]} className="pe-model-ic" aria-hidden />;
 }

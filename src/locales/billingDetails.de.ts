@@ -284,6 +284,11 @@ export const billingDetailsDe = {
   refills_on: "Aufladung am {v1}",
   top_ups_label: "Zusatzguthaben",
   free_credits_banner_used: "Dein kostenloses Guthaben ist aufgebraucht.",
+  free_credits_used_amount:
+    "Du hast dein kostenloses Guthaben von {amount} $ aufgebraucht.",
+  free_credits_left_amount:
+    "Noch {remaining} $ von {total} $ kostenlosem Guthaben übrig.",
+  upgrade_to_base: "Auf Base upgraden",
   to_get_monthly_credits: "für {v1} $ Guthaben pro Monat.",
   auto_reload_card_failed_banner:
     "Dein Guthaben ist aufgebraucht und deine Karte konnte beim automatischen Aufladen nicht belastet werden.",
